@@ -34,6 +34,7 @@ export function Produtos() {
   const [success, setSuccess] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useState("");
   const [mostrarInativos, setMostrarInativos] = useState(false);
+  const [busca, setBusca] = useState("");
 
   useEffect(() => {
     carregarProdutos();
@@ -91,9 +92,17 @@ export function Produtos() {
   const categorias = [
     ...new Set(produtos.map((p) => p.categoria).filter(Boolean)),
   ];
-  const produtosFiltrados = filtroCategoria
-    ? produtos.filter((p) => p.categoria === filtroCategoria)
-    : produtos;
+  // Busca por nome ou código, sem diferenciar maiúscula/minúscula nem acento
+  const normalizar = (t) =>
+    String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const termoBusca = normalizar(busca.trim());
+  const produtosFiltrados = produtos.filter(
+    (p) =>
+      (!filtroCategoria || p.categoria === filtroCategoria) &&
+      (!termoBusca ||
+        normalizar(p.nome).includes(termoBusca) ||
+        normalizar(p.codigo).includes(termoBusca))
+  );
 
   const stats = [
     {
@@ -215,6 +224,30 @@ export function Produtos() {
         <div className="card-gradient">
           {/* Filtros */}
           <div className="mb-6 flex flex-col md:flex-row gap-4">
+            <div className="flex-1">
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Pesquisar Produto
+              </label>
+              <div className="relative">
+                <input
+                  type="text"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  placeholder="🔍 Buscar por nome ou código..."
+                  className="input-field w-full pr-10"
+                />
+                {busca && (
+                  <button
+                    type="button"
+                    onClick={() => setBusca("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    title="Limpar pesquisa"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
             {categorias.length > 0 && (
               <div className="flex-1">
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -256,7 +289,9 @@ export function Produtos() {
               icon="🧸"
               title="Nenhum produto encontrado"
               message={
-                filtroCategoria
+                busca.trim()
+                  ? `Nenhum produto encontrado para "${busca.trim()}".`
+                  : filtroCategoria
                   ? "Não há produtos cadastrados nesta categoria. Experimente selecionar outra categoria."
                   : "Cadastre seu primeiro produto para começar!"
               }
