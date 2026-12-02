@@ -158,7 +158,7 @@ export function Navbar() {
         {
           to: "/produtos",
           label: "Produtos",
-          icon: "🧸",
+          icon: "🎁",
           roles: CADASTRO_ROLES,
         },
         { to: "/usuarios", label: "Usuários", icon: "👥", roles: ADMIN_ROLES },

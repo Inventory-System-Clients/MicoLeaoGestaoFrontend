@@ -57,7 +57,7 @@ const peluciasDaParada = (envios) => {
     for (const lacre of envio.lacres || []) {
       for (const item of lacre.itens || []) {
         const chave = item.produtoId;
-        const atual = mapa.get(chave) || { nome: item.produto?.nome || "Produto", emoji: item.produto?.emoji || "🧸", quantidade: 0 };
+        const atual = mapa.get(chave) || { nome: item.produto?.nome || "Produto", emoji: item.produto?.emoji || "🎁", quantidade: 0 };
         atual.quantidade += Number(item.quantidade || 0);
         mapa.set(chave, atual);
       }

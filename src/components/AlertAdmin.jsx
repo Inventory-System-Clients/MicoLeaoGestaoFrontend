@@ -529,7 +529,7 @@ export default function AlertAdmin() {
             <p className="text-sm font-semibold text-slate-900">
               {maquinaSelecionada.ultimoProduto ? (
                 <span className="flex items-center gap-2">
-                  <span>{maquinaSelecionada.ultimoProduto.emoji || "🧸"}</span>
+                  <span>{maquinaSelecionada.ultimoProduto.emoji || "🎁"}</span>
                   <span>{maquinaSelecionada.ultimoProduto.nome}</span>
                 </span>
               ) : (

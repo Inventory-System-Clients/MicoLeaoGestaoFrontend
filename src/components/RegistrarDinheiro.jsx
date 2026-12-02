@@ -696,7 +696,7 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
       </div>
 
       <button type="submit" className="btn-primary w-full">
-        🧸 Registrar
+        🎁 Registrar
       </button>
     </form>
   );

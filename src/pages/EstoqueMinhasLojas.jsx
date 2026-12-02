@@ -88,7 +88,7 @@ export default function EstoqueMinhasLojas() {
                         return (
                           <li key={item.produtoId} className="flex items-center justify-between gap-2 py-2 text-sm">
                             <span className="min-w-0">
-                              {item.emoji || "🧸"} <b>{item.nome}</b>
+                              {item.emoji || "🎁"} <b>{item.nome}</b>
                               {item.codigo && <span className="text-xs text-gray-400"> · {item.codigo}</span>}
                             </span>
                             <span className={`shrink-0 rounded-full px-2.5 py-0.5 font-black ${baixo ? "bg-rose-100 text-rose-700" : "bg-emerald-50 text-emerald-800"}`}>

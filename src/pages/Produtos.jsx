@@ -105,7 +105,7 @@ export function Produtos() {
     {
       label: "Total de Produtos",
       value: produtos.length,
-      icon: "🧸",
+      icon: "🎁",
       gradient: "bg-gradient-to-br from-pink-500 to-pink-600",
     },
     {
@@ -128,7 +128,7 @@ export function Produtos() {
       label: "",
       render: (produto) => (
         <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center text-2xl">
-          {produto.emoji || "🧸"}
+          {produto.emoji || "🎁"}
         </div>
       ),
     },
@@ -185,7 +185,7 @@ export function Produtos() {
         <PageHeader
           title="Produtos"
           subtitle="Gerencie os produtos (prêmios) disponíveis no sistema"
-          icon="🧸"
+          icon="🎁"
           action={
             podeCriarProduto || podeCategorias ? (
               <div className="flex flex-wrap gap-2">
@@ -283,7 +283,7 @@ export function Produtos() {
             <DataTable headers={columns} data={produtosFiltrados} />
           ) : (
             <EmptyState
-              icon="🧸"
+              icon="🎁"
               title="Nenhum produto encontrado"
               message={
                 busca.trim()

@@ -508,7 +508,7 @@ export function LojaDetalhes() {
                           <div className="flex justify-between text-sm">
                             <span className="text-gray-600">Tipo:</span>
                             <span className="font-semibold flex items-center gap-1">
-                              <span>{maquina.ultimoProduto.emoji || "🧸"}</span>
+                              <span>{maquina.ultimoProduto.emoji || "🎁"}</span>
                               <span>{maquina.ultimoProduto.nome}</span>
                             </span>
                           </div>

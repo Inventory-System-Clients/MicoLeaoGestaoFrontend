@@ -636,7 +636,7 @@ export function Graficos() {
       const maquinasEstoqueBaixo = performanceMaquinas.filter((m) => toN(m.ocupacao) < 30);
       if (maquinasEstoqueBaixo.length > 0) {
         lista.push({
-          icon: "🧸",
+          icon: "🎁",
           tom: "negativo",
           texto: `${maquinasEstoqueBaixo.length} máquina(s) com estoque abaixo de 30% — risco de ficar vazia (${maquinasEstoqueBaixo.map((m) => m.nome).join(", ")}).`,
         });
@@ -1126,7 +1126,7 @@ export function Graficos() {
                   <div>{kpiIndiceCusto.toFixed(1)}% do faturamento</div>
                   <VariacaoBadge valor={variacaoCusto} inverso />
                 </>} />
-              <KpiCard titulo="Prêmios Entregues"  valor={kpiSaidas.toLocaleString("pt-BR")} icon="🧸" cor="orange" />
+              <KpiCard titulo="Prêmios Entregues"  valor={kpiSaidas.toLocaleString("pt-BR")} icon="🎁" cor="orange" />
               <KpiCard titulo="Total Fichas"       valor={kpiFichas.toLocaleString("pt-BR")} icon="🎫" cor="purple"
                 extra={kpiSaidas > 0 ? `Média: ${(kpiFichas / kpiSaidas).toFixed(1)} fichas/prêmio` : null} />
             </div>

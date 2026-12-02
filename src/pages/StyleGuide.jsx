@@ -38,7 +38,7 @@ export function StyleGuide() {
     {
       label: "Prêmios em Estoque",
       value: "1,248",
-      subtitle: "🧸 Unidades",
+      subtitle: "🎁 Unidades",
       gradient: "bg-gradient-to-br from-blue-500 to-blue-600",
     },
     {
@@ -338,7 +338,7 @@ export function StyleGuide() {
             Estado Vazio
           </h2>
           <EmptyState
-            icon="🧸"
+            icon="🎁"
             title="Nenhum prêmio encontrado"
             description="Adicione sua primeiro prêmio ao estoque para começar"
             action={<button className="btn-primary">Adicionar Prêmio</button>}

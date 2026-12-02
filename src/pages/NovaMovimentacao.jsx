@@ -48,7 +48,7 @@ const montarMensagemWhatsapp = (v) => {
     `-> IN: ${v.contadorIn}${v.inAnterior !== null ? ` (anterior ${v.inAnterior})` : ""}`,
     `-> OUT: ${v.contadorOut}${v.outAnterior !== null ? ` (anterior ${v.outAnterior})` : ""}`,
     "",
-    "🧸 *Prêmios*",
+    "🎁 *Prêmios*",
     `-> Tinha na máquina: ${v.totalPre}`,
     ...(v.sairam !== null ? [`-> Saíram desde a última: ${v.sairam}`] : []),
     `-> Abastecido: ${v.abastecidas}${v.produto ? ` (${v.produto})` : ""}`,
@@ -70,7 +70,7 @@ const montarMensagemWhatsapp = (v) => {
     ...(v.fotoUrl ? ["", `📷 Foto do relógio: ${v.fotoUrl}`] : []),
     ...(v.fotoFinalUrl
       ? [
-          `🧸 Foto final dos prêmios: ${v.fotoFinalUrl}`,
+          `🎁 Foto final dos prêmios: ${v.fotoFinalUrl}`,
           ...(v.analiseFotoFinal?.disponivel
             ? [`🤖 IA: ${v.analiseFotoFinal.todasDeFrente ? "✅" : "⚠️"} ${v.analiseFotoFinal.mensagem}`]
             : []),
@@ -521,7 +521,7 @@ export function NovaMovimentacao() {
           <button type="button" onClick={() => concluirPasso("F")} disabled={!feito.F} className="btn-primary w-full disabled:opacity-40">Próximo</button>
         </Passo>
 
-        <Passo icone="🧸" titulo="Abastecimento" feito={feito.A} aberto={aberto === "A"} aoAbrir={() => setAberto(aberto === "A" ? "" : "A")}>
+        <Passo icone="🎁" titulo="Abastecimento" feito={feito.A} aberto={aberto === "A"} aoAbrir={() => setAberto(aberto === "A" ? "" : "A")}>
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-1">
               <CampoNumero
@@ -638,7 +638,7 @@ export function NovaMovimentacao() {
           )}
         </Passo>
 
-        <Passo icone="🧸" titulo="Foto final dos prêmios" feito={feito.FF} aberto={aberto === "FF"} aoAbrir={() => setAberto(aberto === "FF" ? "" : "FF")}>
+        <Passo icone="🎁" titulo="Foto final dos prêmios" feito={feito.FF} aberto={aberto === "FF"} aoAbrir={() => setAberto(aberto === "FF" ? "" : "FF")}>
           <p className="text-sm text-gray-600">Tire uma foto de frente da máquina: a IA confere se os prêmios estão com o rosto virado para frente.</p>
           <label className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed p-3 ${form.fotoFinalUrl ? "border-emerald-300 bg-emerald-50" : "border-gray-300 bg-gray-50"}`}>
             {form.fotoFinalUrl ? (

@@ -7,7 +7,7 @@ import { PageHeader, AlertBox } from "../components/UIComponents";
 import { PageLoader } from "../components/Loading";
 
 const EMOJIS_PELUCIA = [
-  "🧸",
+  "🎁",
   "🐻",
   "🐼",
   "🐨",
@@ -69,7 +69,7 @@ export function ProdutoForm() {
     nome: "",
     categoria: "",
     descricao: "",
-    emoji: "🧸",
+    emoji: "🎁",
     ativo: true,
     custoUnitario: "",
   });
@@ -104,7 +104,7 @@ export function ProdutoForm() {
         nome: response.data.nome || "",
         categoria: response.data.categoria || "",
         descricao: response.data.descricao || "",
-        emoji: response.data.emoji || "🧸",
+        emoji: response.data.emoji || "🎁",
         ativo: response.data.ativo !== undefined ? response.data.ativo : true,
         custoUnitario: numeroParaCentavos(response.data.custoUnitario),
       });
@@ -185,7 +185,7 @@ export function ProdutoForm() {
               ? "Atualize as informações do produto"
               : "Cadastre um novo produto no sistema"
           }
-          icon="🧸"
+          icon="🎁"
         />
 
         {error && (

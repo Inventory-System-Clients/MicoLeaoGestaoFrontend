@@ -2247,7 +2247,7 @@ export function Dashboard() {
           <div>
             <div className="flex flex-wrap items-center gap-3 mb-2">
               <h1 className="text-4xl font-bold">
-                <span className="text-gradient">Dashboard</span> 🧸
+                <span className="text-gradient">Dashboard</span> 🎁
               </h1>
               {painel.compras && (
                 <button
