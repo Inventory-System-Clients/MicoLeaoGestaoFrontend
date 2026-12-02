@@ -6,6 +6,7 @@ import { Navbar } from "../components/Navbar";
 import { AlertBox, Badge, PageHeader } from "../components/UIComponents";
 import api from "../services/api";
 import { SelectBusca } from "../components/SelectBusca";
+import { normalizarTexto, produtoBate } from "../utils/busca";
 
 const ehGaragem = (loja) =>
   ["deposito principal", "depósito principal"].includes(
@@ -250,6 +251,10 @@ export function Estoque() {
   const [alertasAbertos, setAlertasAbertos] = useState({ depositos: false, maquinas: false });
   // Filtro de loja (embaixo da IA Mico): vale pra alertas, totais, estoques e máquinas
   const [filtroLoja, setFiltroLoja] = useState("");
+  // Pesquisa de produto (nome ou código): filtra os itens dos estoques das lojas
+  const [busca, setBusca] = useState("");
+  // Pesquisa dentro da janela "Editar estoque" (só esconde da lista, salva tudo)
+  const [buscaEdicao, setBuscaEdicao] = useState("");
   const [estoqueEditando, setEstoqueEditando] = useState(null);
   const [salvandoEstoque, setSalvandoEstoque] = useState(false);
   const [modalMovimentacao, setModalMovimentacao] = useState(false);
@@ -335,10 +340,22 @@ export function Estoque() {
     carregarDados();
   }, [carregarDados]);
 
-  const lojasVisiveis = useMemo(
-    () => (filtroLoja ? lojas.filter((loja) => String(loja.id) === String(filtroLoja)) : lojas),
-    [lojas, filtroLoja],
-  );
+  const termoBusca = normalizarTexto(busca.trim());
+  const lojasVisiveis = useMemo(() => {
+    const porLoja = filtroLoja
+      ? lojas.filter((loja) => String(loja.id) === String(filtroLoja))
+      : lojas;
+    if (!termoBusca) return porLoja;
+    // Com pesquisa: cada loja mostra só os produtos que batem, e some quem não tem nenhum
+    return porLoja
+      .map((loja) => {
+        const estoque = (loja.estoque || []).filter((item) =>
+          produtoBate(item.produto, termoBusca),
+        );
+        return { ...loja, estoque, totalUnidades: somarUnidades(estoque.filter(itemAtivo)) };
+      })
+      .filter((loja) => loja.estoque.some(itemAtivo));
+  }, [lojas, filtroLoja, termoBusca]);
   const maquinasVisiveis = useMemo(
     () =>
       filtroLoja
@@ -347,6 +364,9 @@ export function Estoque() {
     [maquinas, filtroLoja],
   );
   const garagem = useMemo(() => lojasVisiveis.find(ehGaragem), [lojasVisiveis]);
+  // Movimentação usa sempre a lista completa (não depende do filtro/pesquisa da tela)
+  const depositoPrincipal = useMemo(() => lojas.find(ehGaragem), [lojas]);
+  const lojasDestino = useMemo(() => lojas.filter((loja) => !ehGaragem(loja)), [lojas]);
   const lojasOperacionais = useMemo(
     () => lojasVisiveis.filter((loja) => !ehGaragem(loja)),
     [lojasVisiveis],
@@ -409,6 +429,7 @@ export function Estoque() {
       (loja.estoque || []).map((item) => [String(item.produtoId), item]),
     );
 
+    setBuscaEdicao("");
     setEstoqueEditando({
       lojaId: loja.id,
       lojaNome: loja.nome,
@@ -509,7 +530,7 @@ export function Estoque() {
       (item) => item.produtoId && Number(item.quantidade) > 0,
     );
 
-    if (!garagem?.id) {
+    if (!depositoPrincipal?.id) {
       setError("Cadastre uma loja chamada Depósito Principal.");
       return;
     }
@@ -566,6 +587,25 @@ export function Estoque() {
               opcaoVazia="Todas as lojas"
               placeholder="🏪 Buscar loja..."
             />
+          </div>
+          <div className="relative w-full md:flex-1">
+            <input
+              type="text"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="🔍 Pesquisar produto por nome ou código..."
+              className="input-field w-full pr-10"
+            />
+            {busca && (
+              <button
+                type="button"
+                onClick={() => setBusca("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                title="Limpar pesquisa"
+              >
+                ✕
+              </button>
+            )}
           </div>
           <div className="flex flex-wrap justify-end gap-3">
           <button
@@ -725,6 +765,11 @@ export function Estoque() {
         </section>
 
         <div className="space-y-5">
+          {termoBusca && lojasVisiveis.length === 0 && (
+            <p className="rounded-lg border border-orange-200 bg-white p-6 text-center text-gray-600">
+              Nenhum estoque tem produto que corresponda a "{busca.trim()}".
+            </p>
+          )}
           {garagem && (
             <DepositoCard
               loja={garagem}
@@ -792,8 +837,18 @@ export function Estoque() {
                 quantidade e defina o estoque mínimo.
               </p>
 
+              <input
+                type="text"
+                value={buscaEdicao}
+                onChange={(e) => setBuscaEdicao(e.target.value)}
+                placeholder="🔍 Pesquisar produto por nome ou código..."
+                className="input-field mb-4 w-full"
+              />
+
               <div className="space-y-3">
-                {estoqueEditando.itens.map((item) => (
+                {estoqueEditando.itens
+                  .filter((item) => produtoBate(item, normalizarTexto(buscaEdicao.trim())))
+                  .map((item) => (
                   <div
                     key={item.produtoId}
                     className={`rounded-lg border-2 p-4 ${
@@ -903,13 +958,13 @@ export function Estoque() {
 
             <div className="overflow-y-auto p-5">
               <div className="mb-5 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-900">
-                <strong>Origem:</strong> {garagem?.nome || "Depósito Principal não encontrado"}.
+                <strong>Origem:</strong> {depositoPrincipal?.nome || "Depósito Principal não encontrado"}.
               </div>
 
               <label className="text-sm font-semibold text-gray-700">
                 Loja de destino *
                 <SelectBusca
-                  opcoes={lojasOperacionais.map((loja) => ({ valor: loja.id, rotulo: `🏪 ${(loja.nome) ?? ""}` }))}
+                  opcoes={lojasDestino.map((loja) => ({ valor: loja.id, rotulo: `🏪 ${(loja.nome) ?? ""}` }))}
                   valor={movimentacaoLojaId}
                   aoMudar={(valorEscolhido) => setMovimentacaoLojaId(valorEscolhido)}
                   opcaoVazia="Selecione a loja..."

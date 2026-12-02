@@ -15,6 +15,7 @@ import { PageLoader, EmptyState } from "../components/Loading";
 import { useAuth } from "../contexts/AuthContext";
 import { pode } from "../utils/perfis";
 import { CategoriasProduto } from "../components/CategoriasProduto";
+import { normalizarTexto, produtoBate } from "../utils/busca";
 
 export function Produtos() {
   const navigate = useNavigate();
@@ -93,15 +94,11 @@ export function Produtos() {
     ...new Set(produtos.map((p) => p.categoria).filter(Boolean)),
   ];
   // Busca por nome ou código, sem diferenciar maiúscula/minúscula nem acento
-  const normalizar = (t) =>
-    String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const termoBusca = normalizar(busca.trim());
+  const termoBusca = normalizarTexto(busca.trim());
   const produtosFiltrados = produtos.filter(
     (p) =>
       (!filtroCategoria || p.categoria === filtroCategoria) &&
-      (!termoBusca ||
-        normalizar(p.nome).includes(termoBusca) ||
-        normalizar(p.codigo).includes(termoBusca))
+      produtoBate(p, termoBusca)
   );
 
   const stats = [
