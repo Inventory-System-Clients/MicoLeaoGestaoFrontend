@@ -14,7 +14,7 @@ import { DocumentosPdf } from "../components/DocumentosPdf";
 
 const CATEGORIAS_SUGERIDAS = [
   "Totem / Terminais de Pagamento",
-  "Estoque Inicial de Pelúcias",
+  "Estoque Inicial de Prêmios",
   "Obras, Letreiro e Cenografia",
   "Infraestrutura Elétrica e Rede",
   "Segurança (CFTV)",

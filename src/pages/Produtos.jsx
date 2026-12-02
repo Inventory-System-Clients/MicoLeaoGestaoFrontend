@@ -184,7 +184,7 @@ export function Produtos() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <PageHeader
           title="Produtos"
-          subtitle="Gerencie os produtos (pelúcias) disponíveis no sistema"
+          subtitle="Gerencie os produtos (prêmios) disponíveis no sistema"
           icon="🧸"
           action={
             podeCriarProduto || podeCategorias ? (

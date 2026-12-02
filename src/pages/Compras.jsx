@@ -2132,7 +2132,7 @@ export default function Compras() {
                       setItemEmEdicao((prev) => ({ ...prev, nomeItem: e.target.value }))
                     }
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
-                    placeholder="Ex: Pelúcia urso 30cm"
+                    placeholder="Ex: Prêmio urso 30cm"
                   />
                 </div>
               ) : (
@@ -2298,7 +2298,7 @@ export default function Compras() {
                         setItemEmEdicao((prev) => ({ ...prev, descricaoUso: e.target.value }))
                       }
                       className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
-                      placeholder="Ex: Máquina 5, Fabricação de pelúcia..."
+                      placeholder="Ex: Máquina 5, Fabricação de prêmios..."
                     />
                   </div>
                 </>
@@ -2716,7 +2716,7 @@ export default function Compras() {
                     }))
                   }
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
-                  placeholder="Ex: pelúcia, urso, insumo..."
+                  placeholder="Ex: prêmio, urso, insumo..."
                 />
               </div>
 
@@ -3240,7 +3240,7 @@ export default function Compras() {
                         }))
                       }
                       className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
-                      placeholder="Ex: Pelúcia urso 30cm"
+                      placeholder="Ex: Prêmio urso 30cm"
                     />
                   </div>
                 ) : (
@@ -3514,7 +3514,7 @@ export default function Compras() {
               value={buscaHistorico}
               onChange={(e) => setBuscaHistorico(e.target.value)}
               className="flex-1 rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
-              placeholder="Nome do item (ex: pelúcia urso)"
+              placeholder="Nome do item (ex: prêmio urso)"
             />
             <button
               type="submit"
@@ -3577,7 +3577,7 @@ export default function Compras() {
                 onChange={(e) =>
                   setFiltroFornecedor((prev) => ({ ...prev, produto: e.target.value }))
                 }
-                placeholder="Ex: pelucia panda"
+                placeholder="Ex: prêmio panda"
               />
             </div>
             <div>
@@ -3707,7 +3707,7 @@ export default function Compras() {
                 onChange={(e) =>
                   setFiltroFornecedor((prev) => ({ ...prev, produto: e.target.value }))
                 }
-                placeholder="Ex: pelúcia panda"
+                placeholder="Ex: prêmio panda"
               />
             </div>
           </div>

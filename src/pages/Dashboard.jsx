@@ -2261,7 +2261,7 @@ export function Dashboard() {
               )}
             </div>
             <p className="text-gray-600">
-              Visão geral do seu sistema de pelúcias
+              Visão geral do seu sistema de prêmios
             </p>
             {shoppings.length > 0 && (
               <select
@@ -2457,7 +2457,7 @@ export function Dashboard() {
                     {stats.balanco?.totais?.totalSairam || 0}
                   </p>
                   <p className="text-xs opacity-75 mt-1">
-                    🎁 Pelúcias entregues
+                    🎁 Prêmios entregues
                   </p>
                 </div>
               </div>
@@ -2556,7 +2556,7 @@ export function Dashboard() {
                     {alertasBomDesempenho.length}
                   </p>
                   <p className="text-xs opacity-75 mt-1">
-                    ⚠️ Pelúcias fora do esperado
+                    ⚠️ Prêmios fora do esperado
                   </p>
                 </div>
               </div>
@@ -2679,12 +2679,12 @@ export function Dashboard() {
                 <div className="relative z-10">
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="text-sm font-medium opacity-90">
-                      Fabricação de Pelúcia
+                      Fabricação de Prêmios
                     </h3>
                     <span className="text-2xl">🧵</span>
                   </div>
                   <p className="text-xs opacity-75 mt-1">
-                    Insumos, receitas e pedidos de pelúcia
+                    Insumos, receitas e pedidos de prêmios
                   </p>
                 </div>
               </div>
@@ -2778,7 +2778,7 @@ export function Dashboard() {
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
                 <span className="bg-red-100 p-2 rounded-lg">⚠️</span>
-                Pelúcias saindo fora do esperado
+                Prêmios saindo fora do esperado
               </h2>
               <span className="badge bg-red-100 text-red-700 border-red-300">
                 {alertasBomDesempenho.length}{" "}
@@ -2820,7 +2820,7 @@ export function Dashboard() {
                           )}
                         </div>
                         <p className="text-sm text-gray-700">
-                          Saíram <strong>{alerta.sairam}</strong> pelúcia(s). O
+                          Saíram <strong>{alerta.sairam}</strong> prêmio(s). O
                           contador IN subiu <strong>{alerta.diffIn}</strong> no
                           período, equivalente a{" "}
                           <strong>{alerta.jogadasPeriodo}</strong> jogada(s).
@@ -2838,7 +2838,7 @@ export function Dashboard() {
                               {Number(alerta.jogadasPorPelucia || 0).toFixed(2)}
                             </p>
                             <p className="text-xs text-gray-500">
-                              jogadas por pelúcia
+                              jogadas por prêmio
                             </p>
                           </div>
                           <div className="rounded-xl bg-white p-3 border border-red-100">
@@ -2851,7 +2851,7 @@ export function Dashboard() {
                               ).toFixed(2)}
                             </p>
                             <p className="text-xs text-gray-500">
-                              jogadas por pelúcia
+                              jogadas por prêmio
                             </p>
                           </div>
                           <div className="rounded-xl bg-white p-3 border border-red-100">

@@ -785,7 +785,7 @@ export function MaquinaForm() {
                       step="0.01"
                     />
                     <p className="text-xs text-gray-500 mt-1">
-                      Regulagem técnica: quantas jogadas, em média, geram 1 pelúcia
+                      Regulagem técnica: quantas jogadas, em média, geram 1 prêmio
                     </p>
                   </div>
                 )}

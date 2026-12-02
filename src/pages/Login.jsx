@@ -54,7 +54,7 @@ export function Login() {
             <span className="text-gradient">Mico Leao</span>
           </h1>
           <p className="text-gray-600 font-medium">
-            Sistema de Gestão de Pelúcias 🧸
+            Sistema de Gestão de Prêmios 🧸
           </p>
           <div className="mt-2 inline-block bg-gradient-to-r from-primary/10 to-accent-yellow/10 px-4 py-1 rounded-full">
             <p className="text-sm text-gray-700">

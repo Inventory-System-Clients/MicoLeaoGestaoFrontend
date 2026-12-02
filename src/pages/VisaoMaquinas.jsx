@@ -399,7 +399,7 @@ export function VisaoMaquinas() {
           <div className="rounded-lg bg-linear-to-br from-blue-500 to-blue-700 p-5 text-white shadow-md">
             <p className="text-sm font-semibold opacity-80">Capacidade Total</p>
             <p className="mt-2 text-3xl font-bold">{capacidadeTotal}</p>
-            <p className="mt-1 text-xs opacity-75">pelúcias nas máquinas ativas</p>
+            <p className="mt-1 text-xs opacity-75">prêmios nas máquinas ativas</p>
           </div>
         </section>
 
@@ -709,7 +709,7 @@ export function VisaoMaquinas() {
                 />
               </label>
               <label className="block text-sm font-semibold text-gray-700">
-                Pelúcias na máquina
+                Prêmios na máquina
                 <input
                   type="number"
                   min="0"

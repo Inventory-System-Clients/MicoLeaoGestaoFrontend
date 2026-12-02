@@ -262,7 +262,7 @@ export function ProdutoForm() {
                     value={formData.nome}
                     onChange={handleChange}
                     className="input-field uppercase"
-                    placeholder="Ex: Urso de Pelúcia Grande"
+                    placeholder="Ex: Urso Grande"
                     required
                   />
                 </div>
@@ -291,7 +291,7 @@ export function ProdutoForm() {
 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Custo pelúcia (R$)
+                    Custo prêmio (R$)
                   </label>
                   <input
                     type="text"
@@ -328,7 +328,7 @@ export function ProdutoForm() {
             {isEdit && historicoCustos.length > 0 && (
               <div>
                 <h4 className="text-sm font-semibold text-gray-700 mb-2">
-                  Histórico do custo pelúcia
+                  Histórico do custo prêmio
                 </h4>
                 <div className="overflow-x-auto rounded-lg border border-gray-200">
                   <table className="min-w-full text-sm">

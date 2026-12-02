@@ -1631,7 +1631,7 @@ export function Relatorios() {
                     })()}
                   </div>
                   <div className="text-xs sm:text-sm opacity-90">
-                    Custo de pelucias vendidas
+                    Custo de prêmios vendidos
                   </div>
                   <div className="text-2xl sm:text-3xl mb-2">📤</div>
                   <div className="text-xl sm:text-2xl font-bold">
@@ -1719,7 +1719,7 @@ export function Relatorios() {
                     Gastos do período
                   </div>
                   <div className="text-[10px] sm:text-xs opacity-80 mt-1">
-                    Fixos + variáveis + pelúcias vendidas + peças/insumos
+                    Fixos + variáveis + prêmios vendidos + peças/insumos
                   </div>
                 </div>
                 <div className="card bg-gradient-to-br from-emerald-600 to-green-800 text-white">

@@ -36,7 +36,7 @@ export function StyleGuide() {
       ),
     },
     {
-      label: "Pelúcias em Estoque",
+      label: "Prêmios em Estoque",
       value: "1,248",
       subtitle: "🧸 Unidades",
       gradient: "bg-gradient-to-br from-blue-500 to-blue-600",
@@ -104,7 +104,7 @@ export function StyleGuide() {
 
   const tableData = [
     {
-      produto: "Urso de Pelúcia Grande",
+      produto: "Urso Grande",
       quantidade: 45,
       status: "Ativo",
       preco: "89,90",
@@ -339,9 +339,9 @@ export function StyleGuide() {
           </h2>
           <EmptyState
             icon="🧸"
-            title="Nenhuma pelúcia encontrada"
-            description="Adicione sua primeira pelúcia ao estoque para começar"
-            action={<button className="btn-primary">Adicionar Pelúcia</button>}
+            title="Nenhum prêmio encontrado"
+            description="Adicione sua primeiro prêmio ao estoque para começar"
+            action={<button className="btn-primary">Adicionar Prêmio</button>}
           />
         </section>
 

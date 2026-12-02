@@ -41,7 +41,7 @@ const DEFINICAO_TIPOS = [
   },
   {
     id: "desempenho",
-    label: "Pelúcias fora do esperado",
+    label: "Prêmios fora do esperado",
     icone: "⚠️",
     cor: "rose",
   },

@@ -15,7 +15,7 @@ export const PERFIS = [
     curto: "Chefe Exped.",
     cor: "bg-orange-100 text-orange-800",
     descricao:
-      "Além do acesso de funcionário, também vê estoque, monta envios/carrinhos, vê a lista de compras, cuida da Fabricação de Pelúcia (insumos, receitas, pedidos) e acessa todas as lojas — sem acesso a financeiro ou edição de usuários/lojas",
+      "Além do acesso de funcionário, também vê estoque, monta envios/carrinhos, vê a lista de compras, cuida da Fabricação de Prêmios (insumos, receitas, pedidos) e acessa todas as lojas — sem acesso a financeiro ou edição de usuários/lojas",
   },
   {
     valor: "FUNCIONARIO_CADASTRO",

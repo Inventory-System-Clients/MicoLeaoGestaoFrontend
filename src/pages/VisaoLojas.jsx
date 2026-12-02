@@ -215,7 +215,7 @@ const montarPontosAtencao = (item) => {
 
   for (const alerta of item.alertasJogadas) {
     pontos.push(
-      `${alerta.maquinaNome}: ${alerta.jogadasPorPelucia} jogada(s) por pelúcia (esperado ${alerta.jogadasEsperadas} ± ${TOLERANCIA_JOGADAS})`,
+      `${alerta.maquinaNome}: ${alerta.jogadasPorPelucia} jogada(s) por prêmio (esperado ${alerta.jogadasEsperadas} ± ${TOLERANCIA_JOGADAS})`,
     );
   }
 
@@ -706,7 +706,7 @@ export function VisaoLojas() {
                     {item.mediaPelucias.toFixed(1)}
                   </p>
                   <p className="text-xs text-gray-500">
-                    pelúcias por visita ({item.totalSairam} pelúcia
+                    prêmios por visita ({item.totalSairam} prêmio
                     {item.totalSairam === 1 ? "" : "s"} em{" "}
                     {item.totalVisitas} visita
                     {item.totalVisitas === 1 ? "" : "s"})
@@ -770,7 +770,7 @@ export function VisaoLojas() {
                   </p>
                 </div>
                 <div className="rounded-lg border border-slate-200 p-3">
-                  <p className="font-bold text-gray-800">Pelúcias</p>
+                  <p className="font-bold text-gray-800">Prêmios</p>
                   {item.alertasJogadas.length > 0 ? (
                     <div className="mt-1 space-y-1">
                       {item.alertasJogadas.map((alerta) => (
@@ -783,7 +783,7 @@ export function VisaoLojas() {
                             ? "saindo rápido demais"
                             : "saindo devagar demais"}{" "}
                           ({alerta.jogadasPorPelucia} jogada
-                          {alerta.jogadasPorPelucia === 1 ? "" : "s"}/pelúcia,
+                          {alerta.jogadasPorPelucia === 1 ? "" : "s"}/prêmio,
                           esperado {alerta.jogadasEsperadas})
                         </p>
                       ))}
@@ -796,7 +796,7 @@ export function VisaoLojas() {
                     </p>
                   )}
                   <p className="mt-1 text-xs text-gray-500">
-                    Última saída: {item.ultimaSaida} pelúcia
+                    Última saída: {item.ultimaSaida} prêmio
                     {item.ultimaSaida === 1 ? "" : "s"} · Média:{" "}
                     {item.mediaPelucias.toFixed(1)} por visita
                   </p>
@@ -807,13 +807,13 @@ export function VisaoLojas() {
                     {item.totalVisitas} visita
                     {item.totalVisitas === 1 ? "" : "s"}
                     {item.mediaFichasPorPelucia > 0 &&
-                      ` · ${item.mediaFichasPorPelucia.toFixed(1)} fichas por pelúcia`}
+                      ` · ${item.mediaFichasPorPelucia.toFixed(1)} fichas por prêmio`}
                   </p>
                   <p className="mt-2 text-[11px] italic text-gray-400">
-                    Meta: comparação entre jogadas por pelúcia real (contador
+                    Meta: comparação entre jogadas por prêmio real (contador
                     IN da máquina) e a meta cadastrada, com tolerância de ±
                     {TOLERANCIA_JOGADAS} jogadas. Abaixo: "Média de saída" é a
-                    média histórica de pelúcias por visita (últimas 50
+                    média histórica de prêmios por visita (últimas 50
                     coletas), só informativa.
                   </p>
                 </div>

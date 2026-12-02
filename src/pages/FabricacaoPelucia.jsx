@@ -345,7 +345,7 @@ export default function FabricacaoPelucia() {
 
     const quantidadeNumerica = Number(formPedido.quantidade);
     if (!formPedido.produtoId) {
-      setError("Selecione a pelúcia a ser produzida.");
+      setError("Selecione o prêmio a ser produzido.");
       return;
     }
     if (!Number.isInteger(quantidadeNumerica) || quantidadeNumerica <= 0) {
@@ -364,7 +364,7 @@ export default function FabricacaoPelucia() {
       setFormPedido({ produtoId: "", quantidade: "", observacao: "" });
       await carregarDados();
     } catch (err) {
-      setError(err.response?.data?.error || "Erro ao criar pedido de pelúcia");
+      setError(err.response?.data?.error || "Erro ao criar pedido de prêmio");
     } finally {
       setSubmitting(false);
     }
@@ -576,7 +576,7 @@ export default function FabricacaoPelucia() {
 
       <div className="mx-auto max-w-5xl space-y-4 px-4 py-8 sm:px-6 lg:px-8">
         <PageHeader
-          title="Fabricação de Pelúcia"
+          title="Fabricação de Prêmios"
           subtitle={`Usuário: ${usuario?.nome || "-"} (${usuario?.role || "-"})`}
           icon="🧵"
         />
@@ -602,7 +602,7 @@ export default function FabricacaoPelucia() {
               },
               {
                 key: "pedidos",
-                title: "Pedidos de pelúcia",
+                title: "Pedidos de prêmios",
                 subtitle: "Lançar produção e acompanhar status.",
               },
               {
@@ -1145,7 +1145,7 @@ export default function FabricacaoPelucia() {
           <>
         <div className="card">
           <h2 className="mb-3 text-lg font-semibold text-gray-900">
-            Lançar pedido de pelúcia
+            Lançar pedido de prêmio
           </h2>
           <form
             onSubmit={handleCriarPedido}
@@ -1153,7 +1153,7 @@ export default function FabricacaoPelucia() {
           >
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
-                Pelúcia
+                Prêmio
               </label>
               <SelectBusca
                 opcoes={produtos.map((produto) => ({ valor: produto.id, rotulo: `${(produto.emoji ? `${produto.emoji} ` : "") ?? ""} ${(produto.nome) ?? ""}`, detalhe: produto.codigo || undefined }))}
@@ -1559,7 +1559,7 @@ export default function FabricacaoPelucia() {
               </h2>
               <p className="text-sm text-gray-500">
                 Cadastre quanto de cada insumo é gasto para produzir cada
-                pelúcia. Ao dar baixa em um pedido, o sistema sugere o
+                prêmio. Ao dar baixa em um pedido, o sistema sugere o
                 consumo automaticamente com base nessa receita.
               </p>
             </div>

@@ -135,7 +135,7 @@ export function Navbar() {
         { to: "/compras", label: "Compras", icon: "🛒", roles: COMPRAS_ROLES },
         {
           to: "/fabricacao-pelucia",
-          label: "Fabricação de Pelúcia",
+          label: "Fabricação de Prêmios",
           icon: "🧵",
           roles: FABRICA_ROLES,
         },

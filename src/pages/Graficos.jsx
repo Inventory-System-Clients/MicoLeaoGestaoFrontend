@@ -647,7 +647,7 @@ export function Graficos() {
       lista.push({
         icon: "🎫",
         tom: "neutro",
-        texto: `Em média, foram usadas ${(kpiFichas / kpiSaidas).toFixed(1)} fichas para sair cada pelúcia no período.`,
+        texto: `Em média, foram usadas ${(kpiFichas / kpiSaidas).toFixed(1)} fichas para sair cada prêmio no período.`,
       });
     }
 

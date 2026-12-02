@@ -20,7 +20,7 @@ export function Footer() {
               </span>
             </div>
             <p className="text-gray-400 text-sm">
-              Sistema completo de gestão de estoque para máquinas de pelúcias.
+              Sistema completo de gestão de estoque para máquinas de prêmios.
               Controle eficiente e moderno para seu negócio.
             </p>
           </div>

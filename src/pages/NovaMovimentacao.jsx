@@ -48,7 +48,7 @@ const montarMensagemWhatsapp = (v) => {
     `-> IN: ${v.contadorIn}${v.inAnterior !== null ? ` (anterior ${v.inAnterior})` : ""}`,
     `-> OUT: ${v.contadorOut}${v.outAnterior !== null ? ` (anterior ${v.outAnterior})` : ""}`,
     "",
-    "🧸 *Pelúcias*",
+    "🧸 *Prêmios*",
     `-> Tinha na máquina: ${v.totalPre}`,
     ...(v.sairam !== null ? [`-> Saíram desde a última: ${v.sairam}`] : []),
     `-> Abastecido: ${v.abastecidas}${v.produto ? ` (${v.produto})` : ""}`,
@@ -70,7 +70,7 @@ const montarMensagemWhatsapp = (v) => {
     ...(v.fotoUrl ? ["", `📷 Foto do relógio: ${v.fotoUrl}`] : []),
     ...(v.fotoFinalUrl
       ? [
-          `🧸 Foto final das pelúcias: ${v.fotoFinalUrl}`,
+          `🧸 Foto final dos prêmios: ${v.fotoFinalUrl}`,
           ...(v.analiseFotoFinal?.disponivel
             ? [`🤖 IA: ${v.analiseFotoFinal.todasDeFrente ? "✅" : "⚠️"} ${v.analiseFotoFinal.mensagem}`]
             : []),
@@ -482,16 +482,16 @@ export function NovaMovimentacao() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <CampoNumero
-              rotulo="Pelúcias na máquina agora"
+              rotulo="Prêmios na máquina agora"
               valor={form.totalPre}
               aoMudar={mudar("totalPre")}
               dica={ultima?.totalPos != null ? `Ficaram ${ultima.totalPos} na última` : "Antes de abastecer"}
             />
-            <CampoNumero rotulo="Retirada (opcional)" valor={form.retirada} aoMudar={mudar("retirada")} dica="Pelúcias tiradas" />
+            <CampoNumero rotulo="Retirada (opcional)" valor={form.retirada} aoMudar={mudar("retirada")} dica="Prêmios tirados" />
           </div>
           {tinhaAcima && (
             <p className="rounded-lg bg-red-50 p-2 text-sm font-semibold text-red-700">
-              ⚠️ A máquina está com {totalPreNumero} pelúcias, {totalPreNumero - capacidadePadrao} acima do padrão ({capacidadePadrao}). Confira a contagem ou retire o excesso.
+              ⚠️ A máquina está com {totalPreNumero} prêmios, {totalPreNumero - capacidadePadrao} acima do padrão ({capacidadePadrao}). Confira a contagem ou retire o excesso.
             </p>
           )}
           {(fichasPeloRelogio !== null || premiosPeloRelogio !== null || saiuPelaContagem !== null) && (
@@ -575,7 +575,7 @@ export function NovaMovimentacao() {
                 vaiFicarAcima ? "bg-red-50 font-semibold text-red-700" : "bg-emerald-50 text-emerald-800"
               }`}
             >
-              {vaiFicarAcima && "⚠️ "}A máquina vai ficar com <b>{vaiFicarCom}</b> pelúcias
+              {vaiFicarAcima && "⚠️ "}A máquina vai ficar com <b>{vaiFicarCom}</b> prêmios
               {capacidadePadrao ? ` de ${capacidadePadrao}` : ""}
               {vaiFicarAcima ? ` — ${vaiFicarCom - capacidadePadrao} acima do padrão!` : "."}
             </p>
@@ -638,22 +638,22 @@ export function NovaMovimentacao() {
           )}
         </Passo>
 
-        <Passo icone="🧸" titulo="Foto final das pelúcias" feito={feito.FF} aberto={aberto === "FF"} aoAbrir={() => setAberto(aberto === "FF" ? "" : "FF")}>
-          <p className="text-sm text-gray-600">Tire uma foto de frente da máquina: a IA confere se as pelúcias estão com o rosto virado para frente.</p>
+        <Passo icone="🧸" titulo="Foto final dos prêmios" feito={feito.FF} aberto={aberto === "FF"} aoAbrir={() => setAberto(aberto === "FF" ? "" : "FF")}>
+          <p className="text-sm text-gray-600">Tire uma foto de frente da máquina: a IA confere se os prêmios estão com o rosto virado para frente.</p>
           <label className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed p-3 ${form.fotoFinalUrl ? "border-emerald-300 bg-emerald-50" : "border-gray-300 bg-gray-50"}`}>
             {form.fotoFinalUrl ? (
-              <img src={form.fotoFinalUrl} alt="Pelúcias na máquina" className="h-20 w-20 rounded-lg object-cover" />
+              <img src={form.fotoFinalUrl} alt="Prêmios na máquina" className="h-20 w-20 rounded-lg object-cover" />
             ) : (
               <span className="flex h-20 w-20 items-center justify-center rounded-lg bg-white text-3xl">📷</span>
             )}
             <span className="text-sm font-bold text-gray-700">
-              {enviandoFotoFinal ? "Enviando foto..." : form.fotoFinalUrl ? "Tirar outra foto" : "Tirar foto das pelúcias"}
+              {enviandoFotoFinal ? "Enviando foto..." : form.fotoFinalUrl ? "Tirar outra foto" : "Tirar foto dos prêmios"}
             </span>
             <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { enviarFotoFinal(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
           {analiseFotoFinal?.carregando && (
             <p className="flex items-center gap-2 rounded-lg bg-gray-50 p-3 text-sm text-gray-600">
-              <span className="h-4 w-4 animate-spin rounded-full border-b-2 border-primary" /> 🤖 A IA está conferindo as pelúcias...
+              <span className="h-4 w-4 animate-spin rounded-full border-b-2 border-primary" /> 🤖 A IA está conferindo os prêmios...
             </p>
           )}
           {analiseFotoFinal && !analiseFotoFinal.carregando && analiseFotoFinal.disponivel && (
@@ -661,7 +661,7 @@ export function NovaMovimentacao() {
               <p className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">🤖 ✅ {analiseFotoFinal.mensagem}</p>
             ) : (
               <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                <p className="font-bold">🤖 ⚠️ Vire as pelúcias de frente</p>
+                <p className="font-bold">🤖 ⚠️ Vire os prêmios de frente</p>
                 <p className="mt-1">{analiseFotoFinal.mensagem}</p>
                 <p className="mt-1 text-xs text-amber-700">Depois de arrumar, toque em "Tirar outra foto" para a IA conferir de novo. É só um aviso: dá para salvar assim mesmo.</p>
               </div>
