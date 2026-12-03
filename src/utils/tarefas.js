@@ -33,6 +33,7 @@ export const CATEGORIAS_CALENDARIO = {
   transferencia: { nome: "Transferências", icone: "🔁", cor: "bg-indigo-50 text-indigo-800 border-indigo-200" },
   gasto: { nome: "Gastos variáveis", icone: "🧾", cor: "bg-stone-100 text-stone-700 border-stone-200" },
   compra: { nome: "Compras", icone: "🛒", cor: "bg-teal-50 text-teal-800 border-teal-200" },
+  malote: { nome: "Malotes", icone: "👜", cor: "bg-amber-50 text-amber-800 border-amber-200" },
   loja: { nome: "Lojas", icone: "🏪", cor: "bg-lime-50 text-lime-800 border-lime-200" },
 };
 

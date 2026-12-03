@@ -66,7 +66,7 @@ const peluciasDaParada = (envios) => {
   return [...mapa.values()].sort((a, b) => b.quantidade - a.quantidade);
 };
 
-function Paradas({ rota, motorista, aoEntregar, aoMarcar, enviando }) {
+function Paradas({ rota, motorista, aoEntregar, aoMarcar, aoRecolherMalote, enviando }) {
   const paradas = (rota.itens || []).filter((item) => item.tipo === "LOJA" || item.anotacao);
   if (paradas.length === 0) return <p className="text-sm text-gray-500">Nenhuma parada ainda.</p>;
   return (
@@ -74,6 +74,8 @@ function Paradas({ rota, motorista, aoEntregar, aoMarcar, enviando }) {
       {paradas.map((item, indice) => {
         const envios = (rota.envios || []).filter((envio) => envio.lojaDestinoId === item.lojaId);
         const lacres = envios.flatMap((envio) => envio.lacres || []);
+        // Malotes pra recolher nesta loja (só aparecem pra quem recolhe ou pro gestor)
+        const malotes = (rota.malotes || []).filter((malote) => malote.lojaId === item.lojaId);
         return (
           <li
             key={item.id}
@@ -99,6 +101,28 @@ function Paradas({ rota, motorista, aoEntregar, aoMarcar, enviando }) {
                       {pelucia.emoji} {pelucia.nome} × {pelucia.quantidade}
                     </span>
                   ))}
+                </div>
+              )}
+              {malotes.length > 0 && (
+                <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2">
+                  <p className="text-xs font-black text-amber-800">👜 Recolher {malotes.length === 1 ? "malote" : `${malotes.length} malotes`}</p>
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    {malotes.map((malote) => (
+                      <span key={malote.id} className="inline-flex items-center gap-2 rounded-full bg-white px-2 py-1 text-xs font-semibold text-gray-800 ring-1 ring-amber-200">
+                        <span className="font-mono">🔒 {malote.numeroLacre}</span>
+                        {malote.podeRecolher && (
+                          <button
+                            type="button"
+                            disabled={enviando}
+                            onClick={() => aoRecolherMalote(malote)}
+                            className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-amber-600 disabled:opacity-50"
+                          >
+                            ✔ Recolhido
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
               {(item.chegadaEm || item.concluidoEm || item.saidaEm) && (
@@ -369,6 +393,18 @@ export function Roteiros() {
     }
   };
 
+  const recolherMalote = async (malote) => {
+    setEnviando(true);
+    try {
+      await api.patch(`/malotes/${malote.id}/recolher`);
+      await carregar();
+    } catch (e) {
+      setErro(mensagemDeErro(e, "Não foi possível marcar o malote como recolhido"));
+    } finally {
+      setEnviando(false);
+    }
+  };
+
   const marcarParada = async (item, tipo) => {
     setEnviando(true);
     try {
@@ -557,7 +593,7 @@ export function Roteiros() {
                 )}
 
                 <div className="mt-3">
-                  <Paradas rota={rota} motorista={minha} aoEntregar={marcarEntrega} aoMarcar={marcarParada} enviando={enviando} />
+                  <Paradas rota={rota} motorista={minha} aoEntregar={marcarEntrega} aoMarcar={marcarParada} aoRecolherMalote={recolherMalote} enviando={enviando} />
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-2">

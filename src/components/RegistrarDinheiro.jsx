@@ -46,6 +46,50 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
   const [valorEsperado, setValorEsperado] = useState(null);
   const [carregandoEsperado, setCarregandoEsperado] = useState(false);
   const [quantidadeFichasSistema, setQuantidadeFichasSistema] = useState(null);
+  // Malotes contados da loja (ainda não usados): os escolhidos se somam no Dinheiro
+  const [malotesDisponiveis, setMalotesDisponiveis] = useState([]);
+  const [malotesEscolhidos, setMalotesEscolhidos] = useState([]);
+
+  const somaMalotes = (lista, ids) =>
+    lista.filter((m) => ids.includes(m.id)).reduce((total, m) => total + Number(m.valorContado || 0), 0);
+  const paraVirgula = (numero) => Number(numero).toFixed(2).replace(".", ",");
+
+  useEffect(() => {
+    if (!registrarTotalLoja || !lojaSelecionada) {
+      setMalotesDisponiveis([]);
+      setMalotesEscolhidos([]);
+      return undefined;
+    }
+    let cancelado = false;
+    api
+      .get("/malotes/disponiveis", { params: { lojaId: lojaSelecionada } })
+      .then(({ data }) => {
+        if (cancelado) return;
+        const lista = Array.isArray(data) ? data : [];
+        const ids = lista.map((m) => m.id);
+        setMalotesDisponiveis(lista);
+        setMalotesEscolhidos(ids);
+        // Já preenche o Dinheiro com a soma (se ainda estiver vazio)
+        if (lista.length) setValorDinheiro((atual) => (atual === "" ? paraVirgula(somaMalotes(lista, ids)) : atual));
+      })
+      .catch(() => {
+        if (!cancelado) {
+          setMalotesDisponiveis([]);
+          setMalotesEscolhidos([]);
+        }
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [lojaSelecionada, registrarTotalLoja]);
+
+  const alternarMalote = (id) => {
+    const ids = malotesEscolhidos.includes(id)
+      ? malotesEscolhidos.filter((x) => x !== id)
+      : [...malotesEscolhidos, id];
+    setMalotesEscolhidos(ids);
+    setValorDinheiro(ids.length ? paraVirgula(somaMalotes(malotesDisponiveis, ids)) : "");
+  };
 
   // Sempre que a loja/máquina (ou "total da loja") muda, busca o último
   // fechamento já registrado pra esse recorte e usa o dia seguinte como
@@ -292,6 +336,7 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
       conferidoPorId: conferidoPorId || null,
       comprovanteUrl: comprovanteUrl.trim() === "" ? null : comprovanteUrl.trim(),
       gastosVariaveis: gastosNormalizados,
+      maloteIds: registrarTotalLoja ? malotesEscolhidos : [],
     });
   };
 
@@ -465,6 +510,53 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
           primeiro). Pode alterar livremente.
         </p>
       </div>
+
+      {/* Malotes contados da loja */}
+      {malotesDisponiveis.length > 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-4">
+          <h3 className="mb-1 flex items-center gap-2 text-sm font-black uppercase tracking-wide text-amber-800">
+            <span className="text-lg">👜</span> Malotes contados desta loja
+          </h3>
+          <p className="mb-3 text-xs text-gray-600">
+            Os marcados se somam no campo 💵 Dinheiro e ficam ligados a este registro.
+          </p>
+          <div className="space-y-2">
+            {malotesDisponiveis.map((malote) => (
+              <label
+                key={malote.id}
+                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border bg-white p-3 ${
+                  malotesEscolhidos.includes(malote.id) ? "border-amber-400" : "border-gray-200 opacity-70"
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={malotesEscolhidos.includes(malote.id)}
+                    onChange={() => alternarMalote(malote.id)}
+                    className="h-4 w-4"
+                  />
+                  <span>
+                    <span className="font-mono font-bold text-gray-900">🔒 {malote.numeroLacre}</span>
+                    <span className="block text-xs text-gray-500">
+                      Contado{malote.contadoPorNome ? ` por ${malote.contadoPorNome}` : ""}
+                      {malote.dataContagem ? ` · ${String(malote.dataContagem).split("-").reverse().join("/")}` : ""}
+                    </span>
+                  </span>
+                </span>
+                <span className="font-black text-emerald-700">
+                  {Number(malote.valorContado || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="mt-3 text-right text-sm font-bold text-gray-800">
+            Soma dos malotes:{" "}
+            <span className="text-lg text-emerald-700">
+              {somaMalotes(malotesDisponiveis, malotesEscolhidos).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+            </span>
+          </p>
+        </div>
+      )}
 
       {/* Valores contados */}
       <div className="rounded-lg border border-emerald-100 bg-emerald-50/70 p-4">

@@ -44,6 +44,7 @@ import { ControlePonto } from "./pages/ControlePonto";
 import { Metas } from "./pages/Metas";
 import { NovaMovimentacao } from "./pages/NovaMovimentacao";
 import { Tarefas } from "./pages/Tarefas";
+import { Malotes } from "./pages/Malotes";
 import { Calendario } from "./pages/Calendario";
 import { GastosVariaveis } from "./pages/GastosVariaveis";
 import { RegistroDinheiro } from "./pages/RegistroDinheiro";
@@ -502,6 +503,14 @@ function App() {
             element={
               <PrivateRoute>
                 <Tarefas />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/malotes"
+            element={
+              <PrivateRoute>
+                <Malotes />
               </PrivateRoute>
             }
           />

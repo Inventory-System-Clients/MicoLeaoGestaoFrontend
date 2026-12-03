@@ -96,6 +96,8 @@ export function Navbar() {
       icon: "💰",
       itens: [
         { to: "/sangrias", label: "Sangria", icon: "💰", roles: ADMIN_ROLES },
+        // Todos: cada um vê os malotes que vai recolher/contar
+        { to: "/malotes", label: "Malotes", icon: "👜" },
         { to: "/metas", label: "Metas por Loja", icon: "🎯", roles: ADMIN_ROLES },
         {
           to: "/registrar-dinheiro",
