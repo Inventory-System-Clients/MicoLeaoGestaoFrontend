@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Paginacao, usePaginacao } from "../components/Paginacao";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
@@ -482,6 +483,10 @@ export function VisaoLojas() {
       return bateBusca && bateStatus && bateTipo && bateShopping;
     });
   }, [busca, filtroStatus, filtroTipo, filtroShopping, lojasResumo]);
+  // 6 por página; os filtros acima procuram em todas as lojas
+  const paginacao = usePaginacao(lojasFiltradas, {
+    chaveReset: [busca, filtroStatus, filtroTipo, filtroShopping].join("|"),
+  });
 
   if (loading) return <PageLoader message="Carregando visão das lojas..." />;
 
@@ -597,7 +602,7 @@ export function VisaoLojas() {
         </section>
 
         <section className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-          {lojasFiltradas.map((item) => {
+          {paginacao.itensPagina.map((item) => {
             const pontosAtencao = montarPontosAtencao(item);
             const precisaAtencao = pontosAtencao.length > 0;
 
@@ -883,6 +888,8 @@ export function VisaoLojas() {
             );
           })}
         </section>
+
+        <Paginacao {...paginacao} rotulo="lojas" />
 
         {lojasFiltradas.length === 0 && (
           <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-gray-600">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Paginacao, usePaginacao } from "../components/Paginacao";
 import { useNavigate } from "react-router-dom";
 import { Footer } from "../components/Footer";
 import { PageLoader } from "../components/Loading";
@@ -290,6 +291,10 @@ export function VisaoMaquinas() {
       return bateBusca && bateStatus && bateLoja;
     });
   }, [maquinasResumo, busca, filtroStatus, filtroLoja]);
+  // 6 por página; os filtros acima procuram em todas as máquinas
+  const paginacao = usePaginacao(maquinasFiltradas, {
+    chaveReset: [busca, filtroStatus, filtroLoja].join("|"),
+  });
 
   if (loading) return <PageLoader />;
 
@@ -466,7 +471,7 @@ export function VisaoMaquinas() {
         </section>
 
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {maquinasFiltradas.map((item) => (
+          {paginacao.itensPagina.map((item) => (
             <article
               key={item.maquina.id}
               className={`relative rounded-lg border p-5 shadow-sm ${item.status.card}`}
@@ -619,6 +624,8 @@ export function VisaoMaquinas() {
             </article>
           ))}
         </section>
+
+        <Paginacao {...paginacao} rotulo="máquinas" />
 
         {maquinasFiltradas.length === 0 && (
           <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-gray-600">

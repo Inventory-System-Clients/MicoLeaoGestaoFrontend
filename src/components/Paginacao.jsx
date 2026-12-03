@@ -1,0 +1,64 @@
+import { useEffect, useState } from "react";
+
+// Mostra a lista em páginas (padrão: 6 por página). Os filtros rodam na lista
+// inteira antes; quando algum filtro muda (chaveReset), volta pra página 1.
+export function usePaginacao(lista, { porPagina = 6, chaveReset = "" } = {}) {
+  const [pagina, setPagina] = useState(1);
+  const totalPaginas = Math.max(1, Math.ceil(lista.length / porPagina));
+
+  useEffect(() => {
+    setPagina(1);
+  }, [chaveReset]);
+
+  // Se a lista encolheu (ex: desativou um item da última página), não fica em página vazia
+  const paginaAtual = Math.min(pagina, totalPaginas);
+  const itensPagina = lista.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina);
+
+  return { itensPagina, pagina: paginaAtual, totalPaginas, setPagina, total: lista.length, porPagina };
+}
+
+export function Paginacao({ pagina, totalPaginas, setPagina, total, porPagina, rotulo = "itens" }) {
+  if (totalPaginas <= 1) return null;
+
+  const irPara = (nova) => {
+    setPagina(Math.min(totalPaginas, Math.max(1, nova)));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const inicio = (pagina - 1) * porPagina + 1;
+  const fim = Math.min(pagina * porPagina, total);
+  const botao =
+    "flex h-11 w-11 items-center justify-center rounded-full border-2 border-orange-300 bg-white text-2xl font-black text-orange-600 shadow-sm transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-30";
+
+  return (
+    <div className="mt-6 flex items-center justify-center gap-4">
+      <button
+        type="button"
+        onClick={() => irPara(pagina - 1)}
+        disabled={pagina === 1}
+        className={botao}
+        aria-label="Página anterior"
+        title="Anterior"
+      >
+        ‹
+      </button>
+      <div className="text-center text-sm text-gray-600">
+        <p className="font-bold text-gray-800">
+          Página {pagina} de {totalPaginas}
+        </p>
+        <p className="text-xs">
+          {inicio}–{fim} de {total} {rotulo}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={() => irPara(pagina + 1)}
+        disabled={pagina === totalPaginas}
+        className={botao}
+        aria-label="Próxima página"
+        title="Próxima"
+      >
+        ›
+      </button>
+    </div>
+  );
+}
