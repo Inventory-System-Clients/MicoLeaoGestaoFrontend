@@ -4,6 +4,7 @@ import { aviso } from "../utils/alerts";
 import { SelectBusca } from "./SelectBusca";
 import { enviarImagemParaCloudinary } from "../utils/cloudinary";
 import { rotuloPonto } from "../utils/lojas";
+import { CampoDinheiro } from "./CampoDinheiro";
 
 const paraDataISO = (data) => {
   const ano = data.getFullYear();
@@ -390,15 +391,11 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
                   <label className="mb-1 block text-xs font-bold text-gray-600">
                     Valor (R$)
                   </label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
+                  <CampoDinheiro
+                    saida="virgula"
                     value={gasto.valor}
-                    onChange={(e) =>
-                      handleChangeGasto(idx, "valor", e.target.value)
-                    }
+                    aoMudar={(v) => handleChangeGasto(idx, "valor", v)}
                     required
-                    placeholder="0,00"
                     className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-orange-500"
                   />
                 </div>
@@ -479,13 +476,10 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
             <label className="mb-1 block text-sm font-bold text-gray-700">
               💵 Dinheiro
             </label>
-            <input
-              type="text"
-              inputMode="decimal"
+            <CampoDinheiro
+              saida="virgula"
               value={valorDinheiro}
-              onChange={(e) => setValorDinheiro(e.target.value)}
-              placeholder="Ex: 10,50"
-              className="input-field"
+              aoMudar={setValorDinheiro}
             />
           </div>
 
@@ -493,13 +487,10 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
             <label className="mb-1 block text-sm font-bold text-gray-700">
               💳 Cartão / Pix
             </label>
-            <input
-              type="text"
-              inputMode="decimal"
+            <CampoDinheiro
+              saida="virgula"
               value={valorCartaoPix}
-              onChange={(e) => setValorCartaoPix(e.target.value)}
-              placeholder="Ex: 25,90"
-              className="input-field"
+              aoMudar={setValorCartaoPix}
             />
           </div>
 
@@ -507,13 +498,10 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
             <label className="mb-1 block text-sm font-bold text-gray-700">
               ⚡ Blink (R$)
             </label>
-            <input
-              type="text"
-              inputMode="decimal"
+            <CampoDinheiro
+              saida="virgula"
               value={valorBlink}
-              onChange={(e) => setValorBlink(e.target.value)}
-              placeholder="Ex: 15,00"
-              className="input-field"
+              aoMudar={setValorBlink}
             />
           </div>
         </div>

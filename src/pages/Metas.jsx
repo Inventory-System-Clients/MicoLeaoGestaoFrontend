@@ -6,6 +6,7 @@ import { PageHeader, Modal } from "../components/UIComponents";
 import { SelectBusca } from "../components/SelectBusca";
 import { MEDALHAS } from "../utils/metas";
 import { obterPerfil } from "../utils/perfis";
+import { CampoDinheiro } from "../components/CampoDinheiro";
 
 // Metas por loja (admin e financeiro): lançar o dinheiro que entrou, definir
 // bronze/prata/ouro do mês e a comissão de cada pessoa em cada nível.
@@ -456,7 +457,7 @@ export function Metas() {
               </label>
               <label className="text-sm font-semibold text-gray-700">
                 Valor (R$)
-                <input type="number" step="0.01" inputMode="decimal" value={lancando.valor} onChange={(e) => setLancando((l) => ({ ...l, valor: e.target.value }))} placeholder="0,00" className="input-field mt-1 w-full" />
+                <CampoDinheiro permitirNegativo value={lancando.valor} aoMudar={(v) => setLancando((l) => ({ ...l, valor: v }))} className="input-field mt-1 w-full" />
               </label>
             </div>
             <input value={lancando.observacao} onChange={(e) => setLancando((l) => ({ ...l, observacao: e.target.value }))} maxLength={255} placeholder="Observação (opcional)" className="input-field w-full" />
@@ -483,12 +484,9 @@ export function Metas() {
                 return (
                   <label key={nivel} className="text-sm font-bold text-gray-700">
                     {MEDALHAS[nivel].icone} {MEDALHAS[nivel].rotulo} (R$)
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
+                    <CampoDinheiro
                       value={editando[campo]}
-                      onChange={(e) => setEditando((m) => ({ ...m, [campo]: e.target.value }))}
+                      aoMudar={(v) => setEditando((m) => ({ ...m, [campo]: v }))}
                       className="input-field mt-1 w-full"
                     />
                   </label>
@@ -545,15 +543,24 @@ export function Metas() {
                     {ORDEM.map((nivel) => (
                       <label key={nivel} className="text-xs font-bold text-gray-500 md:col-span-1">
                         {MEDALHAS[nivel].icone}
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={comissao[nivel]}
-                          onChange={(e) => mudarComissao(indice, nivel, e.target.value)}
-                          placeholder={comissao.tipo === "PERCENTUAL" ? "%" : "R$"}
-                          className="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-2 text-sm"
-                        />
+                        {comissao.tipo === "PERCENTUAL" ? (
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={comissao[nivel]}
+                            onChange={(e) => mudarComissao(indice, nivel, e.target.value)}
+                            placeholder="%"
+                            className="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-2 text-sm"
+                          />
+                        ) : (
+                          <CampoDinheiro
+                            value={comissao[nivel]}
+                            aoMudar={(v) => mudarComissao(indice, nivel, v)}
+                            placeholder="R$ 0,00"
+                            className="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-2 text-sm"
+                          />
+                        )}
                       </label>
                     ))}
                     <div className="flex items-center justify-between gap-2 text-xs md:col-span-2">

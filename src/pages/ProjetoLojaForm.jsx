@@ -11,6 +11,7 @@ import { confirmar } from "../utils/alerts";
 import { LojaForm } from "./LojaForm";
 import { SelectBusca } from "../components/SelectBusca";
 import { DocumentosPdf } from "../components/DocumentosPdf";
+import { CampoDinheiro } from "../components/CampoDinheiro";
 
 const CATEGORIAS_SUGERIDAS = [
   "Totem / Terminais de Pagamento",
@@ -933,19 +934,10 @@ export function ProjetoLojaForm() {
                         <label className="mb-1 block text-xs font-bold text-gray-600">
                           Custo unitário (R$)
                         </label>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          className="input-field"
-                          placeholder="0,00"
+                        <CampoDinheiro
+                          saida="virgula"
                           value={item.custoUnitario}
-                          onChange={(e) =>
-                            handleChangeMaquina(
-                              idx,
-                              "custoUnitario",
-                              e.target.value,
-                            )
-                          }
+                          aoMudar={(v) => handleChangeMaquina(idx, "custoUnitario", v)}
                         />
                       </div>
                       <div>
@@ -1082,15 +1074,12 @@ export function ProjetoLojaForm() {
                         handleChangeCusto(idx, "descricao", e.target.value)
                       }
                     />
-                    <input
-                      type="text"
-                      inputMode="decimal"
+                    <CampoDinheiro
+                      saida="virgula"
                       className="input-field md:w-36"
                       placeholder="Valor (R$)"
                       value={item.valor}
-                      onChange={(e) =>
-                        handleChangeCusto(idx, "valor", e.target.value)
-                      }
+                      aoMudar={(v) => handleChangeCusto(idx, "valor", v)}
                     />
                     <button
                       type="button"

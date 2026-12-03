@@ -1,3 +1,4 @@
+import { CampoDinheiro } from "./CampoDinheiro";
 // Cadastro do usuário: escala do ponto (diária ou 12x36), jornada, salário e
 // diária. Usados no controle de ponto (dias de trabalho/folga, hora extra 50%
 // e 100%, valor da diária).
@@ -86,23 +87,20 @@ export function CamposPontoUsuario({ valor, aoMudar }) {
         </label>
         <label className="block text-sm font-medium text-gray-700">
           Salário (R$)
-          <input
-            type="text"
-            inputMode="decimal"
+          <CampoDinheiro
+            saida="virgula"
             value={valor.salario}
-            onChange={(e) => mudar("salario", e.target.value)}
-            placeholder="Ex: 2200,00"
+            aoMudar={(v) => mudar("salario", v)}
             className="input-field mt-1"
           />
           <span className="mt-1 block text-xs text-gray-500">Para o valor da hora extra.</span>
         </label>
         <label className="block text-sm font-medium text-gray-700">
           Valor da diária (R$)
-          <input
-            type="text"
-            inputMode="decimal"
+          <CampoDinheiro
+            saida="virgula"
             value={valor.valorDiaria}
-            onChange={(e) => mudar("valorDiaria", e.target.value)}
+            aoMudar={(v) => mudar("valorDiaria", v)}
             placeholder="Vazio = salário ÷ 30"
             className="input-field mt-1"
           />

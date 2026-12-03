@@ -7,6 +7,7 @@ import { PageHeader, AlertBox } from "../components/UIComponents";
 import { PageLoader } from "../components/Loading";
 import { filtrarLojasOperacionais, rotuloPonto } from "../utils/lojas";
 import { SelectBusca } from "../components/SelectBusca";
+import { CampoDinheiro } from "../components/CampoDinheiro";
 
 // Máscara de moeda: guarda os dígitos digitados (centavos) e formata
 // exibindo sempre "0,00" com os últimos 2 dígitos como centavos.
@@ -674,15 +675,11 @@ export function MaquinaForm() {
                         formData.categoriaGeradora === "trocadora" &&
                         "*"}
                     </label>
-                    <input
-                      type="number"
+                    <CampoDinheiro
                       name="valorFicha"
                       value={formData.valorFicha}
                       onChange={handleChange}
-                      className="input-field"
-                      placeholder="Ex: 2.00"
-                      min="0"
-                      step="0.01"
+                      placeholder="Ex: 2,00"
                       required={
                         formData.geradoraReceita === "sim" &&
                         formData.categoriaGeradora === "trocadora"
@@ -700,15 +697,11 @@ export function MaquinaForm() {
                       <label className="block text-sm font-semibold text-gray-700 mb-2">
                         Valor da Jogada (R$) *
                       </label>
-                      <input
-                        type="number"
+                      <CampoDinheiro
                         name="valorJogada"
                         value={formData.valorJogada}
                         onChange={handleChange}
-                        className="input-field"
-                        placeholder="Ex: 2.00"
-                        min="0"
-                        step="0.01"
+                        placeholder="Ex: 2,00"
                         required
                       />
                       <p className="text-xs text-gray-500 mt-1">

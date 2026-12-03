@@ -7,6 +7,7 @@ import { PageLoader } from "../components/Loading";
 import { filtrarLojasOperacionais } from "../utils/lojas";
 import TabelaMovimentacoesEstoqueDeLoja from "../components/TabelaMovimentacoesEstoqueDeLoja";
 import { SelectBusca } from "../components/SelectBusca";
+import { CampoDinheiro } from "../components/CampoDinheiro";
 
 const formatarDataHora = (dataIso) => {
   if (!dataIso) return "-";
@@ -794,18 +795,11 @@ export function Movimentacoes() {
                   <label className="mb-2 block text-sm font-semibold text-gray-700">
                     💳 Valor Digital (Pix/Maquininha) (R$)
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                  <CampoDinheiro
                     value={formEdicao.valor_entrada_maquininha_pix}
-                    onChange={(e) =>
-                      setFormEdicao((prev) => ({
-                        ...prev,
-                        valor_entrada_maquininha_pix: e.target.value,
-                      }))
+                    aoMudar={(v) =>
+                      setFormEdicao((prev) => ({ ...prev, valor_entrada_maquininha_pix: v }))
                     }
-                    className="input-field"
                   />
                 </div>
 

@@ -8,6 +8,7 @@ import { AlertBox, Badge, Modal } from "../components/UIComponents";
 import api from "../services/api";
 import { confirmar } from "../utils/alerts";
 import { pode } from "../utils/perfis";
+import { CampoDinheiro } from "../components/CampoDinheiro";
 
 const statusMapa = {
   EM_OPERACAO: { label: "Em operação", variant: "success" },
@@ -990,18 +991,9 @@ export function MaquinaDetalhes() {
                   <span className="mb-2 block text-sm font-semibold text-gray-700">
                     💳 Valor Digital (Pix/Maquininha)
                   </span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    className="input-field"
+                  <CampoDinheiro
                     value={formMovimentacao.valor_entrada_maquininha_pix}
-                    onChange={(e) =>
-                      atualizarCampoMovimentacao(
-                        "valor_entrada_maquininha_pix",
-                        e.target.value,
-                      )
-                    }
+                    aoMudar={(v) => atualizarCampoMovimentacao("valor_entrada_maquininha_pix", v)}
                   />
                 </label>
                 <label className="block">

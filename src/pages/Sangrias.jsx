@@ -8,6 +8,7 @@ import { confirmar } from "../utils/alerts";
 import { filtrarLojasOperacionais } from "../utils/lojas";
 import { pode } from "../utils/perfis";
 import { SelectBusca } from "../components/SelectBusca";
+import { CampoDinheiro } from "../components/CampoDinheiro";
 
 const NOTE_VALUES = [2, 5, 10, 20, 50, 100, 200];
 
@@ -621,19 +622,10 @@ export function Sangrias() {
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     💵 Quantidade (total retirado) *
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                  <CampoDinheiro
                     value={formData.quantidade}
-                    onChange={(event) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        quantidade: event.target.value,
-                      }))
-                    }
+                    aoMudar={(v) => setFormData((prev) => ({ ...prev, quantidade: v }))}
                     className="input-field w-full"
-                    placeholder="0,00"
                     required
                     disabled={endpointIndisponivel}
                   />
@@ -817,19 +809,10 @@ export function Sangrias() {
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     💵 Valor mínimo
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                  <CampoDinheiro
                     value={filtros.valorMin}
-                    onChange={(event) =>
-                      setFiltros((prev) => ({
-                        ...prev,
-                        valorMin: event.target.value,
-                      }))
-                    }
+                    aoMudar={(v) => setFiltros((prev) => ({ ...prev, valorMin: v }))}
                     className="input-field w-full"
-                    placeholder="0,00"
                     disabled={endpointIndisponivel}
                   />
                 </div>
@@ -837,19 +820,10 @@ export function Sangrias() {
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     💵 Valor máximo
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                  <CampoDinheiro
                     value={filtros.valorMax}
-                    onChange={(event) =>
-                      setFiltros((prev) => ({
-                        ...prev,
-                        valorMax: event.target.value,
-                      }))
-                    }
+                    aoMudar={(v) => setFiltros((prev) => ({ ...prev, valorMax: v }))}
                     className="input-field w-full"
-                    placeholder="0,00"
                     disabled={endpointIndisponivel}
                   />
                 </div>

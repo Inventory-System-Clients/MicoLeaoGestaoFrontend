@@ -6,6 +6,7 @@ import { Footer } from "../components/Footer";
 import { PageHeader, AlertBox } from "../components/UIComponents";
 import { PageLoader } from "../components/Loading";
 import { DocumentosPdf } from "../components/DocumentosPdf";
+import { CampoDinheiro } from "../components/CampoDinheiro";
 
 // embutido: usado dentro do Projeto Loja (loja nova). Sem navbar, cabeçalho
 // e botões; o projeto chama ref.salvar() e recebe o id da loja, que nasce
@@ -551,16 +552,12 @@ export const LojaForm = forwardRef(function LojaForm(
                               handleChangeGastoFixo(idx, "nome", e.target.value)
                             }
                           />
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            pattern="[0-9.,]*"
+                          <CampoDinheiro
+                            saida="virgula"
                             className="input-field md:w-32"
                             placeholder="Valor (R$)"
                             value={gasto.valor}
-                            onChange={(e) =>
-                              handleChangeGastoFixo(idx, "valor", e.target.value)
-                            }
+                            aoMudar={(v) => handleChangeGastoFixo(idx, "valor", v)}
                           />
                           <input
                             type="text"
@@ -885,15 +882,11 @@ export const LojaForm = forwardRef(function LojaForm(
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
                     Valor da Ficha (R$) *
                   </label>
-                  <input
-                    type="text"
+                  <CampoDinheiro
+                    saida="virgula"
                     name="valorFichaPadrao"
-                    inputMode="decimal"
-                    pattern="[0-9.,]*"
                     value={formData.valorFichaPadrao ?? ""}
                     onChange={handleChange}
-                    className="input-field"
-                    placeholder="Ex: 2,50"
                     required
                   />
                 </div>

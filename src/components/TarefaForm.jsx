@@ -5,6 +5,7 @@ import { SelectBusca } from "./SelectBusca";
 import { SeletorPessoas } from "./SeletorPessoas";
 import { ICONE_TIPO, dataBr, hojeBrasilia, mensagemDeErro, reais } from "../utils/tarefas";
 import { rotuloPonto } from "../utils/lojas";
+import { CampoDinheiro } from "./CampoDinheiro";
 
 // Nova tarefa (Tarefas e Calendário). `inicial` pode vir com { data, tipo,
 // dados } — ex.: do calendário, "Agendar pagamento" de uma conta.
@@ -169,7 +170,7 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial }) {
           {form.tipo === "PRECO_MAQUINA" && (
             <label className="block text-sm font-semibold text-gray-700">
               Novo valor da {maquinaEscolhida?.categoriaGeradora === "MAQUINA" ? "jogada" : "ficha"} (R$) *
-              <input type="number" min="0.01" step="0.01" required className="input-field mt-1" value={form.dados.valor || ""} onChange={(e) => mudarDado("valor", e.target.value)} />
+              <CampoDinheiro required className="input-field mt-1" value={form.dados.valor || ""} aoMudar={(v) => mudarDado("valor", v)} />
             </label>
           )}
 

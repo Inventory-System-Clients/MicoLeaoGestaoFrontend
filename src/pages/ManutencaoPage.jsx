@@ -16,6 +16,7 @@ import {
   ehParaMim,
   situacaoCompraPeca,
 } from "../utils/manutencao";
+import { CampoDinheiro } from "../components/CampoDinheiro";
 
 // Manutenção: qualquer um solicita; Cadastro/admin autoriza mandando para um
 // setor (perfil) ou uma pessoa (quando eles mesmos abrem, já vai). Quem aceitar fica com
@@ -969,7 +970,7 @@ export default function ManutencaoPage() {
               <>
                 <label className="block text-sm font-semibold text-gray-700">
                   Valor gasto (R$) *
-                  <input type="number" step="0.01" min="0" inputMode="decimal" value={modal.dados.custo} onChange={(e) => mudarModal("custo", e.target.value)} placeholder="0,00" className="input-field mt-1 w-full" required />
+                  <CampoDinheiro value={modal.dados.custo} aoMudar={(v) => mudarModal("custo", v)} className="input-field mt-1 w-full" required />
                 </label>
                 <textarea value={modal.dados.gastoDescricao} onChange={(e) => mudarModal("gastoDescricao", e.target.value)} rows={2} placeholder="O que foi gasto? Ex.: mola + serralheiro (ou: sem gasto, só ajuste)" className="input-field w-full" required minLength={3} />
                 <p className="text-xs text-gray-500">Obrigatório. Pode ser R$ 0. Se for maior que zero, entra em Gasto Variável da loja.</p>

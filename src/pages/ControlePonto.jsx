@@ -22,6 +22,7 @@ import {
   baixarCsv,
   linkDoMapa,
 } from "../utils/ponto";
+import { CampoDinheiro } from "../components/CampoDinheiro";
 
 // Controle de ponto do administrador (ele mesmo não bate ponto): quem está
 // trabalhando agora, horas e extras do período, espelho dia a dia com
@@ -612,11 +613,10 @@ function AbaExtras({ periodo, setPeriodo, abrirEspelho }) {
             </p>
             <label className="block text-sm font-semibold text-gray-700">
               Valor da diária (R$)
-              <input
-                type="text"
-                inputMode="decimal"
+              <CampoDinheiro
+                saida="virgula"
                 value={diaria.valor}
-                onChange={(e) => setDiaria((d) => ({ ...d, valor: e.target.value }))}
+                aoMudar={(v) => setDiaria((d) => ({ ...d, valor: v }))}
                 className="input-field mt-1 w-full"
                 required
               />

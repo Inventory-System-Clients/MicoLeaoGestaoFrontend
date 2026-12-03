@@ -8,6 +8,7 @@ import { PageLoader } from "../components/Loading";
 import LancarGastoVariavel from "../components/LancarGastoVariavel";
 import { filtrarLojasOperacionais } from "../utils/lojas";
 import { SelectBusca } from "../components/SelectBusca";
+import { CampoDinheiro } from "../components/CampoDinheiro";
 
 const formatCurrency = (value) =>
   Number(value || 0).toLocaleString("pt-BR", {
@@ -343,19 +344,10 @@ export function GastosVariaveis() {
               </div>
               <div className="mb-3">
                 <label className="block text-sm font-medium">Valor (R$)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
+                <CampoDinheiro
                   value={editForm.valor}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({
-                      ...prev,
-                      valor: e.target.value,
-                    }))
-                  }
+                  aoMudar={(v) => setEditForm((prev) => ({ ...prev, valor: v }))}
                   className="w-full border rounded p-1"
-                  onWheel={(e) => e.target.blur()}
                 />
               </div>
               <div className="mb-3">

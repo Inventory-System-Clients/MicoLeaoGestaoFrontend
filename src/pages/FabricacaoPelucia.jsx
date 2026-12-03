@@ -8,6 +8,7 @@ import { AlertBox, Badge, PageHeader } from "../components/UIComponents";
 import { confirmar } from "../utils/alerts";
 import { pode } from "../utils/perfis";
 import { SelectBusca } from "../components/SelectBusca";
+import { CampoDinheiro } from "../components/CampoDinheiro";
 
 const formatarDataHora = (dataIso) => {
   if (!dataIso) return "-";
@@ -901,16 +902,10 @@ export default function FabricacaoPelucia() {
                                       <label className="mb-1 block text-xs font-medium text-gray-700">
                                         Custo unitário (R$)
                                       </label>
-                                      <input
-                                        type="number"
-                                        min="0"
-                                        step="0.01"
+                                      <CampoDinheiro
                                         value={formCompra.custoUnitario}
-                                        onChange={(e) =>
-                                          setFormCompra((prev) => ({
-                                            ...prev,
-                                            custoUnitario: e.target.value,
-                                          }))
+                                        aoMudar={(v) =>
+                                          setFormCompra((prev) => ({ ...prev, custoUnitario: v }))
                                         }
                                         className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500"
                                       />
@@ -1041,16 +1036,10 @@ export default function FabricacaoPelucia() {
                                       <label className="mb-1 block text-xs font-medium text-gray-700">
                                         Custo unitário última compra (R$)
                                       </label>
-                                      <input
-                                        type="number"
-                                        min="0"
-                                        step="0.01"
+                                      <CampoDinheiro
                                         value={formEditarInsumo.custoUnitarioUltimo}
-                                        onChange={(e) =>
-                                          setFormEditarInsumo((prev) => ({
-                                            ...prev,
-                                            custoUnitarioUltimo: e.target.value,
-                                          }))
+                                        aoMudar={(v) =>
+                                          setFormEditarInsumo((prev) => ({ ...prev, custoUnitarioUltimo: v }))
                                         }
                                         className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500"
                                       />

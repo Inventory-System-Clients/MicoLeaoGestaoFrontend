@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import Swal from "sweetalert2";
 import api from "../services/api";
 import { SelectBusca } from "../components/SelectBusca";
+import { CampoDinheiro } from "./CampoDinheiro";
 
 const inputClass =
   "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500";
@@ -249,14 +250,10 @@ export default function LancarGastoVariavel({
 
         <div className="rounded-3xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
           <label className={labelClass}>Valor (R$)</label>
-          <input
-            type="number"
-            step="0.01"
-            min="0"
+          <CampoDinheiro
             value={valor}
-            onChange={(e) => setValor(e.target.value)}
+            aoMudar={setValor}
             className={inputClass}
-            onWheel={(e) => e.target.blur()}
           />
         </div>
 

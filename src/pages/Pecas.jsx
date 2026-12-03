@@ -8,6 +8,7 @@ import { AlertBox, Badge, PageHeader } from "../components/UIComponents";
 import { confirmar } from "../utils/alerts";
 import { pode } from "../utils/perfis";
 import { SelectBusca } from "../components/SelectBusca";
+import { CampoDinheiro } from "../components/CampoDinheiro";
 
 const formPecaInicial = {
   codigo: "",
@@ -557,19 +558,9 @@ export default function Pecas() {
                 <label className="mb-1 block text-sm font-bold text-gray-700">
                   Custo unitario
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
+                <CampoDinheiro
                   value={formPeca.custoUnitario}
-                  onChange={(e) =>
-                    setFormPeca((prev) => ({
-                      ...prev,
-                      custoUnitario: e.target.value,
-                    }))
-                  }
-                  className="input-field"
-                  placeholder="0,00"
+                  aoMudar={(v) => setFormPeca((prev) => ({ ...prev, custoUnitario: v }))}
                 />
               </div>
               <div className="lg:col-span-9">

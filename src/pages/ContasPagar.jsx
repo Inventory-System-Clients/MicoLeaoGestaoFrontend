@@ -14,6 +14,7 @@ import {
 } from "../components/UIComponents";
 import { confirmar } from "../utils/alerts";
 import { SelectBusca } from "../components/SelectBusca";
+import { CampoDinheiro } from "../components/CampoDinheiro";
 
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const moedaUsd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -463,14 +464,9 @@ export default function ContasPagar() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">Valor</label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
+              <CampoDinheiro
                 value={contaAvulsa.valor}
-                onChange={(e) =>
-                  setContaAvulsa((prev) => ({ ...prev, valor: e.target.value }))
-                }
+                aoMudar={(v) => setContaAvulsa((prev) => ({ ...prev, valor: v }))}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
               />
             </div>

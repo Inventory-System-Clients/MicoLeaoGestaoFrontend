@@ -11,6 +11,7 @@ import { confirmar } from "../utils/alerts";
 import { filtrarLojasOperacionais } from "../utils/lojas";
 import { pode } from "../utils/perfis";
 import { SelectBusca } from "../components/SelectBusca";
+import { CampoDinheiro } from "../components/CampoDinheiro";
 
 const STATUS_OPCOES = [
   { value: "PESQUISANDO", label: "Em pesquisa", variant: "info" },
@@ -2249,14 +2250,9 @@ export default function Compras() {
                 <label className="mb-1 block text-xs font-bold uppercase text-gray-500">
                   Valor unitário
                 </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
+                <CampoDinheiro
                   value={itemEmEdicao.valorUnitario}
-                  onChange={(e) =>
-                    setItemEmEdicao((prev) => ({ ...prev, valorUnitario: e.target.value }))
-                  }
+                  aoMudar={(v) => setItemEmEdicao((prev) => ({ ...prev, valorUnitario: v }))}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
                 />
                 {valorTotalPreview !== null && (
@@ -2393,14 +2389,9 @@ export default function Compras() {
                         <label className="mb-1 block text-xs font-bold uppercase text-gray-500">
                           Valor unitário
                         </label>
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
+                        <CampoDinheiro
                           value={item.valorUnitario || ""}
-                          onChange={(e) =>
-                            atualizarItemCompra(item.tempId, "valorUnitario", e.target.value)
-                          }
+                          aoMudar={(v) => atualizarItemCompra(item.tempId, "valorUnitario", v)}
                           className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
                         />
                       </div>
@@ -2448,17 +2439,25 @@ export default function Compras() {
                   <label className="mb-1 block text-xs font-bold uppercase text-gray-500">
                     {form.descontoTipo === "PERCENTUAL" ? "Porcentagem (%)" : "Valor"}
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    max={form.descontoTipo === "PERCENTUAL" ? "100" : undefined}
-                    step="0.01"
-                    value={form.descontoValor}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, descontoValor: e.target.value }))
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
-                  />
+                  {form.descontoTipo === "PERCENTUAL" ? (
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      value={form.descontoValor}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, descontoValor: e.target.value }))
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
+                    />
+                  ) : (
+                    <CampoDinheiro
+                      value={form.descontoValor}
+                      aoMudar={(v) => setForm((prev) => ({ ...prev, descontoValor: v }))}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
+                    />
+                  )}
                 </div>
               )}
               {form.descontoTipo && valorDescontoPreview > 0 && (
@@ -2531,17 +2530,25 @@ export default function Compras() {
                       <label className="mb-1 block text-xs font-bold uppercase text-gray-500">
                         {custo.tipoValor === "PERCENTUAL" ? "Porcentagem (%)" : "Valor"}
                       </label>
-                      <input
-                        type="number"
-                        min="0"
-                        max={custo.tipoValor === "PERCENTUAL" ? "100" : undefined}
-                        step="0.01"
-                        value={custo.valor}
-                        onChange={(e) =>
-                          atualizarCustoAdicional(custo.tempId, "valor", e.target.value)
-                        }
-                        className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
-                      />
+                      {custo.tipoValor === "PERCENTUAL" ? (
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.01"
+                          value={custo.valor}
+                          onChange={(e) =>
+                            atualizarCustoAdicional(custo.tempId, "valor", e.target.value)
+                          }
+                          className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
+                        />
+                      ) : (
+                        <CampoDinheiro
+                          value={custo.valor}
+                          aoMudar={(v) => atualizarCustoAdicional(custo.tempId, "valor", v)}
+                          className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
+                        />
+                      )}
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-bold uppercase text-gray-500">
@@ -2726,38 +2733,20 @@ export default function Compras() {
                     <label className="mb-1 block text-xs font-bold uppercase text-gray-500">
                       Valor mín.
                     </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
+                    <CampoDinheiro
                       value={filtrosCompras.valorMin}
-                      onChange={(e) =>
-                        setFiltrosCompras((prev) => ({
-                          ...prev,
-                          valorMin: e.target.value,
-                        }))
-                      }
+                      aoMudar={(v) => setFiltrosCompras((prev) => ({ ...prev, valorMin: v }))}
                       className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
-                      placeholder="0"
                     />
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-bold uppercase text-gray-500">
                       Valor máx.
                     </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
+                    <CampoDinheiro
                       value={filtrosCompras.valorMax}
-                      onChange={(e) =>
-                        setFiltrosCompras((prev) => ({
-                          ...prev,
-                          valorMax: e.target.value,
-                        }))
-                      }
+                      aoMudar={(v) => setFiltrosCompras((prev) => ({ ...prev, valorMax: v }))}
                       className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
-                      placeholder="5"
                     />
                   </div>
                 </div>
@@ -3951,12 +3940,9 @@ export default function Compras() {
                   </div>
                   <div>
                     <label className="mb-1 block text-xs text-gray-500">Valor</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
+                    <CampoDinheiro
                       value={parcela.valor}
-                      onChange={(e) => atualizarParcelaForm(index, "valor", e.target.value)}
+                      aoMudar={(v) => atualizarParcelaForm(index, "valor", v)}
                       className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500"
                     />
                   </div>
@@ -4320,15 +4306,10 @@ export default function Compras() {
                           disabled
                         />
                       )}
-                      <input
+                      <CampoDinheiro
                         className="min-w-0 rounded-lg border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500 md:col-span-2 lg:col-span-2"
-                        type="number"
-                        min="0"
-                        step="0.01"
                         value={produto.preco}
-                        onChange={(e) =>
-                          atualizarProdutoFornecedor(index, "preco", e.target.value)
-                        }
+                        aoMudar={(v) => atualizarProdutoFornecedor(index, "preco", v)}
                         placeholder="Custo total"
                       />
                       <div className="flex h-[38px] min-w-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-bold text-gray-900 md:col-span-3 lg:col-span-2">
