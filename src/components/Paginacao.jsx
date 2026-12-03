@@ -17,12 +17,23 @@ export function usePaginacao(lista, { porPagina = 6, chaveReset = "" } = {}) {
   return { itensPagina, pagina: paginaAtual, totalPaginas, setPagina, total: lista.length, porPagina };
 }
 
-export function Paginacao({ pagina, totalPaginas, setPagina, total, porPagina, rotulo = "itens" }) {
+// rolarParaTopo=false: não sobe a tela (ex: lista no meio do Dashboard).
+// carregando: trava as setas enquanto a página nova vem do servidor.
+export function Paginacao({
+  pagina,
+  totalPaginas,
+  setPagina,
+  total,
+  porPagina,
+  rotulo = "itens",
+  rolarParaTopo = true,
+  carregando = false,
+}) {
   if (totalPaginas <= 1) return null;
 
   const irPara = (nova) => {
     setPagina(Math.min(totalPaginas, Math.max(1, nova)));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (rolarParaTopo) window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const inicio = (pagina - 1) * porPagina + 1;
   const fim = Math.min(pagina * porPagina, total);
@@ -34,7 +45,7 @@ export function Paginacao({ pagina, totalPaginas, setPagina, total, porPagina, r
       <button
         type="button"
         onClick={() => irPara(pagina - 1)}
-        disabled={pagina === 1}
+        disabled={pagina === 1 || carregando}
         className={botao}
         aria-label="Página anterior"
         title="Anterior"
@@ -43,7 +54,7 @@ export function Paginacao({ pagina, totalPaginas, setPagina, total, porPagina, r
       </button>
       <div className="text-center text-sm text-gray-600">
         <p className="font-bold text-gray-800">
-          Página {pagina} de {totalPaginas}
+          {carregando ? "Carregando..." : `Página ${pagina} de ${totalPaginas}`}
         </p>
         <p className="text-xs">
           {inicio}–{fim} de {total} {rotulo}
@@ -52,7 +63,7 @@ export function Paginacao({ pagina, totalPaginas, setPagina, total, porPagina, r
       <button
         type="button"
         onClick={() => irPara(pagina + 1)}
-        disabled={pagina === totalPaginas}
+        disabled={pagina === totalPaginas || carregando}
         className={botao}
         aria-label="Próxima página"
         title="Próxima"

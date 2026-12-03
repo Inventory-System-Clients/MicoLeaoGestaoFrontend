@@ -113,6 +113,9 @@ export function VisaoMaquinas() {
   const [salvandoTipoMaquina, setSalvandoTipoMaquina] = useState(false);
   const [erroTipoMaquina, setErroTipoMaquina] = useState("");
   const [maquinasResumo, setMaquinasResumo] = useState([]);
+  // Estoque e última movimentação de cada máquina: buscados só para as
+  // máquinas da página aberta (antes eram 2 pedidos por máquina ao abrir a tela)
+  const [detalhes, setDetalhes] = useState({});
   // Ajuste rápido de capacidade padrão / quantidade na máquina
   const [ajustando, setAjustando] = useState(null);
   const [salvandoAjuste, setSalvandoAjuste] = useState(false);
@@ -137,22 +140,12 @@ export function VisaoMaquinas() {
         const manutencoes = manutencoesRes.data || [];
         setLojas(filtrarLojasOperacionais(lojasRes.data || []));
 
-        const resumos = await Promise.all(
-          maquinas.map(async (maquina) => {
-            const [estoqueRes, movimentacoesRes] = await Promise.all([
-              api.get(`/maquinas/${maquina.id}/estoque`).catch(() => ({ data: null })),
-              api
-                .get(`/movimentacoes?maquinaId=${maquina.id}&limite=1`)
-                .catch(() => ({ data: [] })),
-            ]);
-
+        const resumos = maquinas.map((maquina) => {
             const manutencoesAbertas = manutencoes.filter(
               (item) =>
                 String(item.maquinaId) === String(maquina.id) &&
                 !["CONCLUIDA", "FINALIZADA"].includes(item.status),
             );
-            const estoque = estoqueRes.data || {};
-            const ultimaMovimentacao = movimentacoesRes.data?.[0] || null;
             const statusCodigo = obterStatusCodigo(maquina);
             const status = statusMaquina[statusCodigo] || statusMaquina.PARADA;
 
@@ -160,16 +153,11 @@ export function VisaoMaquinas() {
               maquina,
               statusCodigo,
               status,
-              estoqueAtual: numero(estoque.estoqueAtual),
-              estoqueMinimo: numero(estoque.estoqueMinimo),
-              percentualEstoque: numero(estoque.percentualEstoque),
-              alertaEstoqueBaixo: Boolean(estoque.alertaEstoqueBaixo),
-              ultimaMovimentacao,
               manutencoesAbertas,
             };
-          }),
-        );
+          });
 
+        setDetalhes({});
         setMaquinasResumo(resumos);
       } catch (err) {
         console.error("Erro ao carregar visão das máquinas:", err);
@@ -247,11 +235,10 @@ export function VisaoMaquinas() {
         (acc, item) => {
           acc.total += 1;
           acc[item.statusCodigo] = (acc[item.statusCodigo] || 0) + 1;
-          if (item.alertaEstoqueBaixo) acc.alertas += 1;
           acc.manutencoes += item.manutencoesAbertas.length;
           return acc;
         },
-        { total: 0, alertas: 0, manutencoes: 0 },
+        { total: 0, manutencoes: 0 },
       ),
     [maquinasResumo],
   );
@@ -295,6 +282,50 @@ export function VisaoMaquinas() {
   const paginacao = usePaginacao(maquinasFiltradas, {
     chaveReset: [busca, filtroStatus, filtroLoja].join("|"),
   });
+
+  // Busca os detalhes só das máquinas da página que ainda não foram carregadas
+  const idsPaginaSemDetalhe = paginacao.itensPagina
+    .map((item) => item.maquina.id)
+    .filter((id) => !detalhes[id])
+    .join(",");
+  useEffect(() => {
+    if (!idsPaginaSemDetalhe) return;
+    let cancelado = false;
+    Promise.all(
+      idsPaginaSemDetalhe.split(",").map(async (id) => {
+        const [estoqueRes, movimentacoesRes] = await Promise.all([
+          api.get(`/maquinas/${id}/estoque`).catch(() => ({ data: null })),
+          api
+            .get(`/movimentacoes?maquinaId=${id}&limite=1`)
+            .catch(() => ({ data: [] })),
+        ]);
+        const estoque = estoqueRes.data || {};
+        return [
+          id,
+          {
+            estoqueAtual: numero(estoque.estoqueAtual),
+            estoqueMinimo: numero(estoque.estoqueMinimo),
+            percentualEstoque: numero(estoque.percentualEstoque),
+            alertaEstoqueBaixo: Boolean(estoque.alertaEstoqueBaixo),
+            ultimaMovimentacao: movimentacoesRes.data?.[0] || null,
+          },
+        ];
+      }),
+    ).then((pares) => {
+      if (!cancelado) setDetalhes((atual) => ({ ...atual, ...Object.fromEntries(pares) }));
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [idsPaginaSemDetalhe]);
+
+  const itensDaPagina = paginacao.itensPagina.map((item) => ({
+    ...item,
+    estoqueAtual: 0,
+    estoqueMinimo: 0,
+    ...(detalhes[item.maquina.id] || {}),
+    carregandoDetalhes: !detalhes[item.maquina.id],
+  }));
 
   if (loading) return <PageLoader />;
 
@@ -471,7 +502,7 @@ export function VisaoMaquinas() {
         </section>
 
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {paginacao.itensPagina.map((item) => (
+          {itensDaPagina.map((item) => (
             <article
               key={item.maquina.id}
               className={`relative rounded-lg border p-5 shadow-sm ${item.status.card}`}
@@ -534,7 +565,8 @@ export function VisaoMaquinas() {
                           evento.stopPropagation();
                           abrirAjuste(item);
                         }}
-                        className="-mr-1 -mt-1 rounded-md px-1.5 py-0.5 text-xs font-bold text-blue-600 hover:bg-blue-50"
+                        disabled={item.carregandoDetalhes}
+                        className="-mr-1 -mt-1 rounded-md px-1.5 py-0.5 text-xs font-bold text-blue-600 hover:bg-blue-50 disabled:opacity-40"
                         title="Editar padrão e quantidade"
                       >
                         ✏️ Editar
@@ -542,7 +574,7 @@ export function VisaoMaquinas() {
                     )}
                   </div>
                   <p className={`mt-1 font-bold ${acimaDoPadrao(item) ? "text-red-700" : "text-gray-900"}`}>
-                    {item.estoqueAtual} / {item.maquina.capacidadePadrao || 0}
+                    {item.carregandoDetalhes ? "…" : item.estoqueAtual} / {item.maquina.capacidadePadrao || 0}
                   </p>
                   <p className={`text-xs ${acimaDoPadrao(item) ? "font-bold text-red-700" : "text-gray-500"}`}>
                     {acimaDoPadrao(item)
@@ -553,10 +585,12 @@ export function VisaoMaquinas() {
                 <div className="rounded-lg bg-white/80 p-3">
                   <p className="text-xs font-bold uppercase text-gray-500">Última mov.</p>
                   <p className="mt-1 font-bold text-gray-900">
-                    {formatarData(
-                      item.ultimaMovimentacao?.dataColeta ||
-                        item.ultimaMovimentacao?.createdAt,
-                    )}
+                    {item.carregandoDetalhes
+                      ? "Carregando..."
+                      : formatarData(
+                          item.ultimaMovimentacao?.dataColeta ||
+                            item.ultimaMovimentacao?.createdAt,
+                        )}
                   </p>
                   <p className="text-xs text-gray-500">
                     saiu {numero(item.ultimaMovimentacao?.sairam)}

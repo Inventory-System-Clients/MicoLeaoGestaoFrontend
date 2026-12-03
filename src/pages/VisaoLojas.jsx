@@ -269,21 +269,23 @@ export function VisaoLojas() {
         const maquinas = maquinasRes.data || [];
         const manutencoes = manutencoesRes.data || [];
 
-        const resumos = await Promise.all(
-          lojas.map(async (loja) => {
+        // Estoque + últimas 50 movimentações de todas as lojas numa chamada só
+        // (antes eram 2 pedidos por loja, o que travava a tela)
+        const dadosRes = lojas.length
+          ? await api
+              .get("/lojas/visao-dados", { params: { ids: lojas.map((l) => l.id).join(",") } })
+              .catch(() => ({ data: {} }))
+          : { data: {} };
+        const estoquesPorLoja = dadosRes.data?.estoques || {};
+        const movimentacoesPorLoja = dadosRes.data?.movimentacoes || {};
+
+        const resumos = lojas.map((loja) => {
             const maquinasDaLoja = maquinas.filter(
               (maquina) => String(maquina.lojaId) === String(loja.id),
             );
 
-            const [estoqueRes, movimentacoesRes] = await Promise.all([
-              api.get(`/estoque-lojas/${loja.id}`).catch(() => ({ data: [] })),
-              api
-                .get(`/movimentacoes?lojaId=${loja.id}&limite=50`)
-                .catch(() => ({ data: [] })),
-            ]);
-
-            const estoque = estoqueRes.data || [];
-            const movimentacoes = movimentacoesRes.data || [];
+            const estoque = estoquesPorLoja[loja.id] || [];
+            const movimentacoes = movimentacoesPorLoja[loja.id] || [];
             const ultimaMovimentacao = movimentacoes[0] || null;
             const diasSemMov = diferencaDias(
               ultimaMovimentacao?.dataMovimentacao ||
@@ -400,8 +402,7 @@ export function VisaoLojas() {
               temMetaConfigurada,
               pendencias,
             };
-          }),
-        );
+          });
 
         setLojasResumo(resumos);
       } catch (err) {

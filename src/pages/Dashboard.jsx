@@ -15,11 +15,20 @@ import Swal from "sweetalert2";
 import { pode } from "../utils/perfis";
 import { MinhasMetas } from "../components/MinhasMetas";
 import { ehParaMim } from "../utils/manutencao";
+import { Paginacao } from "../components/Paginacao";
+
+const ALERTAS_POR_PAGINA = 8;
 
 export function Dashboard() {
   const navigate = useNavigate();
-  const [mostrarTodosAlertasMaquinas, setMostrarTodosAlertasMaquinas] =
-    useState(false);
+  // Alertas de estoque em máquinas: 8 por página, cada página vem do servidor
+  // só quando clica na seta (não carrega a lista toda de uma vez)
+  const [alertasMaquinasPag, setAlertasMaquinasPag] = useState({
+    pagina: 1,
+    totalPaginas: 1,
+    total: 0,
+    carregando: false,
+  });
   // Estado para modal de movimentação de estoque
   const [mostrarModalMovimentacao, setMostrarModalMovimentacao] =
     useState(false);
@@ -871,7 +880,7 @@ export function Dashboard() {
               );
               return { data: null };
             }),
-          !veAlertasPainel ? semAcesso({ alertas: [] }) : api.get("/relatorios/alertas-estoque").catch((err) => {
+          !veAlertasPainel ? semAcesso({ alertas: [] }) : api.get("/relatorios/alertas-estoque", { params: { pagina: 1, porPagina: ALERTAS_POR_PAGINA } }).catch((err) => {
             console.error("Erro ao carregar alertas de máquinas:", err.message);
             return { data: { alertas: [] } };
           }),
@@ -977,6 +986,12 @@ export function Dashboard() {
         );
       }
 
+      setAlertasMaquinasPag({
+        pagina: alertasRes.data?.pagina || 1,
+        totalPaginas: alertasRes.data?.totalPaginas || 1,
+        total: alertasRes.data?.totalAlertas ?? (alertasRes.data?.alertas || []).length,
+        carregando: false,
+      });
       setStats({
         alertas: alertasRes.data?.alertas || [],
         balanco: balancoRes.data,
@@ -1078,6 +1093,25 @@ export function Dashboard() {
   useEffect(() => {
     carregarManutencoesPendentes();
   }, [carregarManutencoesPendentes]);
+
+  const irParaPaginaAlertasMaquinas = async (novaPagina) => {
+    setAlertasMaquinasPag((atual) => ({ ...atual, carregando: true }));
+    try {
+      const { data } = await api.get("/relatorios/alertas-estoque", {
+        params: { pagina: novaPagina, porPagina: ALERTAS_POR_PAGINA },
+      });
+      setStats((atual) => ({ ...atual, alertas: data?.alertas || [] }));
+      setAlertasMaquinasPag({
+        pagina: data?.pagina || novaPagina,
+        totalPaginas: data?.totalPaginas || 1,
+        total: data?.totalAlertas ?? 0,
+        carregando: false,
+      });
+    } catch (err) {
+      console.error("Erro ao carregar página de alertas:", err.message);
+      setAlertasMaquinasPag((atual) => ({ ...atual, carregando: false }));
+    }
+  };
 
   const carregarAlertasEstoqueLoja = async (lojasData) => {
     try {
@@ -2513,10 +2547,10 @@ export function Dashboard() {
                     </svg>
                   </div>
                   <p className="text-3xl font-bold">
-                    {stats.alertas.length + alertasEstoqueLoja.length}
+                    {alertasMaquinasPag.total + alertasEstoqueLoja.length}
                   </p>
                   <p className="text-xs opacity-75 mt-1">
-                    ⚠️ {stats.alertas.length} máquinas · 🏪{" "}
+                    ⚠️ {alertasMaquinasPag.total} máquinas · 🏪{" "}
                     {alertasEstoqueLoja.length} lojas
                   </p>
                 </div>
@@ -2898,7 +2932,7 @@ export function Dashboard() {
         )}
 
         {/* Alertas de Estoque - Apenas para ADMIN */}
-        {painel.alertas && stats.alertas.length > 0 && (
+        {painel.alertas && alertasMaquinasPag.total > 0 && (
           <div
             className="card mb-8 border-l-4 border-red-500"
             id="alertas-estoque-maquinas"
@@ -2909,14 +2943,18 @@ export function Dashboard() {
                 Alertas de Estoque em Máquinas
               </h2>
               <span className="badge badge-danger">
-                {stats.alertas.length}{" "}
-                {stats.alertas.length === 1 ? "alerta" : "alertas"}
+                {alertasMaquinasPag.total}{" "}
+                {alertasMaquinasPag.total === 1 ? "alerta" : "alertas"}
               </span>
             </div>
-            <div className="space-y-3">
-              {stats.alertas.slice(0, 5).map((alerta, index) => (
+            <div
+              className={`space-y-3 transition-opacity ${
+                alertasMaquinasPag.carregando ? "opacity-50" : ""
+              }`}
+            >
+              {stats.alertas.map((alerta, index) => (
                 <div
-                  key={index}
+                  key={alerta.maquina?.id || index}
                   className={`p-5 rounded-xl border-l-4 transition-all duration-200 hover:scale-[1.02] ${
                     alerta.nivelAlerta === "CRÍTICO"
                       ? "bg-linear-to-r from-red-50 to-red-100/50 border-red-500 shadow-red-100 shadow-md"
@@ -2979,89 +3017,16 @@ export function Dashboard() {
                 </div>
               ))}
             </div>
-            {stats.alertas.length > 5 && !mostrarTodosAlertasMaquinas && (
-              <button
-                className="block mt-6 w-full text-center bg-linear-to-r from-primary/10 to-accent-yellow/10 hover:from-primary/20 hover:to-accent-yellow/20 text-primary font-bold py-3 rounded-xl transition-all duration-200"
-                onClick={() => setMostrarTodosAlertasMaquinas(true)}
-              >
-                Ver todos os alertas ({stats.alertas.length})
-              </button>
-            )}
-            {mostrarTodosAlertasMaquinas && (
-              <div className="mt-6 space-y-3">
-                {stats.alertas.slice(5).map((alerta, index) => (
-                  <div
-                    key={index}
-                    className={`p-5 rounded-xl border-l-4 transition-all duration-200 hover:scale-[1.02] ${
-                      alerta.nivelAlerta === "CRÍTICO"
-                        ? "bg-linear-to-r from-red-50 to-red-100/50 border-red-500 shadow-red-100 shadow-md"
-                        : alerta.nivelAlerta === "ALTO"
-                          ? "bg-linear-to-r from-orange-50 to-orange-100/50 border-orange-500 shadow-orange-100 shadow-md"
-                          : "bg-linear-to-r from-yellow-50 to-yellow-100/50 border-yellow-500 shadow-yellow-100 shadow-md"
-                    }`}
-                  >
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="font-bold text-lg text-gray-900">
-                            {alerta.maquina.codigo}
-                          </span>
-                          <span className="text-gray-600">-</span>
-                          <span className="text-gray-800 font-medium">
-                            {alerta.maquina.nome}
-                          </span>
-                        </div>
-                        <p className="text-sm text-gray-600 flex items-center gap-1">
-                          <svg
-                            className="w-4 h-4"
-                            fill="currentColor"
-                            viewBox="0 0 20 20"
-                          >
-                            <path
-                              fillRule="evenodd"
-                              d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                          {alerta.maquina.loja}
-                        </p>
-                        {alerta.produtos && alerta.produtos.length > 0 && (
-                          <p className="text-sm text-gray-700 mt-1 flex flex-wrap gap-1">
-                            {alerta.produtos.map((p, i) => (
-                              <span
-                                key={i}
-                                className="bg-white/70 border border-gray-200 px-2 py-0.5 rounded-full text-xs font-medium"
-                              >
-                                {p.emoji ? `${p.emoji} ` : ""}
-                                {p.nome}
-                              </span>
-                            ))}
-                          </p>
-                        )}
-                      </div>
-                      <div className="text-right">
-                        <div className="flex items-baseline gap-1">
-                          <span className="text-3xl font-bold text-gray-900">
-                            {alerta.percentualAtual}
-                          </span>
-                          <span className="text-lg text-gray-600">%</span>
-                        </div>
-                        <p className="text-xs text-gray-600 mt-1 bg-white/60 px-2 py-1 rounded-full">
-                          {alerta.estoqueAtual}/{alerta.capacidadePadrao}{" "}
-                          unidades
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-                <button
-                  className="mt-4 w-full text-center bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 rounded-xl transition-all duration-200"
-                  onClick={() => setMostrarTodosAlertasMaquinas(false)}
-                >
-                  Fechar lista de alertas
-                </button>
-              </div>
-            )}
+            <Paginacao
+              pagina={alertasMaquinasPag.pagina}
+              totalPaginas={alertasMaquinasPag.totalPaginas}
+              setPagina={irParaPaginaAlertasMaquinas}
+              total={alertasMaquinasPag.total}
+              porPagina={ALERTAS_POR_PAGINA}
+              rotulo="alertas"
+              rolarParaTopo={false}
+              carregando={alertasMaquinasPag.carregando}
+            />
           </div>
         )}
 
