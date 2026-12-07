@@ -1,6 +1,6 @@
-const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || "docrd6tkk";
+const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || "ud0rhufh";
 const UPLOAD_PRESET =
-  import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || "MicoLeao";
+  import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || "sistema_micoGestao";
 
 // Upload direto do navegador pro Cloudinary usando um upload preset
 // "unsigned" (não precisa de API secret no frontend).
