@@ -5,7 +5,7 @@ import { Footer } from "../components/Footer";
 import { PageHeader, Modal } from "../components/UIComponents";
 import { MapaPonto } from "../components/MapaPonto";
 import { SelectBusca } from "../components/SelectBusca";
-import { obterPerfil } from "../utils/perfis";
+import { obterPerfil, usePerfis } from "../utils/perfis";
 import {
   TIPOS_BATIDA,
   STATUS_FUNCIONARIO,
@@ -1287,6 +1287,7 @@ function AbaJornadas({ funcionarios, recarregarFuncionarios }) {
 
 // ---------------- Página ----------------
 export function ControlePonto() {
+  usePerfis(); // nomes/cores dos perfis do cadastro
   const [aba, setAba] = useState("agora");
   const [funcionarios, setFuncionarios] = useState([]);
   const [locais, setLocais] = useState([]);

@@ -5,7 +5,7 @@ import { Footer } from "../components/Footer";
 import { PageHeader, Modal } from "../components/UIComponents";
 import { SeletorPessoas } from "../components/SeletorPessoas";
 import { TarefaForm } from "../components/TarefaForm";
-import { obterPerfil } from "../utils/perfis";
+import { obterPerfil, usePerfis } from "../utils/perfis";
 import {
   ICONE_TIPO,
   STATUS_TAREFA,
@@ -253,6 +253,7 @@ function ModalAcao({ acao, tarefa, usuarios, onFechar, onFeito }) {
 }
 
 export function Tarefas() {
+  usePerfis(); // nomes/cores dos perfis do cadastro
   const [aba, setAba] = useState("minhas");
   const [filtro, setFiltro] = useState("abertas");
   const [busca, setBusca] = useState("");

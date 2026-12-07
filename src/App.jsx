@@ -7,6 +7,7 @@ import { PrivateRoute } from "./components/PrivateRoute";
 import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
 import { Usuarios } from "./pages/Usuarios";
+import Perfis from "./pages/Perfis";
 import { UsuarioForm } from "./pages/UsuarioForm";
 import { Shoppings } from "./pages/Shoppings";
 import { LojaForm } from "./pages/LojaForm";
@@ -51,26 +52,25 @@ import { RegistroDinheiro } from "./pages/RegistroDinheiro";
 import { StyleGuide } from "./pages/StyleGuide";
 import { AnaliseEstoque } from "./pages/AnaliseEstoque";
 import { InicioPerfilRestrito } from "./pages/InicioPerfilRestrito";
-import { acessoATela, ehAcessoRestrito } from "./utils/perfis";
+import { acessoATela, pode } from "./utils/perfis";
 import "./App.css";
 
 function HomeRoute() {
   const { usuario } = useAuth();
-  // Motorista cai direto nas rotas dele (com o ponto no topo)
-  if (usuario?.role === "MOTORISTA" && acessoATela(usuario, "/roteiros", false)) {
-    return <Navigate to="/roteiros" replace />;
-  }
-  // Consultor de Vendas e Abastecedor (e perfis antigos sem Dashboard) caem
-  // direto na movimentação, com o ponto logo no topo. Os outros perfis
-  // restritos também têm a movimentação (fica em Operacional), mas continuam
-  // entrando na tela inicial deles.
-  if (
-    !acessoATela(usuario, "/", true) &&
-    acessoATela(usuario, "/nova-movimentacao", false) &&
-    (!ehAcessoRestrito(usuario) ||
-      ["CONSULTOR_VENDAS", "ABASTECEDOR"].includes(usuario?.role))
-  ) {
-    return <Navigate to="/nova-movimentacao" replace />;
+  // Quem não tem o Dashboard e trabalha na rua sem gerenciar (não vê a agenda
+  // de todos nem gerencia metas) cai direto no trabalho do dia, com o ponto
+  // no topo: quem registra visita na movimentação (ex.: Consultor,
+  // Abastecedor); senão, quem executa a agenda vai para ela (ex.: Motorista).
+  // Os outros (ex.: Gerente, Financeiro) entram na tela inicial deles.
+  const semDashboard = !acessoATela(usuario, "/", true);
+  const gerencia = pode(usuario, "roteiros.verTodos") || pode(usuario, "metas.gerenciar");
+  if (semDashboard && !gerencia) {
+    if (acessoATela(usuario, "/nova-movimentacao", false)) {
+      return <Navigate to="/nova-movimentacao" replace />;
+    }
+    if (pode(usuario, "roteiros.executar") && acessoATela(usuario, "/roteiros", false)) {
+      return <Navigate to="/roteiros" replace />;
+    }
   }
   // Quem não tem o Dashboard (perfis restritos ou acesso tirado) vê só o
   // que foi liberado
@@ -122,6 +122,14 @@ function App() {
             element={
               <PrivateRoute>
                 <HomeRoute />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/perfis"
+            element={
+              <PrivateRoute adminOnly>
+                <Perfis />
               </PrivateRoute>
             }
           />

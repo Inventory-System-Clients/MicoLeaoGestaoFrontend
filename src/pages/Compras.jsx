@@ -437,12 +437,12 @@ export default function Compras() {
 
   useEffect(() => {
     if (authLoading) return;
-    if (usuario?.role === "FUNCIONARIO_ESTOQUE" && !SECOES_FUNCIONARIO_ESTOQUE.includes(secaoAtiva)) {
+    if (!podeVerValores && !SECOES_FUNCIONARIO_ESTOQUE.includes(secaoAtiva)) {
       setSecaoAtiva(SECOES_FUNCIONARIO_ESTOQUE[0]);
     } else if (SECOES_OCULTAS.includes(secaoAtiva)) {
       setSecaoAtiva("novaCompra");
     }
-  }, [authLoading, usuario, secaoAtiva]);
+  }, [authLoading, podeVerValores, secaoAtiva]);
 
   const valorTotalPreview =
     itemEmEdicao.quantidade && itemEmEdicao.valorUnitario
@@ -1566,7 +1566,7 @@ export default function Compras() {
               .filter(
                 (opcao) =>
                   !SECOES_OCULTAS.includes(opcao.key) &&
-                  (usuario?.role !== "FUNCIONARIO_ESTOQUE" ||
+                  (podeVerValores ||
                     SECOES_FUNCIONARIO_ESTOQUE.includes(opcao.key)),
               )
               .map((opcao) => {

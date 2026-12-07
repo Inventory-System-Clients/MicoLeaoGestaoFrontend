@@ -1,9 +1,14 @@
+import { useSyncExternalStore } from "react";
+import api from "../services/api";
+
 // Fonte única dos perfis de usuário na tela: nome, nome curto, cor do selo e
 // descrição. O valor (FUNCIONARIO_ESTOQUE etc.) é o que fica gravado; aqui só
 // muda como aparece.
 export const PERFIS = [
   {
     valor: "FUNCIONARIO",
+    todasAsLojas: false,
+    trabalhaEmLojas: true,
     nome: "Funcionário",
     curto: "Funcionário",
     cor: "bg-blue-100 text-blue-800",
@@ -11,6 +16,8 @@ export const PERFIS = [
   },
   {
     valor: "FUNCIONARIO_ESTOQUE",
+    todasAsLojas: true,
+    trabalhaEmLojas: true,
     nome: "Chefe de Expedição",
     curto: "Chefe Exped.",
     cor: "bg-orange-100 text-orange-800",
@@ -19,6 +26,8 @@ export const PERFIS = [
   },
   {
     valor: "FUNCIONARIO_CADASTRO",
+    todasAsLojas: false,
+    trabalhaEmLojas: true,
     nome: "Funcionário de Cadastro",
     curto: "Func. Cadastro",
     cor: "bg-teal-100 text-teal-800",
@@ -27,6 +36,8 @@ export const PERFIS = [
   },
   {
     valor: "CONSULTOR_VENDAS",
+    todasAsLojas: false,
+    trabalhaEmLojas: true,
     restrito: true,
     nome: "Consultor de Vendas",
     curto: "Consultor",
@@ -36,6 +47,8 @@ export const PERFIS = [
   },
   {
     valor: "MOTORISTA",
+    todasAsLojas: false,
+    trabalhaEmLojas: false,
     restrito: true,
     nome: "Motorista",
     curto: "Motorista",
@@ -45,6 +58,8 @@ export const PERFIS = [
   },
   {
     valor: "GERENTE_VENDAS",
+    todasAsLojas: true,
+    trabalhaEmLojas: true,
     restrito: true,
     nome: "Gerente de Vendas",
     curto: "Gerente",
@@ -54,6 +69,8 @@ export const PERFIS = [
   },
   {
     valor: "ABASTECEDOR",
+    todasAsLojas: false,
+    trabalhaEmLojas: true,
     restrito: true,
     nome: "Abastecedor",
     curto: "Abastecedor",
@@ -63,6 +80,8 @@ export const PERFIS = [
   },
   {
     valor: "FINANCEIRO",
+    todasAsLojas: false,
+    trabalhaEmLojas: false,
     restrito: true,
     nome: "Financeiro",
     curto: "Financeiro",
@@ -72,6 +91,9 @@ export const PERFIS = [
   },
   {
     valor: "ADMIN",
+    todasAsLojas: true,
+    trabalhaEmLojas: false,
+    acessoTotal: true,
     nome: "Administrador",
     curto: "Admin",
     cor: "bg-primary/20 text-primary",
@@ -79,6 +101,9 @@ export const PERFIS = [
   },
   {
     valor: "DESENVOLVEDOR",
+    todasAsLojas: true,
+    trabalhaEmLojas: false,
+    acessoTotal: true,
     nome: "Desenvolvedor",
     curto: "Dev",
     cor: "bg-purple-100 text-purple-800",
@@ -87,8 +112,61 @@ export const PERFIS = [
   },
 ];
 
+// Perfis do cadastro de perfis (GET /api/perfis). Até carregar, vale a lista
+// fixa acima (os 10 perfis de antes). Perfil novo que ainda não chegou
+// aparece com a chave e selo cinza.
+let perfisDoServidor = null;
+const ouvintes = new Set();
+
+const doServidor = (p) => ({
+  valor: p.chave,
+  nome: p.nome,
+  curto: p.nomeCurto || p.nome,
+  cor: p.cor || "bg-gray-200 text-gray-800",
+  descricao: p.descricao || "",
+  acessoTotal: Boolean(p.acessoTotal),
+  fixo: Boolean(p.fixo),
+  todasAsLojas: Boolean(p.todasAsLojas),
+  trabalhaEmLojas: Boolean(p.trabalhaEmLojas),
+  acoes: p.acoes,
+  limites: p.limites,
+  usuarios: p.usuarios,
+});
+
+export const definirPerfis = (lista) => {
+  perfisDoServidor = Array.isArray(lista) ? lista.map(doServidor) : null;
+  ouvintes.forEach((avisar) => avisar());
+};
+
+export const carregarPerfis = () =>
+  api
+    .get("/perfis")
+    .then(({ data }) => definirPerfis(data))
+    .catch(() => {});
+
+export const listaDePerfis = () => perfisDoServidor || PERFIS;
+
+// Lista dos perfis que re-renderiza a tela quando os perfis chegam/mudam
+export const usePerfis = () =>
+  useSyncExternalStore(
+    (avisar) => {
+      ouvintes.add(avisar);
+      return () => ouvintes.delete(avisar);
+    },
+    listaDePerfis,
+  );
+
 export const obterPerfil = (valor) =>
-  PERFIS.find((perfil) => perfil.valor === valor) || PERFIS[0];
+  listaDePerfis().find((perfil) => perfil.valor === valor) ||
+  PERFIS.find((perfil) => perfil.valor === valor) || {
+    valor,
+    nome: valor || "—",
+    curto: valor || "—",
+    cor: "bg-gray-200 text-gray-800",
+    descricao: "",
+  };
+
+export const ehPerfilAcessoTotal = (valor) => Boolean(obterPerfil(valor).acessoTotal);
 
 // Acesso às telas. O backend manda em `usuario.acessos` (login e /auth/perfil)
 // o que os ajustes do usuário mudaram: telasLiberadas e telasBloqueadas.
@@ -133,3 +211,25 @@ export const pode = (usuario, chave, regraDoPerfil = false) => {
   if (ehAcessoRestrito(usuario)) return Boolean(acessos?.liberadas?.includes(chave));
   return regraDoPerfil;
 };
+
+// Cores para escolher no cadastro de perfis (fundo claro + texto escuro)
+export const CORES_PERFIL = [
+  "bg-blue-100 text-blue-800",
+  "bg-sky-100 text-sky-800",
+  "bg-cyan-100 text-cyan-800",
+  "bg-teal-100 text-teal-800",
+  "bg-emerald-100 text-emerald-800",
+  "bg-green-100 text-green-800",
+  "bg-lime-100 text-lime-800",
+  "bg-yellow-100 text-yellow-800",
+  "bg-amber-100 text-amber-800",
+  "bg-orange-100 text-orange-800",
+  "bg-red-100 text-red-800",
+  "bg-rose-100 text-rose-800",
+  "bg-pink-100 text-pink-800",
+  "bg-fuchsia-100 text-fuchsia-800",
+  "bg-purple-100 text-purple-800",
+  "bg-violet-100 text-violet-800",
+  "bg-indigo-100 text-indigo-800",
+  "bg-gray-200 text-gray-800",
+];

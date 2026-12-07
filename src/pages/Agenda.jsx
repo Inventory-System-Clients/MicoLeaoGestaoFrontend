@@ -20,7 +20,7 @@ import {
 } from "../utils/agenda";
 import { BlocoCarro, ModalRepeticoes, ModalRotasAntigas } from "../components/AgendaExtras";
 import { useAuth } from "../contexts/AuthContext";
-import { pode, obterPerfil } from "../utils/perfis";
+import { pode, obterPerfil, usePerfis } from "../utils/perfis";
 import { ICONE_TIPO, dataBr, hojeBrasilia, mensagemDeErro } from "../utils/tarefas";
 
 // Agenda do dia (página de Rotas, desde 07/12/2026 — ver PLANO_AGENDA_DO_DIA.md).
@@ -37,11 +37,12 @@ const ordenarDoDia = (a, b) =>
   a.id - b.id;
 
 export function Agenda() {
+  usePerfis(); // nomes/cores dos perfis do cadastro
   const { usuario } = useAuth();
   const hoje = hojeBrasilia();
   const meuId = String(usuario?.id || "");
   const ehGestor = pode(usuario, "roteiros.verTodos", ["ADMIN", "DESENVOLVEDOR", "FUNCIONARIO_ESTOQUE", "FUNCIONARIO_CADASTRO"].includes(usuario?.role));
-  const ehMotorista = usuario?.role === "MOTORISTA" || (!ehGestor && pode(usuario, "roteiros.executar", false));
+  const ehMotorista = !ehGestor && pode(usuario, "roteiros.executar", false);
 
   const [modo, setModo] = useState(() => localStorage.getItem("agenda.modo") || "dia");
   const [dia, setDia] = useState(hoje);

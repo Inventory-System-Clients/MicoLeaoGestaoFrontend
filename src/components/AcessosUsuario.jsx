@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import api from "../services/api";
-
-const PERFIS_ACESSO_TOTAL = ["ADMIN", "DESENVOLVEDOR"];
+import { ehPerfilAcessoTotal, obterPerfil } from "../utils/perfis";
 
 // Lista de ações do sistema com caixinhas. Marcado = a pessoa pode.
 // O padrão vem do perfil; o que for mudado vira ajuste do usuário:
@@ -37,10 +36,10 @@ export function AcessosUsuario({ role, ajustes, onChange }) {
     [catalogo],
   );
 
-  if (PERFIS_ACESSO_TOTAL.includes(role)) {
+  if (ehPerfilAcessoTotal(role)) {
     return (
       <p className="text-sm text-gray-600">
-        Administrador e Desenvolvedor têm acesso total — não há o que ajustar.
+        {obterPerfil(role).nome} tem acesso total — não há o que ajustar.
       </p>
     );
   }

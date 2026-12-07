@@ -1,10 +1,11 @@
 import { SelectBusca } from "./SelectBusca";
-import { obterPerfil } from "../utils/perfis";
+import { obterPerfil, usePerfis } from "../utils/perfis";
 
 // Escolher várias pessoas (tarefas, manutenção...). `opcoes`: usuários
 // { id, nome, role }; `valor`: lista de ids (a 1ª é a principal);
 // `vazio`: texto quando ninguém foi escolhido.
 export function SeletorPessoas({ opcoes = [], valor = [], aoMudar, placeholder = "Adicionar pessoa...", vazio = "👥 Ninguém em especial", disabled = false }) {
+  usePerfis(); // nomes/cores dos perfis do cadastro
   const escolhidos = valor.map((id) => opcoes.find((p) => p.id === id) || { id, nome: "Pessoa" });
   return (
     <div>

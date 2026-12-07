@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { PERFIS, obterPerfil } from "../utils/perfis";
+import { obterPerfil, usePerfis } from "../utils/perfis";
+import { useAuth } from "../contexts/AuthContext";
 import { Navbar } from "../components/Navbar";
 import { AcessosUsuario } from "../components/AcessosUsuario";
 import api from "../services/api";
@@ -8,13 +9,13 @@ import { CamposPontoUsuario } from "../components/CamposPontoUsuario";
 import { PONTO_VAZIO, pontoDoUsuario, pontoParaApi } from "../utils/pontoUsuario";
 import { filtrarLojasOperacionais } from "../utils/lojas";
 
-// Perfis que trabalham só nas lojas marcadas aqui
-const ESCOLHE_LOJAS = ["FUNCIONARIO", "CONSULTOR_VENDAS", "ABASTECEDOR"];
 
 export function UsuarioForm() {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEdit = !!id;
+  const { usuario: eu } = useAuth();
+  const perfis = usePerfis();
 
   const [formData, setFormData] = useState({
     nome: "",
@@ -86,6 +87,17 @@ export function UsuarioForm() {
     }
   };
 
+  // Perfil escolhido (cadastro de perfis): Admin/Dev não batem ponto nem têm
+  // ajustes; quem não entra em todas as lojas escolhe as lojas aqui
+  const perfilEscolhido = obterPerfil(formData.role);
+  const acessoTotal = Boolean(perfilEscolhido.acessoTotal);
+  const escolheLojas = !acessoTotal && !perfilEscolhido.todasAsLojas;
+  // Só quem tem acesso total dá perfil de acesso total
+  const euTotal = Boolean(eu?.acessos?.total) || Boolean(obterPerfil(eu?.role).acessoTotal);
+  const perfisParaEscolher = perfis.filter(
+    (perfil) => euTotal || !perfil.acessoTotal || perfil.valor === formData.role,
+  );
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
@@ -129,7 +141,8 @@ export function UsuarioForm() {
     }
 
     if (
-      ESCOLHE_LOJAS.includes(formData.role) &&
+      escolheLojas &&
+      perfilEscolhido.trabalhaEmLojas &&
       formData.lojasPermitidas.length === 0
     ) {
       setError("Escolha pelo menos uma loja para este usuário");
@@ -146,8 +159,8 @@ export function UsuarioForm() {
         role: formData.role,
         chefeSetor: formData.chefeSetor,
         // Admin e Desenvolvedor não batem ponto
-        ...(["ADMIN", "DESENVOLVEDOR"].includes(formData.role) ? {} : pontoParaApi(ponto)),
-        lojasPermitidas: ESCOLHE_LOJAS.includes(formData.role)
+        ...(acessoTotal ? {} : pontoParaApi(ponto)),
+        lojasPermitidas: escolheLojas
           ? formData.lojasPermitidas
           : [],
       };
@@ -166,7 +179,7 @@ export function UsuarioForm() {
       }
 
       // Admin e Desenvolvedor têm acesso total: não guardam ajustes
-      if (usuarioId && !["ADMIN", "DESENVOLVEDOR"].includes(formData.role)) {
+      if (usuarioId && !acessoTotal) {
         await api.put(`/usuarios/${usuarioId}/acessos`, ajustesAcesso);
       }
 
@@ -324,7 +337,7 @@ export function UsuarioForm() {
                   className="input-field"
                   required
                 >
-                  {PERFIS.map((perfil) => (
+                  {perfisParaEscolher.map((perfil) => (
                     <option key={perfil.valor} value={perfil.valor}>
                       {perfil.nome}
                     </option>
@@ -333,7 +346,7 @@ export function UsuarioForm() {
                 <p className="mt-2 text-sm text-gray-500">
                   {obterPerfil(formData.role).descricao}
                 </p>
-                {!["ADMIN", "DESENVOLVEDOR"].includes(formData.role) && (
+                {!acessoTotal && (
                   <label className="mt-4 flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
                     <input
                       type="checkbox"
@@ -352,14 +365,14 @@ export function UsuarioForm() {
               </div>
             </div>
 
-            {!["ADMIN", "DESENVOLVEDOR"].includes(formData.role) && (
+            {!acessoTotal && (
               <div>
                 <h2 className="text-lg font-semibold text-gray-900 mb-4">⏱️ Ponto e salário</h2>
                 <CamposPontoUsuario valor={ponto} aoMudar={setPonto} />
               </div>
             )}
 
-            {formData.role === "FUNCIONARIO_ESTOQUE" && (
+            {!acessoTotal && perfilEscolhido.todasAsLojas && (
               <div>
                 <h2 className="text-lg font-semibold text-gray-900 mb-4">
                   Lojas Autorizadas
@@ -375,11 +388,11 @@ export function UsuarioForm() {
               </div>
             )}
 
-            {/* Lojas Permitidas (Funcionário e Consultor de Vendas) */}
-            {ESCOLHE_LOJAS.includes(formData.role) && (
+            {/* Lojas Permitidas: perfis que não entram em todas as lojas */}
+            {escolheLojas && (
               <div>
                 <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                  Lojas Autorizadas *
+                  Lojas Autorizadas{perfilEscolhido.trabalhaEmLojas ? " *" : ""}
                 </h2>
 
                 <div className="space-y-2 max-h-64 overflow-y-auto border border-gray-300 rounded-lg p-4">

@@ -1,12 +1,15 @@
 ﻿import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { PERFIS, obterPerfil } from "../utils/perfis";
+import { obterPerfil, pode, usePerfis } from "../utils/perfis";
+import { useAuth } from "../contexts/AuthContext";
 import { Navbar } from "../components/Navbar";
 import { IAgarraAssistente } from "../components/IAgarraAssistente";
 import api from "../services/api";
 import { confirmar, erro, sucesso } from "../utils/alerts";
 
 export function Usuarios() {
+  const { usuario: eu } = useAuth();
+  const perfis = usePerfis();
   const [usuarios, setUsuarios] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filtro, setFiltro] = useState({ role: "", ativo: "true", busca: "" });
@@ -95,9 +98,16 @@ export function Usuarios() {
           <h1 className="text-3xl font-bold text-gray-900">
             Gestão de Usuários
           </h1>
-          <Link to="/usuarios/novo" className="btn-primary">
-            ➕ Novo Usuário
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {pode(eu, "perfis.gerenciar", ["ADMIN", "DESENVOLVEDOR"].includes(eu?.role)) && (
+              <Link to="/perfis" className="btn-secondary" title="Criar, editar e excluir perfis e as permissões padrão de cada um">
+                🛡️ Perfis
+              </Link>
+            )}
+            <Link to="/usuarios/novo" className="btn-primary">
+              ➕ Novo Usuário
+            </Link>
+          </div>
         </div>
 
         <p className="mb-4 text-right text-xs font-semibold text-gray-500">
@@ -134,7 +144,7 @@ export function Usuarios() {
                 onChange={(e) => setFiltro({ ...filtro, role: e.target.value })}
               >
                 <option value="">Todos</option>
-                {PERFIS.map((perfil) => (
+                {perfis.map((perfil) => (
                   <option key={perfil.valor} value={perfil.valor}>
                     {perfil.nome}
                   </option>
@@ -214,12 +224,7 @@ export function Usuarios() {
                       {usuario.telefone || "-"}
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-600">
-                      {[
-                        "ADMIN",
-                        "DESENVOLVEDOR",
-                        "FUNCIONARIO_ESTOQUE",
-                        "FUNCIONARIO_CADASTRO",
-                      ].includes(usuario.role) ? (
+                      {obterPerfil(usuario.role).todasAsLojas ? (
                         <span className="text-gray-400 italic">Todas</span>
                       ) : usuario.permissoesLojas?.length > 0 ? (
                         <span>{usuario.permissoesLojas.length} loja(s)</span>

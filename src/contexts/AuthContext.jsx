@@ -6,7 +6,7 @@ import {
   useEffect,
 } from "react";
 import api from "../services/api";
-import { acessoATela } from "../utils/perfis";
+import { acessoATela, carregarPerfis, pode } from "../utils/perfis";
 import { contarParaFazer, pecasChegaramParaMim } from "../utils/manutencao";
 
 export const AuthContext = createContext({});
@@ -53,8 +53,18 @@ export function AuthProvider({ children }) {
     setLoading(false);
   }, []);
 
+  // Quem vê os alertas de movimentação (permissão "alertas.ver") vê o total
+  // deles no topo; os outros veem as manutenções deles
+  const veAlertas = Boolean(usuario) && pode(usuario, "alertas.ver");
+
+  // Nomes e cores dos perfis (cadastro de perfis) assim que alguém entra
+  const usuarioId = usuario?.id;
+  useEffect(() => {
+    if (usuarioId) carregarPerfis();
+  }, [usuarioId]);
+
   const atualizarAlertasManutencaoCount = useCallback(async () => {
-    if (!["ADMIN", "DESENVOLVEDOR", "FUNCIONARIO_CADASTRO"].includes(usuario?.role)) return;
+    if (!veAlertas) return;
     try {
       const response = await api.get("/alertas-movimentacao");
       const dados = response.data;
@@ -62,10 +72,10 @@ export function AuthProvider({ children }) {
     } catch {
       // Silencioso: não bloqueia a navegação por falha ao buscar alertas.
     }
-  }, [usuario?.role]);
+  }, [veAlertas]);
 
   useEffect(() => {
-    if (!["ADMIN", "DESENVOLVEDOR", "FUNCIONARIO_CADASTRO"].includes(usuario?.role)) return;
+    if (!veAlertas) return;
 
     const buscar = async () => {
       try {
@@ -81,7 +91,7 @@ export function AuthProvider({ children }) {
     const intervalId = setInterval(buscar, 30000);
 
     return () => clearInterval(intervalId);
-  }, [usuario?.role]);
+  }, [veAlertas]);
 
   // Manutenções pendentes atribuídas ao próprio funcionário (responsável ou
   // na lista de quem pode visualizar/resolver) — o backend já filtra
@@ -89,7 +99,7 @@ export function AuthProvider({ children }) {
   const atualizarMinhasManutencoesPendentesCount = useCallback(async () => {
     if (
       !usuario ||
-      ["ADMIN", "DESENVOLVEDOR", "FUNCIONARIO_CADASTRO"].includes(usuario.role) ||
+      veAlertas ||
       !acessoATela(usuario, "/manutencao", true)
     )
       return;
@@ -101,12 +111,12 @@ export function AuthProvider({ children }) {
     } catch {
       // Silencioso: não bloqueia a navegação por falha ao buscar manutenções.
     }
-  }, [usuario]);
+  }, [usuario, veAlertas]);
 
   useEffect(() => {
     if (
       !usuario ||
-      ["ADMIN", "DESENVOLVEDOR", "FUNCIONARIO_CADASTRO"].includes(usuario.role) ||
+      veAlertas ||
       !acessoATela(usuario, "/manutencao", true)
     )
       return;
@@ -126,7 +136,7 @@ export function AuthProvider({ children }) {
     const intervalId = setInterval(buscar, 30000);
 
     return () => clearInterval(intervalId);
-  }, [usuario]);
+  }, [usuario, veAlertas]);
 
   const login = async (email, senha) => {
     try {
@@ -197,15 +207,9 @@ export function AuthProvider({ children }) {
         isAdmin,
         hasRole,
         signed: !!usuario,
-        alertasManutencaoCount:
-          ["ADMIN", "DESENVOLVEDOR", "FUNCIONARIO_CADASTRO"].includes(usuario?.role)
-            ? alertasManutencaoCount
-            : 0,
+        alertasManutencaoCount: veAlertas ? alertasManutencaoCount : 0,
         atualizarAlertasManutencaoCount,
-        minhasManutencoesPendentesCount:
-          !["ADMIN", "DESENVOLVEDOR", "FUNCIONARIO_CADASTRO"].includes(usuario?.role)
-            ? minhasManutencoesPendentesCount
-            : 0,
+        minhasManutencoesPendentesCount: !veAlertas ? minhasManutencoesPendentesCount : 0,
         atualizarMinhasManutencoesPendentesCount,
         avisosPecaChegou: usuario ? avisosPecaChegou : [],
       }}

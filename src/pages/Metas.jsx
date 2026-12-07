@@ -5,7 +5,7 @@ import { Footer } from "../components/Footer";
 import { PageHeader, Modal } from "../components/UIComponents";
 import { SelectBusca } from "../components/SelectBusca";
 import { MEDALHAS } from "../utils/metas";
-import { obterPerfil } from "../utils/perfis";
+import { obterPerfil, usePerfis } from "../utils/perfis";
 import { CampoDinheiro } from "../components/CampoDinheiro";
 
 // Metas por loja (admin e financeiro): lançar o dinheiro que entrou, definir
@@ -70,6 +70,7 @@ const META_VAZIA = { valorBronze: "", valorPrata: "", valorOuro: "", comissoes: 
 const COMISSAO_VAZIA = { usuarioId: "", tipo: "FIXO", bronze: "", prata: "", ouro: "" };
 
 export function Metas() {
+  usePerfis(); // nomes/cores dos perfis do cadastro
   const [mes, setMes] = useState(() => hoje().slice(0, 7));
   const [dados, setDados] = useState(null);
   const [lancamentos, setLancamentos] = useState([]);

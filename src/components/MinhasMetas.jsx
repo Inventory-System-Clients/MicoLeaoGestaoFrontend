@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
 import { MEDALHAS } from "../utils/metas";
+import { useAuth } from "../contexts/AuthContext";
+import { pode } from "../utils/perfis";
 
 // Barra de progresso das metas das lojas em que a pessoa tem comissão.
 // Só porcentagem e nível: a API não manda nenhum valor em R$.
@@ -93,14 +95,18 @@ function BarraMeta({ meta, ritmo }) {
 }
 
 export function MinhasMetas({ className = "" }) {
+  const { usuario } = useAuth();
+  // Só pede as metas a quem tem a permissão "metas.minhas"
+  const veMetas = pode(usuario, "metas.minhas", true);
   const [dados, setDados] = useState(null);
 
   useEffect(() => {
+    if (!veMetas) return;
     api
       .get("/metas/minhas")
       .then(({ data }) => setDados(data))
       .catch(() => setDados(null));
-  }, []);
+  }, [veMetas]);
 
   if (!dados?.metas?.length) return null;
   const ritmo = Math.round((dados.diaAtual / dados.diasNoMes) * 100);

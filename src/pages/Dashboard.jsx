@@ -1064,8 +1064,12 @@ export function Dashboard() {
     }
   };
 
+  // Cartões "Manutenções pendentes" e "Meu estoque de peças": de quem
+  // tem carrinho de peças próprio (permissão "pecas.carrinhoProprio")
+  const temCarrinhoProprio = pode(usuario, "pecas.carrinhoProprio");
+
   const carregarManutencoesPendentes = useCallback(async () => {
-    if (usuario?.role !== "FUNCIONARIO") {
+    if (!temCarrinhoProprio) {
       setManutencoesPendentes([]);
       return;
     }
@@ -1088,7 +1092,7 @@ export function Dashboard() {
     } finally {
       setLoadingManutencoesPendentes(false);
     }
-  }, [usuario?.role]);
+  }, [temCarrinhoProprio, usuario]);
 
   useEffect(() => {
     carregarManutencoesPendentes();
@@ -2754,7 +2758,7 @@ export function Dashboard() {
             </div>
           </div>
           )}
-          {usuario?.role === "FUNCIONARIO" && (
+          {temCarrinhoProprio && (
             <div
               className={`stat-card p-4 sm:p-6 rounded-xl shadow-md flex flex-col justify-between min-h-30 cursor-pointer transition-all ${
                 manutencoesPendentes.length > 0
@@ -2783,7 +2787,7 @@ export function Dashboard() {
               </div>
             </div>
           )}
-          {usuario?.role === "FUNCIONARIO" && (
+          {temCarrinhoProprio && (
             <div
               className="stat-card bg-linear-to-br from-orange-500 to-red-600 p-4 sm:p-6 rounded-xl shadow-md flex flex-col justify-between min-h-30 cursor-pointer"
               onClick={() => navigate("/pecas")}

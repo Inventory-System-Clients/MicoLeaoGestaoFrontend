@@ -3,12 +3,13 @@ import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { PageHeader } from "../components/UIComponents";
 import { useAuth } from "../contexts/AuthContext";
-import { obterPerfil } from "../utils/perfis";
+import { obterPerfil, usePerfis } from "../utils/perfis";
 import { MinhasMetas } from "../components/MinhasMetas";
 
 // Início de quem não tem o Dashboard (perfis restritos ou acesso tirado):
 // mostra só as telas liberadas por ajuste de acesso.
 export function InicioPerfilRestrito() {
+  usePerfis(); // nomes/cores dos perfis do cadastro
   const { usuario } = useAuth();
   const telas = usuario?.acessos?.menuLiberado || [];
 

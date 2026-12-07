@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { obterPerfil, acessoATela } from "../utils/perfis";
+import { obterPerfil, acessoATela, pode, usePerfis } from "../utils/perfis";
 import { useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useAlertas } from "../contexts/AlertasContext";
@@ -17,14 +17,13 @@ export function Navbar() {
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const podeVerAlertas = ["ADMIN", "DESENVOLVEDOR", "FUNCIONARIO_CADASTRO"].includes(
-    usuario?.role,
-  );
+  const podeVerAlertas = pode(usuario, "alertas.ver");
   const contadorManutencao = podeVerAlertas
     ? alertasManutencaoCount
     : minhasManutencoesPendentesCount;
   const temAlertaManutencao = contadorManutencao > 0;
   const isActive = (path) => location.pathname === path;
+  usePerfis();
   const perfilLabel = obterPerfil(usuario?.role).nome;
 
   const handleLogout = () => {

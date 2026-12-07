@@ -6,7 +6,7 @@ import { PageLoader } from "../components/Loading";
 import { useAuth } from "../contexts/AuthContext";
 import api from "../services/api";
 import { confirmar } from "../utils/alerts";
-import { pode } from "../utils/perfis";
+import { obterPerfil, pode, usePerfis } from "../utils/perfis";
 
 const videoInicial = {
   titulo: "",
@@ -26,6 +26,7 @@ const extrairYoutubeId = (link) => {
 
 export function Treinamentos() {
   const { usuario } = useAuth();
+  const perfis = usePerfis();
   // Acessos (permissoes): sem ajuste vale a regra de perfil de antes
   const regraGestaoTreinamentos = ["ADMIN", "DESENVOLVEDOR", "FUNCIONARIO_CADASTRO"].includes(
     usuario?.role,
@@ -302,7 +303,7 @@ export function Treinamentos() {
                     </p>
                     <h2 className="text-xl font-bold text-gray-900">{video.titulo}</h2>
                     <p className="mt-1 text-xs font-semibold text-gray-500">
-                      Para: {video.tipoUsuario} {video.ativo ? "" : "- Inativo"}
+                      Para: {video.tipoUsuario === "TODOS" ? "Todos" : obterPerfil(video.tipoUsuario).nome} {video.ativo ? "" : "- Inativo"}
                     </p>
                   </div>
                   {(podeEditarVideo || podeExcluirVideo) && (
@@ -375,8 +376,11 @@ export function Treinamentos() {
                 <input className="input-field md:col-span-2" placeholder="Link do YouTube" value={formVideo.link} onChange={(e) => setFormVideo({ ...formVideo, link: e.target.value })} required />
                 <select className="select-field" value={formVideo.tipoUsuario} onChange={(e) => setFormVideo({ ...formVideo, tipoUsuario: e.target.value })}>
                   <option value="TODOS">Todos</option>
-                  <option value="ADMIN">Administrador</option>
-                  <option value="FUNCIONARIO">Funcionario</option>
+                  {perfis.map((perfil) => (
+                    <option key={perfil.valor} value={perfil.valor}>
+                      {perfil.nome}
+                    </option>
+                  ))}
                 </select>
                 <label className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm font-semibold text-gray-700">
                   <input type="checkbox" checked={formVideo.ativo} onChange={(e) => setFormVideo({ ...formVideo, ativo: e.target.checked })} />

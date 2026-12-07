@@ -47,7 +47,8 @@ export default function Pecas() {
   );
   const isAdmin = pode(usuario, "pecas.verEnvios", regraGestaoPecas);
   const podeCriarPeca = pode(usuario, "pecas.criar", regraGestaoPecas);
-  const isFuncionario = usuario?.role === "FUNCIONARIO";
+  // Quem tem carrinho de peças próprio (permissão "pecas.carrinhoProprio")
+  const isFuncionario = pode(usuario, "pecas.carrinhoProprio");
 
   const [pecas, setPecas] = useState([]);
   const [funcionarios, setFuncionarios] = useState([]);

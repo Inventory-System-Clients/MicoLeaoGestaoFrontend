@@ -8,7 +8,7 @@ import { PageHeader, Modal } from "../components/UIComponents";
 import { SelectBusca } from "../components/SelectBusca";
 import { SeletorPessoas } from "../components/SeletorPessoas";
 import { useAuth } from "../contexts/AuthContext";
-import { obterPerfil, pode } from "../utils/perfis";
+import { obterPerfil, pode, usePerfis } from "../utils/perfis";
 import {
   STATUS_MANUTENCAO,
   ORDEM_STATUS,
@@ -120,6 +120,7 @@ const destinoTexto = (m) => {
 };
 
 export default function ManutencaoPage() {
+  usePerfis(); // nomes/cores dos perfis do cadastro
   const {
     usuario,
     loading: authLoading,
