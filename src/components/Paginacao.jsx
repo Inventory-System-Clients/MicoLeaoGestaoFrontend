@@ -1,14 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { gravarPaginaTela, lerPaginaTela } from "../utils/lembrarTela";
 
 // Mostra a lista em páginas (padrão: 6 por página). Os filtros rodam na lista
 // inteira antes; quando algum filtro muda (chaveReset), volta pra página 1.
-export function usePaginacao(lista, { porPagina = 6, chaveReset = "" } = {}) {
-  const [pagina, setPagina] = useState(1);
+// A página fica guardada: ao voltar pra tela (ex: depois de editar um item),
+// reabre na mesma página. "id" separa duas listas paginadas na mesma tela.
+export function usePaginacao(lista, { porPagina = 6, chaveReset = "", id = "" } = {}) {
+  const { pathname } = useLocation();
+  const [pagina, setPagina] = useState(() => lerPaginaTela(pathname, id, chaveReset));
   const totalPaginas = Math.max(1, Math.ceil(lista.length / porPagina));
 
+  // Só volta pra página 1 quando o filtro muda de verdade (não ao abrir a tela)
+  const chaveAnterior = useRef(chaveReset);
   useEffect(() => {
+    if (chaveAnterior.current === chaveReset) return;
+    chaveAnterior.current = chaveReset;
     setPagina(1);
   }, [chaveReset]);
+
+  useEffect(() => {
+    gravarPaginaTela(pathname, id, chaveReset, pagina);
+  }, [pathname, id, chaveReset, pagina]);
 
   // Se a lista encolheu (ex: desativou um item da última página), não fica em página vazia
   const paginaAtual = Math.min(pagina, totalPaginas);

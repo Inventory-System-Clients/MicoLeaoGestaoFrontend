@@ -1,3 +1,4 @@
+import { useEstadoTela } from "../utils/lembrarTela";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import api from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
@@ -62,7 +63,7 @@ export default function Pecas() {
   const [formPeca, setFormPeca] = useState(formPecaInicial);
   const [editandoPeca, setEditandoPeca] = useState(null);
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
-  const [abaAtiva, setAbaAtiva] = useState(isFuncionario ? "carrinhos" : "estoque");
+  const [abaAtiva, setAbaAtiva] = useEstadoTela("abaAtiva", isFuncionario ? "carrinhos" : "estoque");
   const [filtros, setFiltros] = useState({
     busca: "",
     status: "ativas",

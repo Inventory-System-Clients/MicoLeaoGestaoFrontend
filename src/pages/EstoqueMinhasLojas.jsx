@@ -1,3 +1,4 @@
+import { useEstadoTela } from "../utils/lembrarTela";
 import { useEffect, useState } from "react";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
@@ -11,7 +12,7 @@ export default function EstoqueMinhasLojas() {
   const [lojas, setLojas] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoTela("busca", "");
   const [lojaAberta, setLojaAberta] = useState(null);
 
   useEffect(() => {

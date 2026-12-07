@@ -1,3 +1,4 @@
+import { useEstadoTela } from "../utils/lembrarTela";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
@@ -254,9 +255,9 @@ function ModalAcao({ acao, tarefa, usuarios, onFechar, onFeito }) {
 
 export function Tarefas() {
   usePerfis(); // nomes/cores dos perfis do cadastro
-  const [aba, setAba] = useState("minhas");
-  const [filtro, setFiltro] = useState("abertas");
-  const [busca, setBusca] = useState("");
+  const [aba, setAba] = useEstadoTela("aba", "minhas");
+  const [filtro, setFiltro] = useEstadoTela("filtro", "abertas");
+  const [busca, setBusca] = useEstadoTela("busca", "");
   const [dados, setDados] = useState(null);
   const [usuarios, setUsuarios] = useState([]);
   const [erro, setErro] = useState("");

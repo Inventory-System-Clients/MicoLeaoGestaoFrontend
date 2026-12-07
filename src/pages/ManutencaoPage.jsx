@@ -1,3 +1,4 @@
+import { useEstadoTela } from "../utils/lembrarTela";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api from "../services/api";
@@ -140,9 +141,9 @@ export default function ManutencaoPage() {
   const [form, setForm] = useState(FORM_VAZIO);
   const [enviando, setEnviando] = useState(false);
 
-  const [aba, setAba] = useState("ABERTAS");
-  const [busca, setBusca] = useState("");
-  const [filtroLoja, setFiltroLoja] = useState("");
+  const [aba, setAba] = useEstadoTela("aba", "ABERTAS");
+  const [busca, setBusca] = useEstadoTela("busca", "");
+  const [filtroLoja, setFiltroLoja] = useEstadoTela("filtroLoja", "");
   const [detalhesAbertos, setDetalhesAbertos] = useState({});
   const [modal, setModal] = useState(null);
   const [erroModal, setErroModal] = useState("");

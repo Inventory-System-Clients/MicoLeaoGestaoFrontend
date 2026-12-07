@@ -1,3 +1,4 @@
+import { useEstadoTela } from "../utils/lembrarTela";
 import { useEffect, useState } from "react";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
@@ -44,7 +45,7 @@ export function Treinamentos() {
   const [editando, setEditando] = useState(null);
   const [formVideo, setFormVideo] = useState(videoInicial);
   const [feedback, setFeedback] = useState({ tipo: "OBSERVACAO", mensagem: "" });
-  const [filtros, setFiltros] = useState({ nome: "", categoria: "" });
+  const [filtros, setFiltros] = useEstadoTela("filtros", { nome: "", categoria: "" });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 

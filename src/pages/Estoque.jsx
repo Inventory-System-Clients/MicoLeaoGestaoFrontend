@@ -1,3 +1,4 @@
+import { useEstadoTela } from "../utils/lembrarTela";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Footer } from "../components/Footer";
@@ -250,9 +251,9 @@ export function Estoque() {
   // Alertas mostram só os primeiros; "Ver mais" abre a lista toda
   const [alertasAbertos, setAlertasAbertos] = useState({ depositos: false, maquinas: false });
   // Filtro de loja (embaixo da IA Mico): vale pra alertas, totais, estoques e máquinas
-  const [filtroLoja, setFiltroLoja] = useState("");
+  const [filtroLoja, setFiltroLoja] = useEstadoTela("filtroLoja", "");
   // Pesquisa de produto (nome ou código): filtra os itens dos estoques das lojas
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoTela("busca", "");
   // Pesquisa dentro da janela "Editar estoque" (só esconde da lista, salva tudo)
   const [buscaEdicao, setBuscaEdicao] = useState("");
   const [estoqueEditando, setEstoqueEditando] = useState(null);

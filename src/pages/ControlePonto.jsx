@@ -1,3 +1,4 @@
+import { useEstadoTela } from "../utils/lembrarTela";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
@@ -149,8 +150,8 @@ function ChipBatida({ batida }) {
 function AbaAgora({ abrirEspelho }) {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState("");
-  const [filtro, setFiltro] = useState("");
-  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useEstadoTela("filtro", "");
+  const [busca, setBusca] = useEstadoTela("busca", "");
 
   const carregar = useCallback(async () => {
     try {
@@ -1288,7 +1289,7 @@ function AbaJornadas({ funcionarios, recarregarFuncionarios }) {
 // ---------------- Página ----------------
 export function ControlePonto() {
   usePerfis(); // nomes/cores dos perfis do cadastro
-  const [aba, setAba] = useState("agora");
+  const [aba, setAba] = useEstadoTela("aba", "agora");
   const [funcionarios, setFuncionarios] = useState([]);
   const [locais, setLocais] = useState([]);
   const [periodo, setPeriodo] = useState(() => PERIODOS_RAPIDOS[2].calcular(hojeEmBrasilia()));

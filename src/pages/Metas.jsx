@@ -1,3 +1,4 @@
+import { useEstadoTela } from "../utils/lembrarTela";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
@@ -76,8 +77,8 @@ export function Metas() {
   const [lancamentos, setLancamentos] = useState([]);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
-  const [busca, setBusca] = useState("");
-  const [filtro, setFiltro] = useState("");
+  const [busca, setBusca] = useEstadoTela("busca", "");
+  const [filtro, setFiltro] = useEstadoTela("filtro", "");
   const [lojaLancamentos, setLojaLancamentos] = useState("");
 
   const [lancando, setLancando] = useState(null);

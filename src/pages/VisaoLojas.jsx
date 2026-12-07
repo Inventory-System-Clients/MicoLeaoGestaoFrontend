@@ -1,3 +1,4 @@
+import { useEstadoTela } from "../utils/lembrarTela";
 import { useEffect, useMemo, useState } from "react";
 import { Paginacao, usePaginacao } from "../components/Paginacao";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -242,9 +243,9 @@ export function VisaoLojas() {
   const [lojasResumo, setLojasResumo] = useState([]);
   const [deposito, setDeposito] = useState(null);
   const [nomesLojas, setNomesLojas] = useState({});
-  const [busca, setBusca] = useState("");
-  const [filtroStatus, setFiltroStatus] = useState("todos");
-  const [filtroTipo, setFiltroTipo] = useState("todos");
+  const [busca, setBusca] = useEstadoTela("busca", "");
+  const [filtroStatus, setFiltroStatus] = useEstadoTela("filtroStatus", "todos");
+  const [filtroTipo, setFiltroTipo] = useEstadoTela("filtroTipo", "todos");
   // /visao-lojas?shopping=<id> (vem da Visão dos Shoppings)
   const [parametros] = useSearchParams();
   const [filtroShopping, setFiltroShopping] = useState(parametros.get("shopping") || "todos");

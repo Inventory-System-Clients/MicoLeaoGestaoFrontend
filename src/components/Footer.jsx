@@ -1,3 +1,4 @@
+import { limparTela } from "../utils/lembrarTela";
 import selfMachineLogo from "../assets/SelfMachine - Logo.jpg";
 
 export function Footer() {
@@ -34,6 +35,7 @@ export function Footer() {
               <li>
                 <a
                   href="/"
+                  onClick={() => limparTela("/")}
                   className="text-gray-400 hover:text-primary transition-colors flex items-center gap-2"
                 >
                   <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
@@ -43,6 +45,7 @@ export function Footer() {
               <li>
                 <a
                   href="/movimentacoes"
+                  onClick={() => limparTela("/movimentacoes")}
                   className="text-gray-400 hover:text-primary transition-colors flex items-center gap-2"
                 >
                   <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>
@@ -52,6 +55,7 @@ export function Footer() {
               <li>
                 <a
                   href="/visao-maquinas"
+                  onClick={() => limparTela("/visao-maquinas")}
                   className="text-gray-400 hover:text-primary transition-colors flex items-center gap-2"
                 >
                   <span className="w-1.5 h-1.5 bg-primary rounded-full"></span>

@@ -53,6 +53,7 @@ import { StyleGuide } from "./pages/StyleGuide";
 import { AnaliseEstoque } from "./pages/AnaliseEstoque";
 import { InicioPerfilRestrito } from "./pages/InicioPerfilRestrito";
 import { acessoATela, pode } from "./utils/perfis";
+import { LembrarPosicao } from "./utils/lembrarTela";
 import "./App.css";
 
 function HomeRoute() {
@@ -85,6 +86,7 @@ function App() {
     <AuthProvider>
       <AlertasProvider>
         <BrowserRouter>
+          <LembrarPosicao />
           <Routes>
           <Route
             path="/veiculos"

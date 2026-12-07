@@ -1,3 +1,4 @@
+import { useEstadoTela } from "../utils/lembrarTela";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
@@ -33,9 +34,9 @@ export function Produtos() {
   const [produtoParaDeletar, setProdutoParaDeletar] = useState(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [filtroCategoria, setFiltroCategoria] = useState("");
-  const [mostrarInativos, setMostrarInativos] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [filtroCategoria, setFiltroCategoria] = useEstadoTela("filtroCategoria", "");
+  const [mostrarInativos, setMostrarInativos] = useEstadoTela("mostrarInativos", false);
+  const [busca, setBusca] = useEstadoTela("busca", "");
 
   useEffect(() => {
     carregarProdutos();

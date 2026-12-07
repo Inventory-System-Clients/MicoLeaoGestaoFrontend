@@ -1,3 +1,4 @@
+import { useEstadoTela } from "../utils/lembrarTela";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
@@ -61,9 +62,9 @@ export function Malotes() {
 
   // Filtros
   const [escopo, setEscopo] = useState("todos");
-  const [filtroStatus, setFiltroStatus] = useState("");
-  const [filtroLoja, setFiltroLoja] = useState("");
-  const [busca, setBusca] = useState("");
+  const [filtroStatus, setFiltroStatus] = useEstadoTela("filtroStatus", "");
+  const [filtroLoja, setFiltroLoja] = useEstadoTela("filtroLoja", "");
+  const [busca, setBusca] = useEstadoTela("busca", "");
 
   // Modais
   const [form, setForm] = useState(null); // { ...FORM_VAZIO, id? }

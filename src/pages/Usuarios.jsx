@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from "react";
+import { useEstadoTela } from "../utils/lembrarTela";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { obterPerfil, pode, usePerfis } from "../utils/perfis";
 import { useAuth } from "../contexts/AuthContext";
@@ -12,7 +13,7 @@ export function Usuarios() {
   const perfis = usePerfis();
   const [usuarios, setUsuarios] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filtro, setFiltro] = useState({ role: "", ativo: "true", busca: "" });
+  const [filtro, setFiltro] = useEstadoTela("filtro", { role: "", ativo: "true", busca: "" });
 
   useEffect(() => {
     carregarUsuarios();

@@ -1,3 +1,4 @@
+import { useEstadoTela } from "../utils/lembrarTela";
 import { useEffect, useMemo, useState } from "react";
 import { Paginacao, usePaginacao } from "../components/Paginacao";
 import { useNavigate } from "react-router-dom";
@@ -121,9 +122,9 @@ export function VisaoMaquinas() {
   const [salvandoAjuste, setSalvandoAjuste] = useState(false);
   const [erroAjuste, setErroAjuste] = useState("");
   const [lojas, setLojas] = useState([]);
-  const [busca, setBusca] = useState("");
-  const [filtroStatus, setFiltroStatus] = useState("todos");
-  const [filtroLoja, setFiltroLoja] = useState("todas");
+  const [busca, setBusca] = useEstadoTela("busca", "");
+  const [filtroStatus, setFiltroStatus] = useEstadoTela("filtroStatus", "todos");
+  const [filtroLoja, setFiltroLoja] = useEstadoTela("filtroLoja", "todas");
 
   useEffect(() => {
     const carregar = async () => {

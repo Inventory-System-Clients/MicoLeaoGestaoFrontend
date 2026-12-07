@@ -1,3 +1,4 @@
+import { useEstadoTela } from "../utils/lembrarTela";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
@@ -115,7 +116,7 @@ export function Shoppings() {
 
   const [shoppings, setShoppings] = useState(null);
   const [verInativos, setVerInativos] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useEstadoTela("busca", "");
   const [editando, setEditando] = useState(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");

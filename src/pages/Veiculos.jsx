@@ -1,4 +1,5 @@
-﻿import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEstadoTela } from "../utils/lembrarTela";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
 import { Navbar } from "../components/Navbar";
@@ -84,10 +85,10 @@ export default function Veiculos() {
   const [veiculos, setVeiculos] = useState(null);
   const [erroCarga, setErroCarga] = useState("");
   const [pessoas, setPessoas] = useState([]);
-  const [aba, setAba] = useState("frota");
-  const [filtroSituacao, setFiltroSituacao] = useState("");
-  const [filtroTipo, setFiltroTipo] = useState("");
-  const [busca, setBusca] = useState("");
+  const [aba, setAba] = useEstadoTela("aba", "frota");
+  const [filtroSituacao, setFiltroSituacao] = useEstadoTela("filtroSituacao", "");
+  const [filtroTipo, setFiltroTipo] = useEstadoTela("filtroTipo", "");
+  const [busca, setBusca] = useEstadoTela("busca", "");
   const [uso, setUso] = useState(null); // { modo, veiculo }
   const [cadastro, setCadastro] = useState(null); // { veiculo? }
   const [detalheId, setDetalheId] = useState(null);

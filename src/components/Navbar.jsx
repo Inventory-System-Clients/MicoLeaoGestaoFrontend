@@ -1,4 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { limparTela } from "../utils/lembrarTela";
 import { obterPerfil, acessoATela, pode, usePerfis } from "../utils/perfis";
 import { useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
@@ -361,7 +362,10 @@ export function Navbar() {
                   <Link
                     key={item.to}
                     to={item.to}
-                    onClick={closeMenu}
+                    onClick={() => {
+                      limparTela(item.to);
+                      closeMenu();
+                    }}
                     className={`relative flex min-h-12 items-center justify-between rounded-lg px-4 py-3 text-sm font-medium transition-all ${
                       active
                         ? "bg-linear-to-r from-primary to-accent-yellow text-white shadow-lg"
@@ -428,7 +432,10 @@ export function Navbar() {
                             <Link
                               key={item.to}
                               to={item.to}
-                              onClick={closeMenu}
+                              onClick={() => {
+                                limparTela(item.to);
+                                closeMenu();
+                              }}
                               className={`relative flex min-h-12 items-center justify-between rounded-lg px-4 py-3 text-sm font-medium transition-all ${
                                 alert
                                   ? "text-white animate-blink-alert"

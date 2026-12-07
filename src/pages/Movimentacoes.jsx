@@ -1,3 +1,4 @@
+import { useEstadoTela } from "../utils/lembrarTela";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
@@ -57,7 +58,7 @@ export function Movimentacoes() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const [abaAtiva, setAbaAtiva] = useState("fichas");
+  const [abaAtiva, setAbaAtiva] = useEstadoTela("abaAtiva", "fichas");
 
   // --- Fichas de máquina ---
   const [filtrosFichas, setFiltrosFichas] = useState(filtrosFichasPadrao);
