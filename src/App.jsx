@@ -21,7 +21,7 @@ import { Produtos } from "./pages/Produtos";
 import { ProdutoForm } from "./pages/ProdutoForm";
 import { Estoque } from "./pages/Estoque";
 import { Movimentacoes } from "./pages/Movimentacoes";
-import { Roteiros } from "./pages/Roteiros";
+import { Agenda } from "./pages/Agenda";
 import EstoqueMinhasLojas from "./pages/EstoqueMinhasLojas";
 // import { AuditoriaMaquinas } from "./pages/AuditoriaMaquinas"; // desativada por enquanto
 import { Treinamentos } from "./pages/Treinamentos";
@@ -405,13 +405,13 @@ function App() {
               </PrivateRoute>
             }
           />
-          {/* Rotas do motorista (antigos roteiros): monta Admin, Chefe de
-              Expedição e Gerente de Vendas; o motorista faz as dele */}
+          {/* Rotas = Agenda do dia (desde 07/12/2026): tarefas de cada pessoa
+              por dia. As rotas antigas ficam em "Rotas antigas" na tela. */}
           <Route
             path="/roteiros"
             element={
               <PrivateRoute roles={["ADMIN", "DESENVOLVEDOR", "FUNCIONARIO_ESTOQUE", "FUNCIONARIO_CADASTRO"]}>
-                <Roteiros />
+                <Agenda />
               </PrivateRoute>
             }
           />

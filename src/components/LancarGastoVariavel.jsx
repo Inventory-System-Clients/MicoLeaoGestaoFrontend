@@ -3,6 +3,7 @@ import Swal from "sweetalert2";
 import api from "../services/api";
 import { SelectBusca } from "../components/SelectBusca";
 import { CampoDinheiro } from "./CampoDinheiro";
+import { LojasDaAgenda } from "./LojasDaAgenda";
 
 const inputClass =
   "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500";
@@ -11,7 +12,6 @@ const labelClass = "mb-1 block text-sm font-medium text-gray-700";
 export default function LancarGastoVariavel({
   lojas = [],
   veiculos = [],
-  roteiros = [],
   onClose,
   onSuccess,
 }) {
@@ -20,7 +20,8 @@ export default function LancarGastoVariavel({
   const [modoLoja, setModoLoja] = useState("unica");
   const [lojaId, setLojaId] = useState("");
   const [lojaIdsSelecionadas, setLojaIdsSelecionadas] = useState([]);
-  const [roteiroId, setRoteiroId] = useState("");
+  // Lojas das visitas de uma pessoa num dia (era "as lojas do roteiro")
+  const [lojaIdsDaAgenda, setLojaIdsDaAgenda] = useState([]);
   const [valor, setValor] = useState("");
   const [observacao, setObservacao] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -44,11 +45,6 @@ export default function LancarGastoVariavel({
   const valorValido =
     valor !== "" && Number.isFinite(Number(valor)) && Number(valor) > 0;
 
-  const roteiroSelecionado = roteiros.find((r) => r.id === roteiroId);
-  const lojaIdsDoRoteiro = (roteiroSelecionado?.itens || [])
-    .filter((item) => item.tipo === "LOJA" && item.lojaId)
-    .map((item) => item.lojaId);
-
   const lojaIdsFinal =
     modoLoja === "unica"
       ? lojaId
@@ -56,7 +52,7 @@ export default function LancarGastoVariavel({
         : []
       : modoLoja === "varias"
         ? lojaIdsSelecionadas
-        : lojaIdsDoRoteiro;
+        : lojaIdsDaAgenda;
 
   const toggleLojaSelecionada = (id) => {
     setLojaIdsSelecionadas((prev) =>
@@ -173,7 +169,7 @@ export default function LancarGastoVariavel({
             {[
               ["unica", "Uma loja"],
               ["varias", "Várias lojas"],
-              ["roteiro", "Roteiro"],
+              ["agenda", "Lojas da agenda"],
             ].map(([value, label]) => {
               const ativo = modoLoja === value;
               return (
@@ -228,21 +224,13 @@ export default function LancarGastoVariavel({
             </>
           )}
 
-          {modoLoja === "roteiro" && (
+          {modoLoja === "agenda" && (
             <>
-              <SelectBusca
-                opcoes={roteiros.map((roteiro) => ({ valor: roteiro.id, rotulo: roteiro.nome ?? "" }))}
-                valor={roteiroId}
-                aoMudar={(valorEscolhido) => setRoteiroId(valorEscolhido)}
-                opcaoVazia="Selecione o roteiro"
-                placeholder="Selecione o roteiro"
-              />
+              <LojasDaAgenda comDia aoMudar={setLojaIdsDaAgenda} />
               <p className="mt-2 text-xs text-slate-500">
-                {roteiroId
-                  ? lojaIdsDoRoteiro.length > 0
-                    ? `O valor será dividido igualmente entre as ${lojaIdsDoRoteiro.length} lojas desse roteiro.`
-                    : "Esse roteiro não tem lojas cadastradas."
-                  : "O valor será dividido igualmente entre as lojas do roteiro."}
+                {lojaIdsDaAgenda.length > 0
+                  ? `O valor será dividido igualmente entre as ${lojaIdsDaAgenda.length} lojas da agenda.`
+                  : "Escolha a pessoa e o dia: o valor é dividido entre as lojas que ela visitou (ou vai visitar)."}
               </p>
             </>
           )}

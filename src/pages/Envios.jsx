@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import api from "../services/api";
+import { hojeBrasilia } from "../utils/tarefas";
 import { useAuth } from "../contexts/AuthContext";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
@@ -43,8 +44,8 @@ export default function Envios() {
   const [envios, setEnvios] = useState([]);
   const [lojas, setLojas] = useState([]);
   const [transportadores, setTransportadores] = useState([]);
-  // Rotas do motorista ainda abertas: o envio pode ir por uma delas
-  const [rotas, setRotas] = useState([]);
+  // Agenda do dia: o envio vai com uma pessoa num dia (vira a visita dela à loja)
+  const [pessoas, setPessoas] = useState([]);
   const [novoTransportadorNome, setNovoTransportadorNome] = useState("");
   const [criandoTransportador, setCriandoTransportador] = useState(false);
   const [produtos, setProdutos] = useState([]);
@@ -59,7 +60,8 @@ export default function Envios() {
   const [form, setForm] = useState({
     lojaDestinoId: prefill?.lojaDestinoId || "",
     transportadorId: "",
-    roteiroId: "",
+    entregadorId: "",
+    dataEntrega: hojeBrasilia(),
     observacao: "",
     lacres: [
       prefill?.produtoId
@@ -80,14 +82,14 @@ export default function Envios() {
         enviosRes,
         lojasRes,
         transportadoresRes,
-        _rotasCarregadas,
+        _pessoasCarregadas,
         produtosRes,
         divergentesRes,
       ] = await Promise.all([
         api.get("/envios", { params }),
         api.get("/lojas"),
         api.get("/transportadores").catch(() => ({ data: [] })),
-        api.get("/roteiros").then((r) => setRotas((Array.isArray(r.data) ? r.data : []).filter((rota) => rota.dataInicio && rota.status !== "FINALIZADA"))).catch(() => setRotas([])),
+        api.get("/tarefas/opcoes").then((r) => setPessoas(Array.isArray(r.data?.usuarios) ? r.data.usuarios : [])).catch(() => setPessoas([])),
         api.get("/produtos"),
         api.get("/lacres/divergentes"),
       ]);
@@ -187,8 +189,12 @@ export default function Envios() {
   const handleCriarEnvio = async (event) => {
     event.preventDefault();
 
-    if (!form.lojaDestinoId || (!form.transportadorId && !form.roteiroId)) {
-      setError("Selecione a loja de destino e quem leva (rota do motorista ou transportador).");
+    if (!form.lojaDestinoId || (!form.transportadorId && !form.entregadorId)) {
+      setError("Selecione a loja de destino e quem leva (uma pessoa num dia ou o transportador).");
+      return;
+    }
+    if (form.entregadorId && !form.dataEntrega) {
+      setError("Escolha o dia em que a pessoa leva o envio.");
       return;
     }
 
@@ -198,7 +204,8 @@ export default function Envios() {
       await api.post("/envios", {
         lojaDestinoId: form.lojaDestinoId,
         transportadorId: form.transportadorId || null,
-        roteiroId: form.roteiroId || null,
+        entregadorId: form.entregadorId || null,
+        dataEntrega: form.entregadorId ? form.dataEntrega : null,
         observacao: form.observacao || null,
         lacres: form.lacres.map((lacre) => ({
           numero: lacre.numero,
@@ -213,7 +220,8 @@ export default function Envios() {
       setForm({
         lojaDestinoId: "",
         transportadorId: "",
-    roteiroId: "",
+        entregadorId: "",
+        dataEntrega: hojeBrasilia(),
         observacao: "",
         lacres: [novoLacreVazio()],
       });
@@ -347,24 +355,29 @@ export default function Envios() {
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  🚚 Rota do motorista
+                  🗓️ Quem leva (pessoa) e o dia
                 </label>
                 <SelectBusca
-                  opcoes={rotas.map((rota) => ({
-                    valor: rota.id,
-                    rotulo: rota.nome,
-                    detalhe: `${rota.funcionario?.nome || ""} · ${new Date(rota.dataInicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`,
-                  }))}
-                  valor={form.roteiroId}
-                  aoMudar={(roteiroId) => setForm((prev) => ({ ...prev, roteiroId }))}
-                  opcaoVazia="Não vai por rota"
-                  placeholder="Buscar rota"
+                  opcoes={pessoas.map((pessoa) => ({ valor: pessoa.id, rotulo: pessoa.nome }))}
+                  valor={form.entregadorId}
+                  aoMudar={(entregadorId) => setForm((prev) => ({ ...prev, entregadorId }))}
+                  opcaoVazia="Ninguém nosso (vai por transportador)"
+                  placeholder="Buscar pessoa"
                 />
-                <p className="mt-1 text-xs text-gray-500">A loja do envio vira parada da rota. Se não for por rota, escolha o transportador.</p>
+                {form.entregadorId && (
+                  <input
+                    type="date"
+                    value={form.dataEntrega}
+                    onChange={(e) => setForm((prev) => ({ ...prev, dataEntrega: e.target.value }))}
+                    className="mt-2 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-blue-500"
+                    required
+                  />
+                )}
+                <p className="mt-1 text-xs text-gray-500">A visita à loja entra na agenda da pessoa nesse dia, com os lacres. Se não for com alguém nosso, escolha o transportador.</p>
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Transportador {form.roteiroId && <span className="font-normal text-gray-400">(opcional com rota)</span>}
+                  Transportador {form.entregadorId && <span className="font-normal text-gray-400">(opcional)</span>}
                 </label>
                 <SelectBusca
                   opcoes={transportadores.map((transportador) => ({ valor: transportador.id, rotulo: transportador.nome ?? "" }))}
@@ -524,9 +537,11 @@ export default function Envios() {
                       </h3>
                       <p className="text-xs text-gray-600">
                         Separado por {envio.separadoPor?.nome || "-"} — leva{" "}
-                        {envio.roteiro
-                          ? `🚚 rota "${envio.roteiro.nome}" (${envio.roteiro.funcionario?.nome || "motorista"})`
-                          : envio.transportador?.nome || "-"}
+                        {envio.visita
+                          ? `🗓️ ${envio.visita.responsavel?.nome || "pessoa"} em ${String(envio.visita.data || "").split("-").reverse().join("/")}${envio.visita.status === "FEITA" ? " (entregue)" : ""}`
+                          : envio.roteiro
+                            ? `🚚 rota "${envio.roteiro.nome}" (${envio.roteiro.funcionario?.nome || "motorista"})`
+                            : envio.transportador?.nome || "-"}
                       </p>
                     </div>
                     {!envio.despachadoEm ? (

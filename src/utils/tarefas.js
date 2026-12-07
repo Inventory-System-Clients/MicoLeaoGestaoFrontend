@@ -18,6 +18,11 @@ export const ICONE_TIPO = {
   PAGAR_CONTA: "💳",
   TROCAR_EXTINTOR: "🧯",
   RENOVAR_CONTRATO: "📄",
+  VISITAR_LOJA: "🏪",
+  MALOTE_RECOLHER: "👜",
+  MALOTE_CONTAR: "🧮",
+  MANUTENCAO: "🛠️",
+  PROJETO_LOJA: "🏗️",
 };
 
 // O que aparece no calendário (filtros e cores)

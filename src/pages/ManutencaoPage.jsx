@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
@@ -145,6 +146,9 @@ export default function ManutencaoPage() {
   const [modal, setModal] = useState(null);
   const [erroModal, setErroModal] = useState("");
   const [historico, setHistorico] = useState(null);
+  // ?abrir=<id> (vem da agenda do dia): mostra a manutenção aberta e destacada
+  const [parametros, setParametros] = useSearchParams();
+  const [destacada, setDestacada] = useState(null);
 
   const regraGestao = ["ADMIN", "FUNCIONARIO_CADASTRO"].includes(usuario?.role);
   const veTodas = pode(usuario, "manutencao.gerenciarTodas", regraGestao);
@@ -239,6 +243,23 @@ export default function ManutencaoPage() {
   useEffect(() => {
     if (podeAutorizar && manutencoes.some((m) => m.status === "SOLICITADA")) setAba((a) => (a === "ABERTAS" ? "SOLICITADA" : a));
   }, [podeAutorizar, manutencoes]);
+
+  useEffect(() => {
+    const id = parametros.get("abrir");
+    if (!id || carregando) return;
+    const alvo = manutencoes.find((m) => String(m.id) === String(id));
+    if (alvo) {
+      setAba("ABERTAS");
+      setBusca("");
+      setFiltroLoja("");
+      setDetalhesAbertos((d) => ({ ...d, [alvo.id]: true }));
+      setDestacada(alvo.id);
+      setTimeout(() => document.getElementById(`manutencao-${alvo.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
+    } else {
+      setAba("HISTORICO");
+    }
+    setParametros({}, { replace: true });
+  }, [parametros, carregando, manutencoes, setParametros]);
 
   const abaAtual = abas.find((a) => a.chave === aba) || abas[0];
   const termo = busca.trim().toLowerCase();
@@ -626,7 +647,11 @@ export default function ManutencaoPage() {
             const aberto = Boolean(detalhesAbertos[m.id]);
             const atrasada = m.prazo && !["CONCLUIDA", "FINALIZADA"].includes(m.status) && m.prazo < new Date().toISOString().slice(0, 10);
             return (
-              <div key={m.id} className={`rounded-2xl border border-l-4 border-gray-100 bg-white p-4 shadow-sm ${info.borda}`}>
+              <div
+                key={m.id}
+                id={`manutencao-${m.id}`}
+                className={`rounded-2xl border border-l-4 border-gray-100 bg-white p-4 shadow-sm ${info.borda} ${destacada === m.id ? "ring-2 ring-primary" : ""}`}
+              >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <div className="mb-1 flex flex-wrap items-center gap-2">

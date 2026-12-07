@@ -23,7 +23,7 @@ export const PERFIS = [
     curto: "Func. Cadastro",
     cor: "bg-teal-100 text-teal-800",
     descricao:
-      "Acesso quase total ao sistema (lojas, máquinas, produtos, estoque, roteiros, manutenção etc) — sem acesso a financeiro, gráficos, relatórios ou gestão de usuários",
+      "Acesso quase total ao sistema (lojas, máquinas, produtos, estoque, agenda do dia, manutenção etc) — sem acesso a financeiro, gráficos, relatórios ou gestão de usuários",
   },
   {
     valor: "CONSULTOR_VENDAS",
@@ -41,7 +41,7 @@ export const PERFIS = [
     curto: "Motorista",
     cor: "bg-yellow-100 text-yellow-800",
     descricao:
-      "Faz as rotas dele: ao entrar bate o ponto, inicia a rota (o veículo fica em uso), marca as entregas e finaliza devolvendo o veículo. Outros acessos: libere em Acessos.",
+      "Segue a agenda do dia dele: ao entrar bate o ponto, pega o carro, faz as visitas (cheguei, feito, saí) e devolve o carro. Outros acessos: libere em Acessos.",
   },
   {
     valor: "GERENTE_VENDAS",
@@ -50,7 +50,7 @@ export const PERFIS = [
     curto: "Gerente",
     cor: "bg-indigo-100 text-indigo-800",
     descricao:
-      "Monta e acompanha as rotas dos motoristas, vê os envios e acompanha as Metas por Loja. Outros acessos: libere em Acessos.",
+      "Monta e acompanha a agenda do dia de todos, vê os envios e acompanha as Metas por Loja. Outros acessos: libere em Acessos.",
   },
   {
     valor: "ABASTECEDOR",

@@ -2636,7 +2636,7 @@ export function Dashboard() {
               </div>
             </>
           ) : painel.roteiro ? (
-            /* Olhar roteiro */
+            /* Agenda do dia (era a rota) */
             <div
               className="stat-card bg-linear-to-br from-sky-600 to-indigo-700 p-4 sm:p-6 rounded-xl shadow-md flex flex-col justify-between min-h-30 cursor-pointer"
               onClick={() => navigate("/roteiros")}
@@ -2644,12 +2644,12 @@ export function Dashboard() {
               <div className="relative z-10">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-sm font-medium opacity-90">
-                    Rotas
+                    Agenda do dia
                   </h3>
-                  <span className="text-2xl">🗺️</span>
+                  <span className="text-2xl">🗓️</span>
                 </div>
                 <p className="text-xs opacity-75 mt-1">
-                  Paradas e envios da rota
+                  Visitas, malotes e tarefas de cada dia
                 </p>
               </div>
             </div>

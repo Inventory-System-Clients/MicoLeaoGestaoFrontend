@@ -13,7 +13,7 @@ import { dataBr, dataHoraBr, reais, mensagemDeErro } from "../utils/tarefas";
 
 // Malotes de dinheiro (Financeiro > Malotes). Cada malote é um lacre de uma
 // loja, com dia e pessoas pra recolher e dia e pessoas pra contar. Quem foi
-// escolhido vê o malote aqui, na rota e (admin) no calendário, e marca
+// escolhido vê o malote aqui, na agenda do dia e (admin) no calendário, e marca
 // recolhido / contado. Os contados entram no Registrar Dinheiro da loja.
 
 const STATUS = {
@@ -584,7 +584,7 @@ export function Malotes() {
                     />
                   </div>
                 </div>
-                <p className="mt-2 text-xs text-gray-500">Aparece na rota e no calendário dessas pessoas.</p>
+                <p className="mt-2 text-xs text-gray-500">Aparece na agenda do dia e no calendário dessas pessoas.</p>
               </fieldset>
 
               <fieldset className="rounded-xl border-2 border-emerald-200 bg-emerald-50/40 p-4">

@@ -12,19 +12,34 @@ import { CampoDinheiro } from "./CampoDinheiro";
 // O tipo escolhido define o que acontece sozinho no "Feito".
 
 // responsaveisIds: várias pessoas (vazio = ninguém em especial)
-const VAZIO = { titulo: "", descricao: "", tipo: "LIVRE", dados: {}, data: "", dataFim: "", responsaveisIds: [] };
+const VAZIO = { titulo: "", descricao: "", tipo: "LIVRE", dados: {}, data: "", dataFim: "", hora: "", responsaveisIds: [] };
+// Tipos que podem se repetir (agenda do dia)
+const TIPOS_QUE_REPETEM = ["LIVRE", "VISITAR_LOJA"];
+const DIAS_SEMANA = [
+  [1, "Seg"],
+  [2, "Ter"],
+  [3, "Qua"],
+  [4, "Qui"],
+  [5, "Sex"],
+  [6, "Sáb"],
+  [0, "Dom"],
+];
 
-export function TarefaForm({ aberto, onFechar, onSalva, inicial }) {
+// permitirRepetir: mostra "Repetir" (agenda do dia) -> cria uma repetição
+// em /agenda/repeticoes em vez de uma tarefa só.
+export function TarefaForm({ aberto, onFechar, onSalva, inicial, permitirRepetir = false, titulo: tituloModal }) {
   const [opcoes, setOpcoes] = useState(null);
   const [form, setForm] = useState(VAZIO);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
   const [variosDias, setVariosDias] = useState(false);
+  const [repetir, setRepetir] = useState(null); // { diasSemana: [], ate: "" }
 
   useEffect(() => {
     if (!aberto) return;
     setErro("");
     setVariosDias(Boolean(inicial?.dataFim));
+    setRepetir(null);
     setForm({
       ...VAZIO,
       data: hojeBrasilia(),
@@ -71,7 +86,19 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial }) {
     setSalvando(true);
     setErro("");
     try {
-      const { data } = await api.post("/tarefas", { ...form, dataFim: variosDias ? form.dataFim : "" });
+      const { data } = repetir
+        ? await api.post("/agenda/repeticoes", {
+            titulo: form.titulo,
+            descricao: form.descricao,
+            tipo: form.tipo,
+            dados: form.dados,
+            responsaveisIds: form.responsaveisIds,
+            hora: form.hora,
+            diasSemana: repetir.diasSemana,
+            dataInicio: form.data,
+            dataFim: repetir.ate || null,
+          })
+        : await api.post("/tarefas", { ...form, dataFim: variosDias ? form.dataFim : "" });
       onSalva?.(data);
       onFechar();
     } catch (error) {
@@ -82,7 +109,7 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial }) {
   };
 
   return (
-    <Modal isOpen={aberto} onClose={() => !salvando && onFechar()} title="Nova tarefa" size="md">
+    <Modal isOpen={aberto} onClose={() => !salvando && onFechar()} title={tituloModal || "Nova tarefa"} size="md">
       {!opcoes && !erro && <p className="py-6 text-center text-gray-500">Carregando...</p>}
       {opcoes && (
         <form onSubmit={salvar} className="space-y-4 text-left">
@@ -94,7 +121,10 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial }) {
                 <button
                   key={tipo.tipo}
                   type="button"
-                  onClick={() => setForm((atual) => ({ ...atual, tipo: tipo.tipo, dados: {} }))}
+                  onClick={() => {
+                    setForm((atual) => ({ ...atual, tipo: tipo.tipo, dados: {} }));
+                    if (!TIPOS_QUE_REPETEM.includes(tipo.tipo)) setRepetir(null);
+                  }}
                   className={`rounded-lg border px-3 py-2 text-left text-sm font-semibold transition ${
                     form.tipo === tipo.tipo
                       ? "border-primary bg-primary/10 text-primary"
@@ -201,6 +231,15 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial }) {
             </label>
           )}
 
+          {form.tipo === "VISITAR_LOJA" && (
+            <label className="block text-sm font-semibold text-gray-700">
+              Loja da visita *
+              <div className="mt-1">
+                <SelectBusca opcoes={opcoesLojas} valor={form.dados.lojaId || ""} aoMudar={(valor) => mudarDado("lojaId", valor)} placeholder="Buscar loja..." required />
+              </div>
+            </label>
+          )}
+
           {form.tipo === "RENOVAR_CONTRATO" && (
             <label className="block text-sm font-semibold text-gray-700">
               Loja *
@@ -238,16 +277,22 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial }) {
           <div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block text-sm font-semibold text-gray-700">
-                {variosDias ? "Do dia *" : "Dia *"}
+                {repetir ? "Começa no dia *" : variosDias ? "Do dia *" : "Dia *"}
                 <input type="date" required className="input-field mt-1" value={form.data} onChange={(e) => mudar("data", e.target.value)} />
               </label>
-              {variosDias && (
+              <label className="block text-sm font-semibold text-gray-700">
+                Horário
+                <input type="time" className="input-field mt-1" value={form.hora || ""} onChange={(e) => mudar("hora", e.target.value)} />
+                <span className="mt-1 block text-xs font-normal text-gray-500">Opcional. Ajuda a pessoa a se organizar no dia.</span>
+              </label>
+              {variosDias && !repetir && (
                 <label className="block text-sm font-semibold text-gray-700">
                   Até o dia *
                   <input type="date" required min={form.data || undefined} className="input-field mt-1" value={form.dataFim} onChange={(e) => mudar("dataFim", e.target.value)} />
                 </label>
               )}
             </div>
+            {!repetir && (
             <label className="mt-2 flex items-center gap-2 text-sm text-gray-700">
               <input
                 type="checkbox"
@@ -259,6 +304,57 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial }) {
               />
               Dura vários dias (ex.: decoração de Natal de 01/12 a 31/12)
             </label>
+            )}
+            {permitirRepetir && TIPOS_QUE_REPETEM.includes(form.tipo) && (
+              <div className="mt-2 rounded-lg border border-indigo-100 bg-indigo-50/60 p-3">
+                <label className="flex items-center gap-2 text-sm font-semibold text-indigo-900">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(repetir)}
+                    onChange={(e) => {
+                      if (!e.target.checked) return setRepetir(null);
+                      setVariosDias(false);
+                      const diaDaSemana = new Date(`${form.data || hojeBrasilia()}T12:00:00Z`).getUTCDay();
+                      setRepetir({ diasSemana: [diaDaSemana], ate: "" });
+                    }}
+                  />
+                  🔁 Repetir toda semana
+                </label>
+                {repetir && (
+                  <div className="mt-2 space-y-2">
+                    <div className="flex flex-wrap gap-1">
+                      {DIAS_SEMANA.map(([dia, nome]) => {
+                        const marcado = repetir.diasSemana.includes(dia);
+                        return (
+                          <button
+                            key={dia}
+                            type="button"
+                            onClick={() =>
+                              setRepetir((r) => ({
+                                ...r,
+                                diasSemana: marcado ? r.diasSemana.filter((d) => d !== dia) : [...r.diasSemana, dia],
+                              }))
+                            }
+                            className={`rounded-full border px-3 py-1 text-xs font-bold ${
+                              marcado ? "border-indigo-600 bg-indigo-600 text-white" : "border-gray-200 bg-white text-gray-600"
+                            }`}
+                          >
+                            {nome}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <label className="block text-xs font-semibold text-gray-700">
+                      Até quando (opcional)
+                      <input type="date" min={form.data || undefined} className="input-field mt-1" value={repetir.ate} onChange={(e) => setRepetir((r) => ({ ...r, ate: e.target.value }))} />
+                    </label>
+                    <p className="text-xs text-indigo-800">
+                      A tarefa aparece sozinha na agenda nesses dias (até 3 semanas para a frente). Cada dia pode ser mudado sem mexer na repetição.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <label className="block text-sm font-semibold text-gray-700">
@@ -282,7 +378,7 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial }) {
               Cancelar
             </button>
             <button type="submit" className="btn-primary" disabled={salvando}>
-              {salvando ? "Salvando..." : "Criar tarefa"}
+              {salvando ? "Salvando..." : repetir ? "Criar repetição" : "Criar tarefa"}
             </button>
           </div>
         </form>

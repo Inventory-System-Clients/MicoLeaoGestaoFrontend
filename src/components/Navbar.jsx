@@ -76,8 +76,8 @@ export function Navbar() {
         { to: "/nova-movimentacao", label: "Movimentação", icon: "✅" },
         {
           to: "/roteiros",
-          label: "Rotas",
-          icon: "🚚",
+          label: "Rotas · Agenda",
+          icon: "🗓️",
           roles: ["ADMIN", "DESENVOLVEDOR", "FUNCIONARIO_ESTOQUE", "FUNCIONARIO_CADASTRO"],
         },
         { to: "/manutencao", label: "Manutenção", icon: "🛠️", alert: true },

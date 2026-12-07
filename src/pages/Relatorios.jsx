@@ -11,6 +11,7 @@ import { RelatorioTarefas } from "../components/RelatorioTarefas";
 import { filtrarLojasOperacionais, rotuloPonto } from "../utils/lojas";
 import Swal from "sweetalert2";
 import { SelectBusca } from "../components/SelectBusca";
+import { LojasDaAgenda } from "../components/LojasDaAgenda";
 
 const TODAS_LOJAS_VALUE = "__TODAS_AS_LOJAS__";
 // Filtro de shopping: "" = todos, "sem" = fora de shopping, ou o id
@@ -24,8 +25,8 @@ export function Relatorios() {
   const [lojaSelecionada, setLojaSelecionada] = useState("");
   const [shoppings, setShoppings] = useState([]);
   const [shoppingFiltro, setShoppingFiltro] = useState("");
-  const [roteiros, setRoteiros] = useState([]);
-  const [roteiroSelecionado, setRoteiroSelecionado] = useState("");
+  // Lojas da agenda de uma pessoa no período (era "as lojas do roteiro")
+  const [lojaIdsDaAgenda, setLojaIdsDaAgenda] = useState([]);
   const [mesReferencia, setMesReferencia] = useState("");
   const [dataInicio, setDataInicio] = useState("");
   const [dataFim, setDataFim] = useState("");
@@ -58,7 +59,6 @@ export function Relatorios() {
   useEffect(() => {
     carregarLojas();
     carregarUsuarios();
-    carregarRoteiros();
     definirDatasDefault();
   }, []);
 
@@ -169,30 +169,8 @@ export function Relatorios() {
     }
   };
 
-  const carregarRoteiros = async () => {
-    try {
-      const response = await api.get("/roteiros");
-      const lista = Array.isArray(response.data) ? response.data : [];
-      setRoteiros(lista.filter((roteiro) => roteiro.ativo !== false));
-    } catch (error) {
-      console.warn("Não foi possível carregar roteiros para o filtro:", error);
-      setRoteiros([]);
-    }
-  };
-
-  const obterLojaIdsDoRoteiro = (roteiroId) => {
-    const roteiro = roteiros.find((r) => String(r.id) === String(roteiroId));
-    if (!roteiro) return [];
-    return (roteiro.itens || [])
-      .filter((item) => item.tipo === "LOJA" && item.lojaId)
-      .map((item) => String(item.lojaId));
-  };
-
-  const handleRoteiroChange = (roteiroId) => {
-    setRoteiroSelecionado(roteiroId);
-    if (!roteiroId) return;
-
-    const lojaIds = obterLojaIdsDoRoteiro(roteiroId);
+  const handleLojasDaAgenda = (lojaIds) => {
+    setLojaIdsDaAgenda(lojaIds);
     if (lojaIds.length === 1) {
       setLojaSelecionada(lojaIds[0]);
     } else if (lojaIds.length > 1) {
@@ -202,9 +180,6 @@ export function Relatorios() {
 
   const handleLojaSelecionadaChange = (valor) => {
     setLojaSelecionada(valor);
-    if (valor !== TODAS_LOJAS_VALUE) {
-      setRoteiroSelecionado("");
-    }
   };
 
   const formatarDataISO = (data) => {
@@ -654,12 +629,9 @@ export function Relatorios() {
       setComparativoMensal(null);
 
       if (lojaSelecionada === TODAS_LOJAS_VALUE) {
-        const lojaIdsDoRoteiro = roteiroSelecionado
-          ? obterLojaIdsDoRoteiro(roteiroSelecionado)
-          : [];
         const paramsLojaIds =
-          lojaIdsDoRoteiro.length > 0
-            ? { lojaIds: lojaIdsDoRoteiro.join(",") }
+          lojaIdsDaAgenda.length > 0
+            ? { lojaIds: lojaIdsDaAgenda.join(",") }
             : {};
 
         const response = await api.get("/relatorios/todas-lojas", {
@@ -1205,29 +1177,9 @@ export function Relatorios() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                🗺️ Roteiro
+                🗓️ Lojas da agenda de
               </label>
-              <SelectBusca
-                opcoes={roteiros.map((roteiro) => ({ valor: roteiro.id, rotulo: roteiro.nome ?? "" }))}
-                valor={roteiroSelecionado}
-                aoMudar={handleRoteiroChange}
-                disabled={roteiros.length === 0}
-                opcaoVazia={roteiros.length === 0 ? "Nenhum roteiro cadastrado" : "Nenhum (usar loja acima)"}
-                placeholder={roteiros.length === 0 ? "Nenhum roteiro cadastrado" : "Buscar roteiro"}
-              />
-              {roteiroSelecionado && (
-                <p className="mt-1 text-xs text-gray-500">
-                  {(() => {
-                    const ids = obterLojaIdsDoRoteiro(roteiroSelecionado);
-                    const nomes = ids
-                      .map((id) => lojas.find((l) => String(l.id) === id)?.nome)
-                      .filter(Boolean);
-                    return ids.length > 0
-                      ? `${ids.length} loja(s): ${nomes.join(", ")}`
-                      : "Este roteiro não tem lojas cadastradas.";
-                  })()}
-                </p>
-              )}
+              <LojasDaAgenda inicio={dataInicio} fim={dataFim} aoMudar={handleLojasDaAgenda} />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
