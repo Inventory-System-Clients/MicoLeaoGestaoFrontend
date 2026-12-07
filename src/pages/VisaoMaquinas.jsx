@@ -538,7 +538,12 @@ export function VisaoMaquinas() {
                     acima do padrão
                   </span>
                 )}
-                {item.alertaEstoqueBaixo && (
+                {item.maquina.entregaPremio === false && (
+                  <span className="rounded-full border border-gray-200 bg-gray-100 px-3 py-1 text-xs font-bold text-gray-700">
+                    não entrega prêmio
+                  </span>
+                )}
+                {item.alertaEstoqueBaixo && item.maquina.entregaPremio !== false && (
                   <span className="rounded-full border border-orange-200 bg-orange-100 px-3 py-1 text-xs font-bold text-orange-800">
                     estoque baixo
                   </span>
@@ -601,7 +606,7 @@ export function VisaoMaquinas() {
                   <p className="text-xs font-bold uppercase text-gray-500">Produto</p>
                   <p className="mt-1 font-bold text-gray-900">
                     {/* Produto da máquina (campo nome; muda a cada abastecimento) */}
-                    {item.maquina.nome || "-"}
+                    {item.maquina.entregaPremio === false ? "Sem prêmio" : item.maquina.nome || "-"}
                   </p>
                 </div>
                 <div className="rounded-lg bg-white/80 p-3">

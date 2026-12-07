@@ -59,6 +59,7 @@ export function MaquinaForm() {
     percentualAlertaEstoque: "",
     localizacao: "",
     auditoria: "nao",
+    semPremio: false,
     ativo: true,
   });
 
@@ -163,6 +164,7 @@ export function MaquinaForm() {
         percentualAlertaEstoque: response.data.percentualAlertaEstoque || 20,
         localizacao: response.data.localizacao || "",
         auditoria: response.data.auditoria ? "sim" : "nao",
+        semPremio: response.data.entregaPremio === false,
         ativo: response.data.ativo !== undefined ? response.data.ativo : true,
       });
     } catch (error) {
@@ -198,6 +200,11 @@ export function MaquinaForm() {
       novosDados.telemetria = "";
       novosDados.valorJogada = "";
       if (novosDados.nome === "Ficha") novosDados.nome = "";
+    }
+    // Não entrega prêmio: sem produto e sem jogadas por prêmio
+    if (name === "semPremio" && checked) {
+      novosDados.nome = "";
+      novosDados.jogadasBoasPorPelucia = "";
     }
     if (name === "categoriaGeradora" && value === "trocadora") {
       novosDados.nome = "Ficha";
@@ -296,6 +303,7 @@ export function MaquinaForm() {
         formData.geradoraReceita === "sim" && formData.categoriaGeradora === "trocadora";
       const ehMaquina =
         formData.geradoraReceita === "sim" && formData.categoriaGeradora === "maquina";
+      const semPremio = formData.semPremio && !ehTrocadora;
 
       if (ehTrocadora && (!formData.valorFicha || parseFloat(formData.valorFicha) <= 0)) {
         setError("Informe o valor da ficha para a trocadora.");
@@ -319,7 +327,7 @@ export function MaquinaForm() {
           formData.statusOperacao === "PARADA"
             ? formData.motivoParada?.trim() || null
             : null,
-        capacidadePadrao: parseInt(formData.capacidadePadrao, 10) || 0,
+        capacidadePadrao: semPremio ? 0 : parseInt(formData.capacidadePadrao, 10) || 0,
         custoAquisicao: centavosParaNumero(formData.custoAquisicao),
         geradoraReceita: formData.geradoraReceita === "sim",
         categoriaGeradora:
@@ -337,13 +345,14 @@ export function MaquinaForm() {
             ? parseInt(formData.fichasNecessarias, 10) || null
             : null,
         jogadasBoasPorPelucia:
-          formData.jogadasBoasPorPelucia !== ""
+          !semPremio && formData.jogadasBoasPorPelucia !== ""
             ? parseFloat(formData.jogadasBoasPorPelucia)
             : null,
         percentualAlertaEstoque:
           parseInt(formData.percentualAlertaEstoque, 10) || 20,
         localizacao: formData.localizacao?.trim() || null,
         auditoria: formData.auditoria === "sim",
+        entregaPremio: !semPremio,
         ativo: formData.ativo,
       };
 
@@ -439,8 +448,13 @@ export function MaquinaForm() {
                 ) && (
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Produto *
+                      Produto {!formData.semPremio && "*"}
                     </label>
+                    {formData.semPremio ? (
+                      <p className="input-field bg-gray-50 text-gray-500">
+                        Sem prêmio
+                      </p>
+                    ) : (
                     <SelectBusca
                       opcoes={[
                         ...(formData.nome &&
@@ -461,6 +475,22 @@ export function MaquinaForm() {
                       placeholder="Buscar produto (nome ou SKU)"
                       required
                     />
+                    )}
+                    <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm font-semibold text-gray-700">
+                      <input
+                        type="checkbox"
+                        name="semPremio"
+                        checked={formData.semPremio}
+                        onChange={handleChange}
+                        className="h-4 w-4 accent-orange-600"
+                      />
+                      Máquina não entrega prêmio
+                    </label>
+                    {formData.semPremio && (
+                      <p className="text-xs text-gray-500 mt-1">
+                        Na movimentação ela não terá abastecimento nem contador OUT
+                      </p>
+                    )}
                   </div>
                 )}
 
@@ -626,6 +656,7 @@ export function MaquinaForm() {
                     </div>
                   )}
 
+                {!formData.semPremio && (
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
                     Capacidade Padrão *
@@ -644,6 +675,7 @@ export function MaquinaForm() {
                     Capacidade máxima de produtos
                   </p>
                 </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -759,7 +791,7 @@ export function MaquinaForm() {
                   </div>
                 )}
 
-                {!(
+                {!formData.semPremio && !(
                   formData.geradoraReceita === "sim" &&
                   formData.categoriaGeradora === "trocadora"
                 ) && (
@@ -783,6 +815,7 @@ export function MaquinaForm() {
                   </div>
                 )}
 
+                {!formData.semPremio && (
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
                     Alerta de Estoque (%)
@@ -801,6 +834,7 @@ export function MaquinaForm() {
                     Percentual mínimo para alerta (padrão: 20%)
                   </p>
                 </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">

@@ -46,15 +46,19 @@ const montarMensagemWhatsapp = (v) => {
     "",
     "📸 *Relógio*",
     `-> IN: ${v.contadorIn}${v.inAnterior !== null ? ` (anterior ${v.inAnterior})` : ""}`,
-    `-> OUT: ${v.contadorOut}${v.outAnterior !== null ? ` (anterior ${v.outAnterior})` : ""}`,
-    "",
-    "🎁 *Prêmios*",
-    `-> Tinha na máquina: ${v.totalPre}`,
-    ...(v.sairam !== null ? [`-> Saíram desde a última: ${v.sairam}`] : []),
-    `-> Abastecido: ${v.abastecidas}${v.produto ? ` (${v.produto})` : ""}`,
-    ...(v.retirada ? [`-> Retirada: ${v.retirada}`] : []),
-    `-> Ficou com: ${v.totalPos}${v.capacidade ? ` de ${v.capacidade}` : ""}`,
-    "",
+    ...(v.semPremio
+      ? ["", "🎁 Máquina não entrega prêmio", ""]
+      : [
+          `-> OUT: ${v.contadorOut}${v.outAnterior !== null ? ` (anterior ${v.outAnterior})` : ""}`,
+          "",
+          "🎁 *Prêmios*",
+          `-> Tinha na máquina: ${v.totalPre}`,
+          ...(v.sairam !== null ? [`-> Saíram desde a última: ${v.sairam}`] : []),
+          `-> Abastecido: ${v.abastecidas}${v.produto ? ` (${v.produto})` : ""}`,
+          ...(v.retirada ? [`-> Retirada: ${v.retirada}`] : []),
+          `-> Ficou com: ${v.totalPos}${v.capacidade ? ` de ${v.capacidade}` : ""}`,
+          "",
+        ]),
     "🪙 *Fichas*",
     `-> Entre a movimentação anterior e a atual: ${v.fichasDoDia}`,
     ...(v.fichasPendentes ? [`-> Não recolhidas antes: ${v.fichasPendentes}`] : []),
@@ -296,8 +300,13 @@ export function NovaMovimentacao() {
         )
       : null;
 
+  // Máquina que não entrega prêmio: sem contador OUT, sem contagem de
+  // prêmios, sem abastecimento e sem foto final dos prêmios
+  const semPremio = contexto?.maquina?.entregaPremio === false;
   const feito = {
-    F: form.contadorIn !== "" && form.contadorOut !== "" && form.totalPre !== "" && Boolean(form.fotoUrl),
+    F: semPremio
+      ? form.contadorIn !== "" && Boolean(form.fotoUrl)
+      : form.contadorIn !== "" && form.contadorOut !== "" && form.totalPre !== "" && Boolean(form.fotoUrl),
     A: form.abastecidas !== "" && (abastecidas === 0 || (Boolean(form.produtoId) && abastecidas <= (produtoEscolhido?.quantidade ?? 0))),
     Lv: form.limpezaVidro,
     Lp: form.limpezaPiso,
@@ -305,13 +314,13 @@ export function NovaMovimentacao() {
     FF: Boolean(form.fotoFinalUrl),
   };
   // Recolhimento de fichas é opcional: fica fora da conta dos passos
-  const ordem = ["F", "A", "Lv", "Lp", "C", "FF"];
+  const ordem = semPremio ? ["F", "Lv", "Lp", "C"] : ["F", "A", "Lv", "Lp", "C", "FF"];
   const feitos = ordem.filter((p) => feito[p]).length;
   const tudoPronto = feitos === ordem.length;
 
   // Ao completar um passo, abre o próximo que falta
   // Só os passos com campos abrem; os simples (limpezas) são um toque
-  const proximoQueFalta = ["F", "A", "C", "FF"].find((p) => !feito[p]);
+  const proximoQueFalta = (semPremio ? ["F", "C"] : ["F", "A", "C", "FF"]).find((p) => !feito[p]);
   const concluirPasso = (passo) => {
     if (feito[passo]) setAberto(proximoQueFalta || "");
   };
@@ -372,19 +381,19 @@ export function NovaMovimentacao() {
     setSalvando(true);
     setErro("");
     try {
-      const totalPre = inteiro(form.totalPre);
-      const retirada = inteiro(form.retirada) ?? 0;
+      const totalPre = semPremio ? 0 : inteiro(form.totalPre);
+      const retirada = semPremio ? 0 : inteiro(form.retirada) ?? 0;
       const ultimoTotal = Number(ultima?.totalPos ?? totalPre);
-      const sairam = Math.max(0, ultimoTotal - totalPre);
+      const sairam = semPremio ? 0 : Math.max(0, ultimoTotal - totalPre);
       await api.post("/visitas", {
         maquinaId,
         totalPre,
         sairam,
-        abastecidas,
-        totalPos: Math.max(0, totalPre + abastecidas - retirada),
+        abastecidas: semPremio ? 0 : abastecidas,
+        totalPos: semPremio ? 0 : Math.max(0, totalPre + abastecidas - retirada),
         fichas: fichasDoDia,
         contadorIn: inteiro(form.contadorIn),
-        contadorOut: inteiro(form.contadorOut),
+        contadorOut: semPremio ? null : inteiro(form.contadorOut),
         retiradaEstoque: false,
         observacoes: form.observacoes.trim() || null,
         fotoRelogioUrl: form.fotoUrl,
@@ -400,7 +409,7 @@ export function NovaMovimentacao() {
             ? { todasDeFrente: analiseFotoFinal.todasDeFrente, mensagem: analiseFotoFinal.mensagem }
             : null,
         },
-        produtos: form.produtoId
+        produtos: form.produtoId && !semPremio
           ? [{ produtoId: form.produtoId, quantidadeSaiu: sairam, quantidadeAbastecida: abastecidas, retiradaProduto: retirada }]
           : [],
       });
@@ -435,6 +444,7 @@ export function NovaMovimentacao() {
         fotoUrl: form.fotoUrl,
         fotoFinalUrl: form.fotoFinalUrl,
         analiseFotoFinal,
+        semPremio,
       });
       setMensagemWhatsapp(mensagem);
       abrirWhatsapp(mensagem);
@@ -478,8 +488,14 @@ export function NovaMovimentacao() {
           </label>
           <div className="grid grid-cols-2 gap-3">
             <CampoNumero rotulo="Contador IN" valor={form.contadorIn} aoMudar={mudarContadorIn} dica={inAnterior !== null ? `Última: ${inAnterior}` : null} />
-            <CampoNumero rotulo="Contador OUT" valor={form.contadorOut} aoMudar={mudar("contadorOut")} dica={outAnterior !== null ? `Última: ${outAnterior}` : null} />
+            {!semPremio && (
+              <CampoNumero rotulo="Contador OUT" valor={form.contadorOut} aoMudar={mudar("contadorOut")} dica={outAnterior !== null ? `Última: ${outAnterior}` : null} />
+            )}
           </div>
+          {semPremio && (
+            <p className="rounded-lg bg-gray-50 p-2 text-xs text-gray-500">🎁 Máquina não entrega prêmio: sem contador OUT e sem abastecimento.</p>
+          )}
+          {!semPremio && (
           <div className="grid grid-cols-2 gap-3">
             <CampoNumero
               rotulo="Prêmios na máquina agora"
@@ -489,12 +505,13 @@ export function NovaMovimentacao() {
             />
             <CampoNumero rotulo="Retirada (opcional)" valor={form.retirada} aoMudar={mudar("retirada")} dica="Prêmios tirados" />
           </div>
-          {tinhaAcima && (
+          )}
+          {tinhaAcima && !semPremio && (
             <p className="rounded-lg bg-red-50 p-2 text-sm font-semibold text-red-700">
               ⚠️ A máquina está com {totalPreNumero} prêmios, {totalPreNumero - capacidadePadrao} acima do padrão ({capacidadePadrao}). Confira a contagem ou retire o excesso.
             </p>
           )}
-          {(fichasPeloRelogio !== null || premiosPeloRelogio !== null || saiuPelaContagem !== null) && (
+          {!semPremio && (fichasPeloRelogio !== null || premiosPeloRelogio !== null || saiuPelaContagem !== null) && (
             <div className="rounded-xl bg-gray-900 p-3 text-white">
               <p className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-400">Cálculo automático</p>
               <div className="grid grid-cols-3 gap-2 text-center">
@@ -521,6 +538,7 @@ export function NovaMovimentacao() {
           <button type="button" onClick={() => concluirPasso("F")} disabled={!feito.F} className="btn-primary w-full disabled:opacity-40">Próximo</button>
         </Passo>
 
+        {!semPremio && (
         <Passo icone="🎁" titulo="Abastecimento" feito={feito.A} aberto={aberto === "A"} aoAbrir={() => setAberto(aberto === "A" ? "" : "A")}>
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-1">
@@ -582,6 +600,7 @@ export function NovaMovimentacao() {
           )}
           <button type="button" onClick={() => concluirPasso("A")} disabled={!feito.A} className="btn-primary w-full disabled:opacity-40">Próximo</button>
         </Passo>
+        )}
 
         <Passo
           icone="🧽"
@@ -638,6 +657,7 @@ export function NovaMovimentacao() {
           )}
         </Passo>
 
+        {!semPremio && (
         <Passo icone="🎁" titulo="Foto final dos prêmios" feito={feito.FF} aberto={aberto === "FF"} aoAbrir={() => setAberto(aberto === "FF" ? "" : "FF")}>
           <p className="text-sm text-gray-600">Tire uma foto de frente da máquina: a IA confere se os prêmios estão com o rosto virado para frente.</p>
           <label className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed p-3 ${form.fotoFinalUrl ? "border-emerald-300 bg-emerald-50" : "border-gray-300 bg-gray-50"}`}>
@@ -671,6 +691,7 @@ export function NovaMovimentacao() {
             <p className="rounded-lg bg-gray-50 p-3 text-xs text-gray-500">🤖 {analiseFotoFinal.mensagem} A foto foi salva normalmente.</p>
           )}
         </Passo>
+        )}
 
         <textarea
           value={form.observacoes}
