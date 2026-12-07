@@ -4,8 +4,9 @@ import { Modal } from "./UIComponents";
 import { SelectBusca } from "./SelectBusca";
 import { ICONE_TIPO, dataBr, mensagemDeErro } from "../utils/tarefas";
 import { horaBr } from "../utils/agenda";
+import { emojiDoVeiculo } from "../utils/veiculos";
 
-// Agenda do dia: carro da pessoa, tarefas que se repetem e as rotas antigas.
+// Agenda do dia: veículo da pessoa (moto, carro ou caminhão), tarefas que se repetem e as rotas antigas.
 
 const COMBUSTIVEL = [
   ["5", "5 palzinhos"],
@@ -28,28 +29,28 @@ export function BlocoCarro({ carro, podeUsar, dias, nomePessoa, aoMudar }) {
     <div className={`rounded-2xl border p-4 shadow-sm ${comigo ? "border-sky-200 bg-sky-50" : "border-gray-100 bg-white"}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-black uppercase tracking-wide text-gray-500">🚗 Carro</p>
+          <p className="text-xs font-black uppercase tracking-wide text-gray-500">🚗 Veículo</p>
           {comigo ? (
             <p className="text-sm text-gray-800">
               {podeUsar ? "Você está" : `${nomePessoa || "A pessoa"} está`} com{" "}
               <b>
-                {comigo.veiculo.emoji || "🚗"} {comigo.veiculo.nome}
+                {emojiDoVeiculo(comigo.veiculo)} {comigo.veiculo.nome}
               </b>
               {comigo.veiculo.modelo ? ` (${comigo.veiculo.modelo})` : ""} desde{" "}
               {new Date(comigo.retiradaEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })} · saiu com {comigo.kmRetirada} km
             </p>
           ) : (
-            <p className="text-sm text-gray-600">{podeUsar ? "Você não está com nenhum carro." : "Sem carro agora."}</p>
+            <p className="text-sm text-gray-600">{podeUsar ? "Você não está com nenhum veículo (moto, carro ou caminhão)." : "Sem veículo agora."}</p>
           )}
         </div>
         {podeUsar &&
           (comigo ? (
             <button type="button" onClick={() => setModal("devolver")} className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-bold text-white hover:bg-black">
-              🔑 Devolver carro
+              🔑 Devolver {comigo.veiculo.nome}
             </button>
           ) : (
             <button type="button" onClick={() => setModal("retirar")} className="btn-primary px-4 py-2 text-sm">
-              🚗 Pegar carro
+              🔑 Pegar veículo
             </button>
           ))}
       </div>
@@ -57,7 +58,7 @@ export function BlocoCarro({ carro, podeUsar, dias, nomePessoa, aoMudar }) {
         <ul className="mt-2 flex flex-wrap gap-1.5">
           {movimentos.map((m) => (
             <li key={m.id} className="rounded-full bg-white px-2.5 py-1 text-xs text-gray-700 ring-1 ring-gray-200">
-              {m.tipo === "retirada" ? "🚗 Pegou" : "🔑 Devolveu"} {m.veiculo?.nome} · {dataBr(m.dia).slice(0, 5)} {horaBr(m.dataHora)} · {m.km} km
+              {m.tipo === "retirada" ? `${emojiDoVeiculo(m.veiculo)} Pegou` : "🔑 Devolveu"} {m.veiculo?.nome} · {dataBr(m.dia).slice(0, 5)} {horaBr(m.dataHora)} · {m.km} km
             </li>
           ))}
         </ul>
@@ -93,7 +94,7 @@ function ModalCarro({ modo, carro, onFechar, onFeito }) {
     try {
       const corpo = { ...form, combustivel: ROTULO_COMBUSTIVEL[form.combustivel] };
       const { data } = await api.post(`/agenda/carro/${retirar ? "retirar" : "devolver"}`, corpo);
-      onFeito(retirar ? `Você pegou o ${data.veiculo.nome}. Boa viagem! 🚗` : `Carro devolvido. ${data.kmRodado} km rodados. 🔑`);
+      onFeito(retirar ? `Você pegou ${data.veiculo.nome}. Boa viagem! ${emojiDoVeiculo(escolhido)}` : `${carro.comigo?.veiculo?.nome || "Veículo"} devolvido. ${data.kmRodado} km rodados. 🔑`);
     } catch (error) {
       setErro(mensagemDeErro(error, "Não foi possível salvar."));
     } finally {
@@ -102,29 +103,29 @@ function ModalCarro({ modo, carro, onFechar, onFeito }) {
   };
 
   return (
-    <Modal isOpen onClose={() => !salvando && onFechar()} title={retirar ? "🚗 Pegar carro" : "🔑 Devolver carro"} size="sm">
+    <Modal isOpen onClose={() => !salvando && onFechar()} title={retirar ? "🔑 Pegar veículo" : `🔑 Devolver ${carro.comigo?.veiculo?.nome || "veículo"}`} size="sm">
       <form onSubmit={salvar} className="space-y-3 text-left">
         {retirar ? (
           <label className="block text-sm font-semibold text-gray-700">
-            Carro *
+            Veículo (moto, carro ou caminhão) *
             <div className="mt-1">
               <SelectBusca
-                opcoes={(carro.livres || []).map((v) => ({ valor: v.id, rotulo: `${v.emoji || "🚗"} ${v.nome}`, detalhe: `${v.modelo || ""} · ${v.km ?? 0} km`.replace(/^ · /, "") }))}
+                opcoes={(carro.livres || []).map((v) => ({ valor: v.id, rotulo: `${emojiDoVeiculo(v)} ${v.nome}`, detalhe: `${v.modelo || ""} · ${v.km ?? 0} km`.replace(/^ · /, "") }))}
                 valor={form.veiculoId}
                 aoMudar={(id) => {
                   const v = (carro.livres || []).find((x) => x.id === id);
                   setForm((f) => ({ ...f, veiculoId: id, estado: v?.estado || f.estado }));
                 }}
-                placeholder="Escolher carro livre..."
+                placeholder="Escolher veículo livre..."
                 required
               />
             </div>
-            {(carro.livres || []).length === 0 && <span className="mt-1 block text-xs font-normal text-rose-600">Nenhum carro livre agora.</span>}
+            {(carro.livres || []).length === 0 && <span className="mt-1 block text-xs font-normal text-rose-600">Nenhum veículo livre agora.</span>}
           </label>
         ) : (
           <p className="text-sm text-gray-700">
             <b>
-              {carro.comigo.veiculo.emoji || "🚗"} {carro.comigo.veiculo.nome}
+              {emojiDoVeiculo(carro.comigo.veiculo)} {carro.comigo.veiculo.nome}
             </b>{" "}
             · saiu com {carro.comigo.kmRetirada} km
           </p>
@@ -176,7 +177,7 @@ function ModalCarro({ modo, carro, onFechar, onFeito }) {
             Voltar
           </button>
           <button type="submit" className="btn-primary" disabled={salvando}>
-            {salvando ? "Salvando..." : retirar ? "Pegar carro" : "Devolver"}
+            {salvando ? "Salvando..." : retirar ? "Pegar veículo" : "Devolver"}
           </button>
         </div>
       </form>
