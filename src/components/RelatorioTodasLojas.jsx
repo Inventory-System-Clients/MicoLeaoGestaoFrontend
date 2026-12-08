@@ -47,126 +47,6 @@ const calcularLargura = (valor, maximo) => {
   return `${Math.max(percentual, 4).toFixed(2)}%`;
 };
 
-const obterNumeroFinito = (...valores) => {
-  for (const valor of valores) {
-    const numero = Number(valor);
-    if (Number.isFinite(numero)) {
-      return numero;
-    }
-  }
-  return null;
-};
-
-const calcularTotalSangriaTodasLojas = (
-  relatorio,
-  totais,
-  sangria,
-  registros,
-) => {
-  const totalDireto = obterNumeroFinito(
-    totais?.valorSangriaTotalPeriodo,
-    totais?.valorSangriaTotal,
-    totais?.sangriaTotalPeriodo,
-    totais?.sangriaTotal,
-    totais?.totalSangriaPeriodo,
-    totais?.totalSangria,
-    totais?.valor_sangria_total_periodo,
-    totais?.valor_sangria_total,
-    totais?.sangria_total_periodo,
-    totais?.sangria_total,
-    totais?.total_sangria_periodo,
-    totais?.total_sangria,
-    sangria?.totalPeriodo,
-    sangria?.total,
-    sangria?.valorTotalPeriodo,
-    sangria?.valorTotal,
-    sangria?.total_periodo,
-    sangria?.total_geral,
-    sangria?.valor_total_periodo,
-    sangria?.valor_total,
-  );
-
-  if (totalDireto !== null) return totalDireto;
-
-  if (Array.isArray(relatorio?.lojas) && relatorio.lojas.length > 0) {
-    const totalPorLojas = relatorio.lojas.reduce((acc, loja) => {
-      const totalLoja = obterNumeroFinito(
-        loja?.totais?.valorSangriaTotalPeriodo,
-        loja?.totais?.valorSangriaTotal,
-        loja?.totais?.sangriaTotalPeriodo,
-        loja?.totais?.sangriaTotal,
-        loja?.totais?.valor_sangria_total_periodo,
-        loja?.totais?.valor_sangria_total,
-        loja?.sangria?.totalPeriodo,
-        loja?.sangria?.valorTotalPeriodo,
-        loja?.sangria?.total,
-      );
-      return acc + (totalLoja ?? 0);
-    }, 0);
-
-    if (totalPorLojas > 0) return totalPorLojas;
-  }
-
-  if (Array.isArray(registros) && registros.length > 0) {
-    return registros.reduce(
-      (acc, item) =>
-        acc +
-        (obterNumeroFinito(
-          item?.quantidade,
-          item?.totalRetirado,
-          item?.valor,
-          item?.valorRetirado,
-          item?.valor_sangria,
-        ) ?? 0),
-      0,
-    );
-  }
-
-  return 0;
-};
-
-const calcularQuantidadeRegistrosSangriaTodasLojas = (
-  relatorio,
-  totais,
-  sangria,
-  registros,
-) => {
-  const quantidadeDireta = obterNumeroFinito(
-    totais?.quantidadeRegistrosSangria,
-    totais?.quantidadeSangrias,
-    totais?.qtdRegistrosSangria,
-    totais?.quantidade_registros_sangria,
-    totais?.quantidade_sangrias,
-    sangria?.quantidadeRegistros,
-    sangria?.quantidade,
-    sangria?.qtdRegistros,
-    sangria?.quantidade_registros,
-  );
-
-  if (quantidadeDireta !== null) return quantidadeDireta;
-
-  if (Array.isArray(relatorio?.lojas) && relatorio.lojas.length > 0) {
-    const quantidadePorLojas = relatorio.lojas.reduce((acc, loja) => {
-      const qtdLoja = obterNumeroFinito(
-        loja?.totais?.quantidadeRegistrosSangria,
-        loja?.totais?.quantidadeSangrias,
-        loja?.totais?.quantidade_registros_sangria,
-        loja?.sangria?.quantidadeRegistros,
-        loja?.sangria?.quantidade,
-      );
-      return acc + (qtdLoja ?? 0);
-    }, 0);
-
-    if (quantidadePorLojas > 0) return quantidadePorLojas;
-  }
-
-  if (Array.isArray(registros) && registros.length > 0) {
-    return registros.length;
-  }
-
-  return 0;
-};
-
 const GraficoBarras = ({
   titulo,
   itens,
@@ -217,7 +97,6 @@ export function RelatorioTodasLojas({ relatorio }) {
   const destaques = relatorio?.destaques || {};
   const graficos = relatorio?.graficos || {};
   const comparativoMensal = relatorio?.comparativoMensal || null;
-  const sangria = relatorio?.sangria || {};
   const cartaoPixLiquidoTotal =
     totais.cartaoPixLiquidoTotal ??
     Number(totais.cartaoPixTotal || 0) - Number(totais.taxaDeCartaoTotal || 0);
@@ -273,27 +152,6 @@ export function RelatorioTodasLojas({ relatorio }) {
           : 0,
     },
   ];
-  const registrosSangria = Array.isArray(sangria.registros)
-    ? sangria.registros
-    : Array.isArray(relatorio?.registrosSangria)
-      ? relatorio.registrosSangria
-      : Array.isArray(relatorio?.sangrias)
-        ? relatorio.sangrias
-        : [];
-  const valorSangriaTotalPeriodo = calcularTotalSangriaTodasLojas(
-    relatorio,
-    totais,
-    sangria,
-    registrosSangria,
-  );
-  const quantidadeRegistrosSangria =
-    calcularQuantidadeRegistrosSangriaTodasLojas(
-      relatorio,
-      totais,
-      sangria,
-      registrosSangria,
-    );
-
   return (
     <div className="space-y-6">
       <div className="card bg-linear-to-r from-indigo-50 to-blue-100 border-2 border-indigo-200">
@@ -498,96 +356,6 @@ export function RelatorioTodasLojas({ relatorio }) {
           </div>
           <div className="text-sm opacity-90">Quantidade de Fichas</div>
         </div>
-        <div className="card bg-linear-to-br from-red-500 to-rose-700 text-white">
-          <div className="text-2xl mb-1">💸</div>
-          <div className="text-2xl font-bold">
-            {formatarMoeda(valorSangriaTotalPeriodo)}
-          </div>
-          <div className="text-sm opacity-90">Sangria no Período</div>
-          <div className="text-xs opacity-80 mt-1">
-            Registros: {quantidadeRegistrosSangria.toLocaleString("pt-BR")}
-          </div>
-        </div>
-      </div>
-
-      <div className="card bg-linear-to-r from-red-50 to-rose-100 border-2 border-rose-200">
-        <h4 className="text-lg font-bold text-gray-900 mb-2">
-          💸 Sangria (Separada)
-        </h4>
-        <p className="text-sm text-gray-700 mb-4">
-          Exibição informativa da sangria no período, sem interferir nos totais
-          e cálculos já existentes.
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-          <div className="bg-white border border-rose-200 rounded-lg p-3">
-            <div className="text-xs text-gray-500">Total Sangria</div>
-            <div className="text-lg font-bold text-rose-700">
-              {formatarMoeda(valorSangriaTotalPeriodo)}
-            </div>
-          </div>
-          <div className="bg-white border border-rose-200 rounded-lg p-3">
-            <div className="text-xs text-gray-500">Quantidade de registros</div>
-            <div className="text-lg font-bold text-gray-900">
-              {quantidadeRegistrosSangria.toLocaleString("pt-BR")}
-            </div>
-          </div>
-        </div>
-
-        {registrosSangria.length > 0 ? (
-          <div className="overflow-x-auto rounded-xl border border-rose-200">
-            <table className="table-modern">
-              <thead>
-                <tr>
-                  <th>Loja</th>
-                  <th>Data/Hora</th>
-                  <th>Valor</th>
-                  <th>Notas</th>
-                  <th>Observação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {registrosSangria.map((item) => (
-                  <tr
-                    key={
-                      item.id ||
-                      `${item.lojaId}-${item.dataHoraContagem || item.createdAt}`
-                    }
-                  >
-                    <td>{item.lojaNome || item.loja?.nome || "-"}</td>
-                    <td>
-                      {item.dataHoraContagem || item.dataHora || item.createdAt
-                        ? new Date(
-                            item.dataHoraContagem ||
-                              item.dataHora ||
-                              item.createdAt,
-                          ).toLocaleString("pt-BR")
-                        : "-"}
-                    </td>
-                    <td>
-                      {formatarMoeda(
-                        item.quantidade || item.totalRetirado || 0,
-                      )}
-                    </td>
-                    <td>
-                      {formatarMoeda(
-                        item.totalCalculadoPelasNotas ||
-                          item.valorCalculadoNotas ||
-                          item.totalNotas ||
-                          0,
-                      )}
-                    </td>
-                    <td>{item.observacao || item.observacoes || "-"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="text-sm text-gray-600">
-            Sem registros de sangria detalhados para o período.
-          </p>
-        )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

@@ -82,12 +82,6 @@ export function Navbar() {
         },
         { to: "/manutencao", label: "Manutenção", icon: "🛠️", alert: true },
         { to: "/conferencia-lacre", label: "Conferência de Lacre", icon: "🔏" },
-        {
-          to: "/sangrias",
-          label: "Sangria",
-          icon: "💰",
-          roles: ["FUNCIONARIO"],
-        },
       ],
     },
     {
@@ -95,7 +89,6 @@ export function Navbar() {
       label: "Financeiro",
       icon: "💰",
       itens: [
-        { to: "/sangrias", label: "Sangria", icon: "💰", roles: ADMIN_ROLES },
         // Todos: cada um vê os malotes que vai recolher/contar
         { to: "/malotes", label: "Malotes", icon: "👜" },
         { to: "/metas", label: "Metas por Loja", icon: "🎯", roles: ADMIN_ROLES },

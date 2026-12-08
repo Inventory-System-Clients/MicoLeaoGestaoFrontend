@@ -39,7 +39,6 @@ import ConfiguracaoMoeda from "./pages/ConfiguracaoMoeda";
 import { Graficos } from "./pages/Graficos";
 import { Relatorios } from "./pages/Relatorios";
 import { RelatorioTransferenciasMaquinas } from "./pages/RelatorioTransferenciasMaquinas";
-import { Sangrias } from "./pages/Sangrias";
 import { MeuPonto } from "./pages/MeuPonto";
 import { BarraRolagemFixa } from "./components/BarraRolagemFixa";
 import { ControlePonto } from "./pages/ControlePonto";
@@ -558,14 +557,8 @@ function App() {
               </PrivateRoute>
             }
           />
-          <Route
-            path="/sangrias"
-            element={
-              <PrivateRoute>
-                <Sangrias />
-              </PrivateRoute>
-            }
-          />
+          {/* Sangria saiu do sistema (08/12/2026): link antigo vai para o início */}
+          <Route path="/sangrias" element={<Navigate to="/" replace />} />
           <Route
             path="/gastos-variaveis"
             element={
