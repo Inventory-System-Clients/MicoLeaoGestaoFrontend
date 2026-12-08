@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
-import { PageHeader, AlertBox } from "../components/UIComponents";
+import { PageHeader, AlertBox, Modal } from "../components/UIComponents";
+import { useAuth } from "../contexts/AuthContext";
+import { pode } from "../utils/perfis";
 import { PageLoader } from "../components/Loading";
 import RegistrarDinheiro from "../components/RegistrarDinheiro";
 import { filtrarLojasOperacionais, rotuloPonto } from "../utils/lojas";
@@ -62,6 +64,114 @@ export function RegistroDinheiro() {
   const [success, setSuccess] = useState("");
   const [filtros, setFiltros] = useState(filtrosPadrao);
   const [filtrosAplicados, setFiltrosAplicados] = useState(filtrosPadrao);
+  const { usuario } = useAuth();
+  const podeEditar = pode(usuario, "dinheiro.editar");
+  const podeExcluir = pode(usuario, "dinheiro.excluir");
+  const [editando, setEditando] = useState(null); // registro em edição
+  const [formEdicao, setFormEdicao] = useState({});
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false);
+  const [excluindoId, setExcluindoId] = useState(null);
+
+  const valorParaCampo = (v) =>
+    v === null || v === undefined ? "" : Number(v).toFixed(2).replace(".", ",");
+
+  // "1.234,56", "150,5" ou "150.5" -> número; inválido -> NaN
+  const numeroDoCampo = (texto) => {
+    const t = String(texto ?? "").trim();
+    if (t === "") return 0;
+    const normal = t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t;
+    return Number(normal);
+  };
+
+  const abrirEdicao = (item) => {
+    setEditando(item);
+    setFormEdicao({
+      valorDinheiro: valorParaCampo(item.valorDinheiro),
+      valorCartaoPix: valorParaCampo(item.valorCartaoPix),
+      valorBlink: valorParaCampo(item.valorBlink),
+      quantidadeFichasBlink:
+        item.quantidadeFichasBlink === null || item.quantidadeFichasBlink === undefined
+          ? ""
+          : String(item.quantidadeFichasBlink),
+      conferidoPorId: item.conferidoPorId || "",
+      observacoes: item.observacoes || "",
+    });
+  };
+
+  const salvarEdicao = async (event) => {
+    event.preventDefault();
+    if (!editando) return;
+    const invalido = ["valorDinheiro", "valorCartaoPix", "valorBlink"].find((campo) => {
+      const n = numeroDoCampo(formEdicao[campo]);
+      return !Number.isFinite(n) || n < 0;
+    });
+    if (invalido) {
+      setError("Confira os valores: use números, como 150,00.");
+      return;
+    }
+    try {
+      setSalvandoEdicao(true);
+      setError("");
+      setSuccess("");
+      await api.put(`/registro-dinheiro/${editando.id}`, {
+        valorDinheiro: numeroDoCampo(formEdicao.valorDinheiro),
+        valorCartaoPix: numeroDoCampo(formEdicao.valorCartaoPix),
+        valorBlink: numeroDoCampo(formEdicao.valorBlink),
+        quantidadeFichasBlink: formEdicao.quantidadeFichasBlink,
+        conferidoPorId: formEdicao.conferidoPorId || null,
+        observacoes: formEdicao.observacoes,
+      });
+      setEditando(null);
+      setSuccess("Registro de dinheiro atualizado. Relatórios e totais já usam os valores novos.");
+      await carregarHistorico(filtrosAplicados);
+    } catch (err) {
+      setError(err?.response?.data?.error || "Erro ao editar registro.");
+    } finally {
+      setSalvandoEdicao(false);
+    }
+  };
+
+  const excluirRegistro = async (item) => {
+    try {
+      setError("");
+      setSuccess("");
+      setExcluindoId(item.id);
+      const { data: previa } = await api.get(`/registro-dinheiro/${item.id}/exclusao`);
+      if (!previa.podeExcluir) {
+        setError(`Não dá para excluir este registro. ${previa.motivo || ""}`);
+        return;
+      }
+      const linhas = [
+        `Excluir o registro de ${item.loja?.nome || "loja"} (${formatDate(item.inicio)} — ${formatDate(item.fim)})?`,
+        "",
+        "O que vai ser desfeito:",
+        "• O valor sai dos relatórios, totais, gráficos e ranking.",
+      ];
+      if (previa.malotes?.length) {
+        linhas.push(
+          `• Malotes voltam para "Contado" e ficam livres para outro registro: ${previa.malotes
+            .map((m) => `${m.numeroLacre} (R$ ${formatCurrency(m.valor)})`)
+            .join(", ")}.`,
+        );
+      }
+      if (previa.gastosVariaveis?.length) {
+        linhas.push(
+          `• Gastos variáveis lançados junto são apagados: ${previa.gastosVariaveis
+            .map((g) => `${g.nome} (R$ ${formatCurrency(g.valor)})`)
+            .join(", ")}.`,
+        );
+      }
+      linhas.push("", "Isso não pode ser desfeito.");
+      if (!window.confirm(linhas.join("\n"))) return;
+      await api.delete(`/registro-dinheiro/${item.id}`);
+      setSuccess("Registro de dinheiro excluído. Tudo o que ele mexia foi desfeito.");
+      await carregarHistorico(filtrosAplicados);
+    } catch (err) {
+      setError(err?.response?.data?.error || "Erro ao excluir registro.");
+    } finally {
+      setExcluindoId(null);
+    }
+  };
 
   const carregarBase = async () => {
     try {
@@ -323,6 +433,7 @@ export function RegistroDinheiro() {
                     <th>Conferido por</th>
                     <th>Registrado por</th>
                     <th>Registrado em</th>
+                    {(podeEditar || podeExcluir) && <th>Ações</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -377,6 +488,31 @@ export function RegistroDinheiro() {
                         <td>{item.conferidoPor?.nome || "-"}</td>
                         <td>{item.contadoPor?.nome || "-"}</td>
                         <td>{formatDateTime(item.createdAt)}</td>
+                        {(podeEditar || podeExcluir) && (
+                          <td className="whitespace-nowrap">
+                            {podeEditar && (
+                              <button
+                                type="button"
+                                onClick={() => abrirEdicao(item)}
+                                className="mr-2 rounded px-2 py-1 text-sm hover:bg-slate-100"
+                                title="Editar registro"
+                              >
+                                ✏️
+                              </button>
+                            )}
+                            {podeExcluir && (
+                              <button
+                                type="button"
+                                onClick={() => excluirRegistro(item)}
+                                disabled={excluindoId === item.id}
+                                className="rounded px-2 py-1 text-sm hover:bg-red-50 disabled:opacity-50"
+                                title="Excluir registro"
+                              >
+                                {excluindoId === item.id ? "…" : "🗑️"}
+                              </button>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -386,6 +522,92 @@ export function RegistroDinheiro() {
           )}
         </div>
       </div>
+
+      <Modal
+        isOpen={!!editando}
+        onClose={() => !salvandoEdicao && setEditando(null)}
+        title="✏️ Editar registro de dinheiro"
+      >
+        {editando && (
+          <form onSubmit={salvarEdicao} className="space-y-4 text-left">
+            <p className="text-sm text-gray-600">
+              {editando.loja?.nome || "-"} ·{" "}
+              {editando.registrarTotalLoja ? "Total da loja" : editando.maquina?.nome || "-"} ·{" "}
+              {formatDate(editando.inicio)} — {formatDate(editando.fim)}
+            </p>
+            <p className="rounded-lg bg-slate-50 p-3 text-xs text-gray-600">
+              Loja, máquina e período não mudam aqui, porque o valor esperado e os gastos do período
+              dependem deles. Para trocar, exclua e registre de novo. A diferença e a taxa do cartão
+              são recalculadas.
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {[
+                ["valorDinheiro", "💵 Dinheiro (R$)"],
+                ["valorCartaoPix", "💳 Cartão/Pix (R$)"],
+                ["valorBlink", "🟣 Blink (R$)"],
+              ].map(([campo, rotulo]) => (
+                <div key={campo}>
+                  <label className="mb-1 block text-xs font-bold uppercase text-gray-500">{rotulo}</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={formEdicao[campo]}
+                    onChange={(e) => setFormEdicao((f) => ({ ...f, [campo]: e.target.value }))}
+                    className="input-field"
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase text-gray-500">
+                  🎟️ Fichas informadas (Blink)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={formEdicao.quantidadeFichasBlink}
+                  onChange={(e) => setFormEdicao((f) => ({ ...f, quantidadeFichasBlink: e.target.value }))}
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase text-gray-500">👤 Quem conferiu</label>
+                <SelectBusca
+                  opcoes={usuarios.map((u) => ({ valor: u.id, rotulo: u.nome ?? "" }))}
+                  valor={formEdicao.conferidoPorId}
+                  aoMudar={(v) => setFormEdicao((f) => ({ ...f, conferidoPorId: v }))}
+                  opcaoVazia="Ninguém"
+                  placeholder="Ninguém"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold uppercase text-gray-500">📝 Observações</label>
+              <textarea
+                rows={3}
+                value={formEdicao.observacoes}
+                onChange={(e) => setFormEdicao((f) => ({ ...f, observacoes: e.target.value }))}
+                className="input-field"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setEditando(null)}
+                disabled={salvandoEdicao}
+              >
+                Cancelar
+              </button>
+              <button type="submit" className="btn-primary" disabled={salvandoEdicao}>
+                {salvandoEdicao ? "Salvando..." : "Salvar"}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
 
       <Footer />
     </div>
