@@ -229,6 +229,7 @@ export function Navbar() {
       ...grupo,
       itens: grupo.itens.filter(
         (item) =>
+          !(item.to === "/ponto" && usuario?.semPonto) &&
           acessoATela(
             usuario,
             item.to,
@@ -350,6 +351,7 @@ export function Navbar() {
               {itensSoltos
                 .filter(
                   (item) =>
+                    !(item.to === "/ponto" && usuario?.semPonto) &&
                     acessoATela(
                       usuario,
                       item.to,

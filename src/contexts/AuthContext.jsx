@@ -40,6 +40,7 @@ export function AuthProvider({ children }) {
             role: data.role,
             telefone: data.telefone,
             chefeSetor: Boolean(data.chefeSetor),
+            semPonto: Boolean(data.semPonto),
             acessos: data.acessos,
           };
           localStorage.setItem("usuario", JSON.stringify(atualizado));

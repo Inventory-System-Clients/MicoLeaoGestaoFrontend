@@ -16,6 +16,20 @@ export function CamposPontoUsuario({ valor, aoMudar }) {
   const mudar = (campo, novo) => aoMudar({ ...valor, [campo]: novo });
   return (
     <div className="space-y-4">
+      <OpcaoPonto
+        marcado={valor.semPonto}
+        aoMudar={(v) => mudar("semPonto", v)}
+        titulo="🚫 Não precisa bater ponto"
+        texto="Some o Meu Ponto para ele e ele não aparece no Controle de Ponto nem nos alertas de jornada."
+      />
+      {!valor.semPonto && (
+        <>
+      <OpcaoPonto
+        marcado={valor.pontoSoNoLocal}
+        aoMudar={(v) => mudar("pontoSoNoLocal", v)}
+        titulo="📍 Só pode bater ponto dentro de um local cadastrado"
+        texto="Longe dos locais do Controle de Ponto, a batida é recusada (sem marcar, ele bate de qualquer lugar e fica marcado como fora do local)."
+      />
       <div>
         <p className="mb-2 text-sm font-medium text-gray-700">Escala</p>
         <div className="inline-flex rounded-xl bg-gray-100 p-1">
@@ -111,7 +125,21 @@ export function CamposPontoUsuario({ valor, aoMudar }) {
         Hora extra: <b>50%</b> nos dias normais e <b>100%</b> em domingo e feriado. Almoço não feito não conta como hora extra.
         Trabalhar na folga: todas as horas contam como extra.
       </p>
+        </>
+      )}
     </div>
+  );
+}
+
+function OpcaoPonto({ marcado, aoMudar, titulo, texto }) {
+  return (
+    <label className={`flex items-start gap-3 rounded-lg border p-3 ${marcado ? "border-gray-900 bg-gray-50" : "border-gray-200"}`}>
+      <input type="checkbox" checked={Boolean(marcado)} onChange={(e) => aoMudar(e.target.checked)} className="mt-1 h-4 w-4" />
+      <span>
+        <span className="block text-sm font-bold text-gray-900">{titulo}</span>
+        <span className="block text-xs text-gray-600">{texto}</span>
+      </span>
+    </label>
   );
 }
 

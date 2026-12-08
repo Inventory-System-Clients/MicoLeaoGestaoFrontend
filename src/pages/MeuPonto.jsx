@@ -196,7 +196,7 @@ export function MeuPonto() {
 
         {dados?.semPonto ? (
           <div className="card text-center text-gray-600">
-            Administrador não bate ponto. Para acompanhar a equipe, use o <b>Controle de Ponto</b>.
+            Você não precisa bater ponto. Para acompanhar a equipe, use o <b>Controle de Ponto</b>.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">

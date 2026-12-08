@@ -6,6 +6,8 @@ export const PONTO_VAZIO = {
   jornada: "08:00",
   salario: "",
   valorDiaria: "",
+  semPonto: false,
+  pontoSoNoLocal: false,
 };
 
 const paraHoras = (minutos) =>
@@ -19,10 +21,14 @@ export const pontoDoUsuario = (usuario) => ({
   jornada: paraHoras(usuario?.jornadaDiariaMinutos),
   salario: usuario?.salario != null ? String(usuario.salario).replace(".", ",") : "",
   valorDiaria: usuario?.valorDiaria != null ? String(usuario.valorDiaria).replace(".", ",") : "",
+  semPonto: Boolean(usuario?.semPonto),
+  pontoSoNoLocal: Boolean(usuario?.pontoSoNoLocal),
 });
 
 // Campos do formulário -> corpo da API
 export const pontoParaApi = (ponto) => {
+  // Não bate ponto: escala/jornada ficam como estão
+  if (ponto.semPonto) return { semPonto: true, pontoSoNoLocal: false };
   const [h, m] = String(ponto.jornada || "08:00").split(":").map(Number);
   return {
     escala: ponto.escala,
@@ -31,5 +37,7 @@ export const pontoParaApi = (ponto) => {
     jornadaDiariaMinutos: (h || 0) * 60 + (m || 0),
     salario: ponto.salario === "" ? null : ponto.salario,
     valorDiaria: ponto.valorDiaria === "" ? null : ponto.valorDiaria,
+    semPonto: false,
+    pontoSoNoLocal: Boolean(ponto.pontoSoNoLocal),
   };
 };
