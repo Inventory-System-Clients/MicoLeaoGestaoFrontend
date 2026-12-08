@@ -88,6 +88,9 @@ export default function Envios() {
   const podeCriarTransportador = pode(usuario, "transportadores.criar");
   const podeEditarTransportador = pode(usuario, "transportadores.editar");
   const podeExcluirTransportador = pode(usuario, "transportadores.excluir");
+  // Editar/excluir envio: Admin/Dev (ou quem ganhou a permissão)
+  const podeEditarEnvio = pode(usuario, "envios.editar");
+  const podeExcluirEnvio = pode(usuario, "envios.excluir");
   const [transportadoresAberto, setTransportadoresAberto] = useState(false);
   const location = useLocation();
   const prefill = location.state;
@@ -311,6 +314,9 @@ export default function Envios() {
                 aoAbrir={() => setAberto((atual) => (atual === envio.id ? null : envio.id))}
                 aoMudar={depoisDeMudar}
                 aoErro={setErro}
+                podeEditar={podeEditarEnvio}
+                podeExcluir={podeExcluirEnvio}
+                transportadores={transportadores}
               />
             ))
           )}
@@ -340,7 +346,7 @@ export default function Envios() {
 }
 
 // ---------- Uma linha (abre os detalhes) ----------
-function LinhaEnvio({ envio, aberto, aoAbrir, aoMudar, aoErro }) {
+function LinhaEnvio({ envio, aberto, aoAbrir, aoMudar, aoErro, podeEditar, podeExcluir, transportadores = [] }) {
   const s = situacaoDoEnvio(envio);
   const info = SITUACOES.find((x) => x.chave === s);
   const lacres = envio.lacres || [];
@@ -348,6 +354,52 @@ function LinhaEnvio({ envio, aberto, aoAbrir, aoMudar, aoErro }) {
   const erradas = tentativasErradas(envio);
   const [numeros, setNumeros] = useState({});
   const [enviando, setEnviando] = useState(false);
+  const [edicao, setEdicao] = useState(null); // { observacao, transportadorId, numeros: {id: numero} }
+
+  const abrirEdicao = () =>
+    setEdicao({
+      observacao: envio.observacao || "",
+      transportadorId: envio.transportadorId || "",
+      numeros: Object.fromEntries(lacres.map((l) => [l.id, numeroLacrePendente(l.numero) ? "" : l.numero])),
+    });
+
+  const salvarEdicao = async () => {
+    setEnviando(true);
+    aoErro("");
+    try {
+      await api.put(`/envios/${envio.id}`, {
+        observacao: edicao.observacao,
+        transportadorId: edicao.transportadorId || null,
+        lacres: lacres
+          .filter((l) => l.status !== "CONFERIDO" && edicao.numeros[l.id])
+          .map((l) => ({ id: l.id, numero: edicao.numeros[l.id] })),
+      });
+      setEdicao(null);
+      await aoMudar("Envio salvo.");
+    } catch (e) {
+      aoErro(e.response?.data?.error || "Erro ao salvar o envio");
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const excluir = async () => {
+    const desfaz = [];
+    if (envio.despachadoEm) desfaz.push("os prêmios voltam para o Depósito Principal");
+    if (conferidos > 0) desfaz.push(`o que a loja já conferiu (${conferidos} lacre(s)) sai do estoque dela`);
+    const texto = `Excluir o envio para ${envio.lojaDestino?.nome || "a loja"}?${desfaz.length ? `\n\nO sistema desfaz: ${desfaz.join("; ")}.` : ""}`;
+    if (!window.confirm(texto)) return;
+    setEnviando(true);
+    aoErro("");
+    try {
+      const { data } = await api.delete(`/envios/${envio.id}`);
+      await aoMudar(data?.message || "Envio excluído.");
+    } catch (e) {
+      aoErro(e.response?.data?.error || "Erro ao excluir o envio");
+    } finally {
+      setEnviando(false);
+    }
+  };
 
   const darBaixa = async () => {
     setEnviando(true);
@@ -459,6 +511,72 @@ function LinhaEnvio({ envio, aberto, aoAbrir, aoMudar, aoErro }) {
               );
             })}
           </div>
+
+          {edicao && (
+            <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-3 text-sm">
+              <p className="font-bold text-gray-800">✏️ Editar envio</p>
+              <label className="block text-xs font-semibold text-gray-600">
+                🚚 Transportador {envio.tarefaId && <span className="font-normal text-gray-400">(opcional: já tem a pessoa da visita)</span>}
+                <select
+                  value={edicao.transportadorId}
+                  onChange={(e) => setEdicao((ed) => ({ ...ed, transportadorId: e.target.value }))}
+                  className="select-field mt-1 w-full"
+                >
+                  <option value="">— nenhum —</option>
+                  {transportadores.map((t) => (
+                    <option key={t.id} value={t.id}>{t.nome}</option>
+                  ))}
+                  {envio.transportador && !transportadores.some((t) => t.id === envio.transportadorId) && (
+                    <option value={envio.transportadorId}>{envio.transportador.nome}</option>
+                  )}
+                </select>
+              </label>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {lacres.map((l) => (
+                  <label key={l.id} className="block text-xs font-semibold text-gray-600">
+                    🔏 Nº do lacre {l.status === "CONFERIDO" && <span className="font-normal text-gray-400">(já conferido)</span>}
+                    <input
+                      value={edicao.numeros[l.id] ?? ""}
+                      disabled={l.status === "CONFERIDO"}
+                      onChange={(e) => setEdicao((ed) => ({ ...ed, numeros: { ...ed.numeros, [l.id]: e.target.value } }))}
+                      placeholder="Número do lacre"
+                      className="input-field mt-1 py-1.5 text-sm disabled:bg-gray-100"
+                    />
+                  </label>
+                ))}
+              </div>
+              <label className="block text-xs font-semibold text-gray-600">
+                📝 Observação
+                <input
+                  value={edicao.observacao}
+                  onChange={(e) => setEdicao((ed) => ({ ...ed, observacao: e.target.value }))}
+                  className="input-field mt-1 py-1.5 text-sm"
+                />
+              </label>
+              <p className="text-xs text-gray-500">Para mudar os prêmios, exclua o envio e monte de novo.</p>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setEdicao(null)} className="btn-secondary px-3 py-1.5 text-sm">Cancelar</button>
+                <button type="button" disabled={enviando} onClick={salvarEdicao} className="btn-primary px-4 py-1.5 text-sm">
+                  {enviando ? "Salvando..." : "Salvar"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {(podeEditar || podeExcluir) && !edicao && (
+            <div className="flex flex-wrap justify-end gap-2">
+              {podeEditar && (
+                <button type="button" onClick={abrirEdicao} className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                  ✏️ Editar
+                </button>
+              )}
+              {podeExcluir && (
+                <button type="button" disabled={enviando} onClick={excluir} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-rose-600 hover:bg-rose-50">
+                  🗑️ Excluir envio
+                </button>
+              )}
+            </div>
+          )}
 
           {!envio.despachadoEm && (
             <div className="flex flex-wrap items-center justify-end gap-3">
