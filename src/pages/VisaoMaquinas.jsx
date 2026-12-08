@@ -607,6 +607,11 @@ export function VisaoMaquinas() {
                   <p className="mt-1 font-bold text-gray-900">
                     {/* Produto da máquina (campo nome; muda a cada abastecimento) */}
                     {item.maquina.entregaPremio === false ? "Sem prêmio" : item.maquina.nome || "-"}
+                    {(item.maquina.produtosDaMaquina || []).length > 1 && (
+                      <span className="ml-1 text-xs font-semibold text-gray-500">
+                        +{item.maquina.produtosDaMaquina.length - 1} produto(s)
+                      </span>
+                    )}
                   </p>
                 </div>
                 <div className="rounded-lg bg-white/80 p-3">

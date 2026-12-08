@@ -60,6 +60,8 @@ export function MaquinaForm() {
     localizacao: "",
     auditoria: "nao",
     semPremio: false,
+    variosProdutos: false,
+    produtosDaMaquina: [],
     ativo: true,
   });
 
@@ -165,6 +167,11 @@ export function MaquinaForm() {
         localizacao: response.data.localizacao || "",
         auditoria: response.data.auditoria ? "sim" : "nao",
         semPremio: response.data.entregaPremio === false,
+        variosProdutos: (response.data.produtosDaMaquina || []).length > 0,
+        produtosDaMaquina: (response.data.produtosDaMaquina || []).map((item) => ({
+          produtoId: item.produtoId,
+          padrao: item.padrao ?? "",
+        })),
         ativo: response.data.ativo !== undefined ? response.data.ativo : true,
       });
     } catch (error) {
@@ -205,6 +212,23 @@ export function MaquinaForm() {
     if (name === "semPremio" && checked) {
       novosDados.nome = "";
       novosDados.jogadasBoasPorPelucia = "";
+      novosDados.variosProdutos = false;
+      novosDados.produtosDaMaquina = [];
+    }
+    // Mais de um produto: começa com o produto que já estava escolhido
+    if (name === "variosProdutos") {
+      if (checked && !novosDados.produtosDaMaquina.length) {
+        const atual = produtos.find((p) => p.nome === novosDados.nome);
+        novosDados.produtosDaMaquina = [
+          { produtoId: atual ? atual.id : "", padrao: "" },
+          { produtoId: "", padrao: "" },
+        ];
+      }
+      if (!checked) {
+        const primeiro = produtos.find((p) => p.id === novosDados.produtosDaMaquina[0]?.produtoId);
+        if (primeiro) novosDados.nome = primeiro.nome;
+        novosDados.produtosDaMaquina = [];
+      }
     }
     if (name === "categoriaGeradora" && value === "trocadora") {
       novosDados.nome = "Ficha";
@@ -227,6 +251,25 @@ export function MaquinaForm() {
       ...novosDados,
     });
   };
+
+  // Lista de produtos (máquina com mais de um produto)
+  const mudarProdutoDaMaquina = (indice, campo, valor) =>
+    setFormData((atual) => ({
+      ...atual,
+      produtosDaMaquina: atual.produtosDaMaquina.map((item, i) =>
+        i === indice ? { ...item, [campo]: valor } : item,
+      ),
+    }));
+  const adicionarProdutoDaMaquina = () =>
+    setFormData((atual) => ({
+      ...atual,
+      produtosDaMaquina: [...atual.produtosDaMaquina, { produtoId: "", padrao: "" }],
+    }));
+  const removerProdutoDaMaquina = (indice) =>
+    setFormData((atual) => ({
+      ...atual,
+      produtosDaMaquina: atual.produtosDaMaquina.filter((_, i) => i !== indice),
+    }));
 
   const gerarCodigoMaquina = async () => {
     setGerandoCodigo(true);
@@ -304,6 +347,15 @@ export function MaquinaForm() {
       const ehMaquina =
         formData.geradoraReceita === "sim" && formData.categoriaGeradora === "maquina";
       const semPremio = formData.semPremio && !ehTrocadora;
+      const usaVariosProdutos = formData.variosProdutos && !semPremio && !ehTrocadora;
+      const listaProdutos = usaVariosProdutos
+        ? formData.produtosDaMaquina.filter((item) => item.produtoId)
+        : [];
+      if (usaVariosProdutos && listaProdutos.length < 2) {
+        setError('Escolha pelo menos 2 produtos (ou desmarque "Máquina tem mais de um produto").');
+        setLoading(false);
+        return;
+      }
 
       if (ehTrocadora && (!formData.valorFicha || parseFloat(formData.valorFicha) <= 0)) {
         setError("Informe o valor da ficha para a trocadora.");
@@ -353,6 +405,10 @@ export function MaquinaForm() {
         localizacao: formData.localizacao?.trim() || null,
         auditoria: formData.auditoria === "sim",
         entregaPremio: !semPremio,
+        produtosDaMaquina: listaProdutos.map((item) => ({
+          produtoId: item.produtoId,
+          padrao: item.padrao === "" ? null : parseInt(item.padrao, 10),
+        })),
         ativo: formData.ativo,
       };
 
@@ -446,14 +502,75 @@ export function MaquinaForm() {
                   formData.geradoraReceita === "sim" &&
                   formData.categoriaGeradora === "trocadora"
                 ) && (
-                  <div>
+                  <div className={formData.variosProdutos && !formData.semPremio ? "md:col-span-2" : ""}>
+                    {!formData.semPremio && (
+                      <label className="mb-2 flex cursor-pointer items-center gap-2 text-sm font-semibold text-gray-700">
+                        <input
+                          type="checkbox"
+                          name="variosProdutos"
+                          checked={formData.variosProdutos}
+                          onChange={handleChange}
+                          className="h-4 w-4 accent-orange-600"
+                        />
+                        Máquina tem mais de um produto
+                      </label>
+                    )}
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Produto {!formData.semPremio && "*"}
+                      {formData.semPremio ? "Produto" : formData.variosProdutos ? "Produtos *" : "Produto *"}
                     </label>
                     {formData.semPremio ? (
                       <p className="input-field bg-gray-50 text-gray-500">
                         Sem prêmio
                       </p>
+                    ) : formData.variosProdutos ? (
+                      <div className="space-y-2">
+                        {formData.produtosDaMaquina.map((item, indice) => (
+                          <div key={indice} className="flex items-start gap-2">
+                            <div className="flex-1">
+                              <SelectBusca
+                                opcoes={produtos
+                                  .filter(
+                                    (produto) =>
+                                      produto.id === item.produtoId ||
+                                      !formData.produtosDaMaquina.some((outro) => outro.produtoId === produto.id),
+                                  )
+                                  .map((produto) => ({
+                                    valor: produto.id,
+                                    rotulo: produto.nome ?? "",
+                                    detalhe: produto.codigo || undefined,
+                                  }))}
+                                valor={item.produtoId}
+                                aoMudar={(valorEscolhido) => mudarProdutoDaMaquina(indice, "produtoId", valorEscolhido)}
+                                opcaoVazia="Selecione o produto"
+                                placeholder="Buscar produto (nome ou SKU)"
+                              />
+                            </div>
+                            <input
+                              type="number"
+                              min="0"
+                              value={item.padrao}
+                              onChange={(e) => mudarProdutoDaMaquina(indice, "padrao", e.target.value)}
+                              className="input-field w-28"
+                              placeholder="Padrão"
+                              title="Padrão (opcional): quantos desse produto a máquina deve ter"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removerProdutoDaMaquina(indice)}
+                              className="mt-2 rounded-lg px-2 py-1 text-sm font-bold text-red-600 hover:bg-red-50"
+                              title="Remover produto"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ))}
+                        <button type="button" onClick={adicionarProdutoDaMaquina} className="btn-secondary">
+                          + Adicionar produto
+                        </button>
+                        <p className="text-xs text-gray-500">
+                          Padrão é opcional: quantos de cada produto a máquina deve ter. Na movimentação, sugere quanto abastecer de cada um.
+                        </p>
+                      </div>
                     ) : (
                     <SelectBusca
                       opcoes={[

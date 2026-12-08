@@ -20,6 +20,8 @@ const FORM_VAZIO = {
   fotoFinalUrl: "",
   abastecidas: "",
   produtoId: "",
+  // Máquina com mais de um produto: { [produtoId]: { atual, abastecido } }
+  itens: {},
   totalPre: "",
   retirada: "",
   limpezaVidro: false,
@@ -55,6 +57,10 @@ const montarMensagemWhatsapp = (v) => {
           `-> Tinha na máquina: ${v.totalPre}`,
           ...(v.sairam !== null ? [`-> Saíram desde a última: ${v.sairam}`] : []),
           `-> Abastecido: ${v.abastecidas}${v.produto ? ` (${v.produto})` : ""}`,
+          ...(v.itens || []).map(
+            (item) =>
+              `   • ${item.nome}: tinha ${item.atual}${item.saiu !== null ? `, saíram ${item.saiu}` : ""}, abastecido ${item.abastecido}`,
+          ),
           ...(v.retirada ? [`-> Retirada: ${v.retirada}`] : []),
           `-> Ficou com: ${v.totalPos}${v.capacidade ? ` de ${v.capacidade}` : ""}`,
           "",
@@ -273,7 +279,30 @@ export function NovaMovimentacao() {
   // Cálculo automático com o relógio e a contagem (aparece na Foto do relógio)
   const fichasPeloRelogio = diferenca(form.contadorIn, inAnterior);
   const premiosPeloRelogio = diferenca(form.contadorOut, outAnterior);
-  const totalPreNumero = inteiro(form.totalPre);
+  // Máquina com mais de um produto: a quantidade é informada por produto no
+  // Abastecimento (o total na máquina é a soma)
+  const produtosDaMaquina = contexto?.maquina?.entregaPremio === false ? [] : contexto?.produtosDaMaquina || [];
+  const variosProdutos = produtosDaMaquina.length > 0;
+  const itensProdutos = produtosDaMaquina.map((produto) => {
+    const valores = form.itens[produto.produtoId] || { atual: "", abastecido: "" };
+    const atual = inteiro(valores.atual);
+    const abastecido = inteiro(valores.abastecido) ?? 0;
+    const saiu = atual !== null && produto.ficouNaUltima !== null ? Math.max(0, produto.ficouNaUltima - atual) : null;
+    const sugestao =
+      produto.padrao !== null && atual !== null ? Math.min(Math.max(0, produto.padrao - atual), produto.naLoja) : null;
+    const ok = valores.atual !== "" && valores.abastecido !== "" && abastecido <= produto.naLoja;
+    return { ...produto, valores, atual, abastecido, saiu, sugestao, ok };
+  });
+  const mudarItem = (produtoId, campo) => (valor) =>
+    setForm((f) => ({
+      ...f,
+      itens: { ...f.itens, [produtoId]: { atual: "", abastecido: "", ...f.itens[produtoId], [campo]: valor } },
+    }));
+  const totalPreNumero = variosProdutos
+    ? itensProdutos.every((item) => item.atual !== null)
+      ? itensProdutos.reduce((soma, item) => soma + item.atual, 0)
+      : null
+    : inteiro(form.totalPre);
   const saiuPelaContagem =
     totalPreNumero !== null && ultima?.totalPos != null ? Math.max(0, Number(ultima.totalPos) - totalPreNumero) : null;
   const relogioNaoBate =
@@ -287,7 +316,9 @@ export function NovaMovimentacao() {
     });
 
   const produtoEscolhido = contexto?.estoque.find((e) => e.produtoId === form.produtoId);
-  const abastecidas = inteiro(form.abastecidas) ?? 0;
+  const abastecidas = variosProdutos
+    ? itensProdutos.reduce((soma, item) => soma + item.abastecido, 0)
+    : inteiro(form.abastecidas) ?? 0;
 
   // Sugestão de abastecimento: completar até a capacidade padrão da máquina,
   // com o que tem nela agora (menos a retirada). Limitada ao estoque da loja.
@@ -306,8 +337,12 @@ export function NovaMovimentacao() {
   const feito = {
     F: semPremio
       ? form.contadorIn !== "" && Boolean(form.fotoUrl)
-      : form.contadorIn !== "" && form.contadorOut !== "" && form.totalPre !== "" && Boolean(form.fotoUrl),
-    A: form.abastecidas !== "" && (abastecidas === 0 || (Boolean(form.produtoId) && abastecidas <= (produtoEscolhido?.quantidade ?? 0))),
+      : variosProdutos
+        ? form.contadorIn !== "" && form.contadorOut !== "" && Boolean(form.fotoUrl)
+        : form.contadorIn !== "" && form.contadorOut !== "" && form.totalPre !== "" && Boolean(form.fotoUrl),
+    A: variosProdutos
+      ? itensProdutos.every((item) => item.ok)
+      : form.abastecidas !== "" && (abastecidas === 0 || (Boolean(form.produtoId) && abastecidas <= (produtoEscolhido?.quantidade ?? 0))),
     Lv: form.limpezaVidro,
     Lp: form.limpezaPiso,
     C: form.portas && form.cadeados && form.chaves,
@@ -381,8 +416,8 @@ export function NovaMovimentacao() {
     setSalvando(true);
     setErro("");
     try {
-      const totalPre = semPremio ? 0 : inteiro(form.totalPre);
-      const retirada = semPremio ? 0 : inteiro(form.retirada) ?? 0;
+      const totalPre = semPremio ? 0 : variosProdutos ? totalPreNumero : inteiro(form.totalPre);
+      const retirada = semPremio || variosProdutos ? 0 : inteiro(form.retirada) ?? 0;
       const ultimoTotal = Number(ultima?.totalPos ?? totalPre);
       const sairam = semPremio ? 0 : Math.max(0, ultimoTotal - totalPre);
       await api.post("/visitas", {
@@ -409,9 +444,17 @@ export function NovaMovimentacao() {
             ? { todasDeFrente: analiseFotoFinal.todasDeFrente, mensagem: analiseFotoFinal.mensagem }
             : null,
         },
-        produtos: form.produtoId && !semPremio
-          ? [{ produtoId: form.produtoId, quantidadeSaiu: sairam, quantidadeAbastecida: abastecidas, retiradaProduto: retirada }]
-          : [],
+        produtos: variosProdutos
+          ? itensProdutos.map((item) => ({
+              produtoId: item.produtoId,
+              quantidadeAtual: item.atual,
+              quantidadeAbastecida: item.abastecido,
+              quantidadeSaiu: item.saiu ?? 0,
+              retiradaProduto: 0,
+            }))
+          : form.produtoId && !semPremio
+            ? [{ produtoId: form.produtoId, quantidadeSaiu: sairam, quantidadeAbastecida: abastecidas, retiradaProduto: retirada }]
+            : [],
       });
       const maquina = loja?.maquinas.find((m) => m.id === maquinaId);
       const mensagem = montarMensagemWhatsapp({
@@ -426,7 +469,10 @@ export function NovaMovimentacao() {
         totalPre,
         sairam: ultima?.totalPos != null ? sairam : null,
         abastecidas,
-        produto: abastecidas && produtoEscolhido
+        itens: variosProdutos
+          ? itensProdutos.map((item) => ({ nome: item.nome, atual: item.atual, saiu: item.saiu, abastecido: item.abastecido }))
+          : [],
+        produto: !variosProdutos && abastecidas && produtoEscolhido
           ? `${produtoEscolhido.nome}${produtoEscolhido.codigo ? ` · SKU ${produtoEscolhido.codigo}` : ""}`
           : "",
         retirada,
@@ -495,7 +541,12 @@ export function NovaMovimentacao() {
           {semPremio && (
             <p className="rounded-lg bg-gray-50 p-2 text-xs text-gray-500">🎁 Máquina não entrega prêmio: sem contador OUT e sem abastecimento.</p>
           )}
-          {!semPremio && (
+          {variosProdutos && (
+            <p className="rounded-lg bg-blue-50 p-2 text-xs text-blue-800">
+              🎁 Esta máquina tem {produtosDaMaquina.length} produtos: a quantidade de cada um vai no Abastecimento.
+            </p>
+          )}
+          {!semPremio && !variosProdutos && (
           <div className="grid grid-cols-2 gap-3">
             <CampoNumero
               rotulo="Prêmios na máquina agora"
@@ -540,6 +591,65 @@ export function NovaMovimentacao() {
 
         {!semPremio && (
         <Passo icone="🎁" titulo="Abastecimento" feito={feito.A} aberto={aberto === "A"} aoAbrir={() => setAberto(aberto === "A" ? "" : "A")}>
+          {variosProdutos ? (
+            <div className="space-y-3">
+              {itensProdutos.map((item) => (
+                <div key={item.produtoId} className="rounded-xl border border-gray-200 p-3">
+                  <p className="font-bold text-gray-900">{item.nome}</p>
+                  <p className="mb-2 text-xs text-gray-500">
+                    {item.codigo ? `SKU ${item.codigo} · ` : ""}
+                    {item.naLoja} na loja
+                    {item.padrao !== null ? ` · Padrão: ${item.padrao}` : ""}
+                    {item.ficouNaUltima !== null ? ` · Ficaram ${item.ficouNaUltima} na última` : ""}
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <CampoNumero
+                      rotulo="Quantidade atual"
+                      valor={item.valores.atual}
+                      aoMudar={mudarItem(item.produtoId, "atual")}
+                      dica={item.saiu !== null ? `Saíram ${item.saiu}` : "Antes de abastecer"}
+                    />
+                    <CampoNumero
+                      rotulo="Abastecido"
+                      valor={item.valores.abastecido}
+                      aoMudar={mudarItem(item.produtoId, "abastecido")}
+                      dica={
+                        item.sugestao !== null ? (
+                          <button
+                            type="button"
+                            onClick={() => mudarItem(item.produtoId, "abastecido")(String(item.sugestao))}
+                            className="block font-bold text-blue-600"
+                          >
+                            Sugestão: {item.sugestao}
+                            {item.sugestao === item.naLoja && item.sugestao > 0 && (
+                              <span className="font-normal text-gray-500"> (tudo que tem na loja)</span>
+                            )}
+                          </button>
+                        ) : (
+                          "0 se não abasteceu"
+                        )
+                      }
+                    />
+                  </div>
+                  {item.abastecido > item.naLoja && (
+                    <p className="mt-1 text-sm text-rose-600">A loja só tem {item.naLoja} desse produto.</p>
+                  )}
+                </div>
+              ))}
+              {totalPreNumero !== null && (
+                <p
+                  className={`rounded-lg p-2 text-center text-sm ${
+                    vaiFicarAcima ? "bg-red-50 font-semibold text-red-700" : "bg-emerald-50 text-emerald-800"
+                  }`}
+                >
+                  {vaiFicarAcima && "⚠️ "}A máquina vai ficar com <b>{vaiFicarCom}</b> prêmios
+                  {capacidadePadrao ? ` de ${capacidadePadrao}` : ""}
+                  {vaiFicarAcima ? ` — ${vaiFicarCom - capacidadePadrao} acima do padrão!` : "."}
+                </p>
+              )}
+            </div>
+          ) : (
+          <>
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-1">
               <CampoNumero
@@ -587,7 +697,9 @@ export function NovaMovimentacao() {
             <p className="text-xs text-amber-700">A loja está sem estoque deste produto: só dá para lançar 0, ou escolha outro.</p>
           )}
           {(contexto.estoque || []).length === 0 && <p className="text-xs text-amber-700">A loja está sem estoque de produtos.</p>}
-          {form.totalPre !== "" && (
+          </>
+          )}
+          {!variosProdutos && form.totalPre !== "" && (
             <p
               className={`rounded-lg p-2 text-center text-sm ${
                 vaiFicarAcima ? "bg-red-50 font-semibold text-red-700" : "bg-emerald-50 text-emerald-800"
