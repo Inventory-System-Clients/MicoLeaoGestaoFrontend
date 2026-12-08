@@ -240,6 +240,10 @@ export default function Compras() {
   );
   const regraSoAdmin = ["ADMIN", "DESENVOLVEDOR"].includes(usuario?.role);
   const podeDesfazerRecebimento = pode(usuario, "compras.desfazerRecebimento", regraSoAdmin);
+  // Excluir: em pesquisa quem tem "Excluir compra"; já comprada/recebida só
+  // Admin/Dev (o backend desfaz estoque, custo, contas e sugestão)
+  const podeExcluirCompra = pode(usuario, "compras.excluir", regraSoAdmin);
+  const podeExcluirComprada = pode(usuario, "compras.excluirComprada", regraSoAdmin);
   const podeResponderSugestao =
     pode(usuario, "sugestoesCompra.recusar", regraSoAdmin) ||
     pode(usuario, "compras.aceitarSugestao", regraSoAdmin);
@@ -1035,6 +1039,30 @@ export default function Compras() {
       setSuccess("Recebimento desfeito. A compra voltou para Comprado.");
     } catch (err) {
       setError(err.response?.data?.error || "Erro ao desfazer recebimento");
+    }
+  };
+
+  const handleExcluirCompra = async (compra) => {
+    const status = normalizarStatusCompra(compra.status);
+    const desfaz = [];
+    if ((compra.itens || []).some((item) => Number(item.quantidadeRecebida || 0) > 0)) desfaz.push("o que foi recebido sai do estoque");
+    if (status !== "PESQUISANDO") desfaz.push("o custo dos produtos volta ao anterior");
+    if (compra.contasPagar?.length) desfaz.push(`as ${compra.contasPagar.length} conta(s) a pagar são apagadas`);
+    const confirmado = await confirmar({
+      title: "Excluir compra?",
+      text: desfaz.length
+        ? `A compra é apagada e o sistema desfaz o que ela gerou: ${desfaz.join("; ")}. A sugestão de compra que virou este pedido (se tiver) volta para pendente.`
+        : "A compra é apagada de vez.",
+      confirmButtonText: "Excluir compra",
+    });
+    if (!confirmado) return;
+    try {
+      setError("");
+      const { data } = await api.delete(`/compras/${compra.id}`);
+      await carregarDados();
+      setSuccess(data?.message || "Compra excluída.");
+    } catch (err) {
+      setError(err.response?.data?.error || "Erro ao excluir compra");
     }
   };
 
@@ -3049,6 +3077,17 @@ export default function Compras() {
                             Gerar contas a pagar
                           </button>
                         ))}
+                      {(statusAtual === "PESQUISANDO" && !(compra.contasPagar?.length > 0)
+                        ? podeExcluirCompra
+                        : podeExcluirComprada) && (
+                        <button
+                          type="button"
+                          onClick={() => handleExcluirCompra(compra)}
+                          className="ml-auto rounded-lg px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50"
+                        >
+                          🗑️ Excluir
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
