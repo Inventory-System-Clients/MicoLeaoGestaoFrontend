@@ -83,12 +83,16 @@ export default function ConferenciaLacre() {
       const response = await api.patch(`/lacres/${lacreId}/conferir`, {
         numeroDigitado,
       });
-      setResultados((prev) => ({ ...prev, [lacreId]: response.data.status }));
-
-      // Só recarrega a lista quando confere com sucesso (o item some da
-      // fila de pendentes). Quando diverge, mantém o card visível com o
-      // aviso — ele só some da fila depois que um admin reabrir o lacre.
-      if (response.data.status !== "DIVERGENTE") {
+      // Número errado: o lacre continua aqui para digitar de novo (a
+      // tentativa fica no histórico). Certo: sai da fila.
+      if (response.data.confere === false) {
+        setResultados((prev) => ({ ...prev, [lacreId]: response.data.mensagem }));
+        setNumerosDigitados((prev) => ({ ...prev, [lacreId]: "" }));
+        setLacresPendentes((lista) =>
+          lista.map((l) => (l.id === lacreId ? { ...l, tentativas: response.data.tentativas } : l)),
+        );
+      } else {
+        setResultados((prev) => ({ ...prev, [lacreId]: null }));
         await carregarPendentes();
       }
     } catch (err) {
@@ -159,12 +163,17 @@ export default function ConferenciaLacre() {
                       .join(", ")}
                   </p>
 
-                  {resultados[lacre.id] === "DIVERGENTE" ? (
-                    <AlertBox
-                      type="error"
-                      message="Número não confere. Contate o depósito."
-                    />
-                  ) : (
+                  {resultados[lacre.id] && (
+                    <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
+                      ❌ {resultados[lacre.id]}
+                    </p>
+                  )}
+                  {(lacre.tentativas || []).length > 0 && (
+                    <p className="mt-2 text-xs text-gray-500">
+                      Tentativas erradas: {lacre.tentativas.map((t) => `${t.numeroDigitado} (${formatarDataHora(t.em)})`).join(" · ")}
+                    </p>
+                  )}
+                  {(
                     <div className="mt-3 flex items-center gap-2">
                       <input
                         value={numerosDigitados[lacre.id] || ""}
