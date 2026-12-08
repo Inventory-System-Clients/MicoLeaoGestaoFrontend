@@ -41,6 +41,7 @@ import { Relatorios } from "./pages/Relatorios";
 import { RelatorioTransferenciasMaquinas } from "./pages/RelatorioTransferenciasMaquinas";
 import { Sangrias } from "./pages/Sangrias";
 import { MeuPonto } from "./pages/MeuPonto";
+import { BarraRolagemFixa } from "./components/BarraRolagemFixa";
 import { ControlePonto } from "./pages/ControlePonto";
 import { Metas } from "./pages/Metas";
 import { NovaMovimentacao } from "./pages/NovaMovimentacao";
@@ -87,6 +88,7 @@ function App() {
       <AlertasProvider>
         <BrowserRouter>
           <LembrarPosicao />
+          <BarraRolagemFixa />
           <Routes>
           <Route
             path="/veiculos"
