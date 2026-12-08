@@ -28,6 +28,9 @@ export function Desenvolvimento() {
   // 08/12/2026: a tela abre em Configurações; as sugestões ficam na outra aba
   const [aba, setAba] = useState("config");
   const veSugestoes = pode(usuario, "desenvolvimento.ver", true);
+  // Editar/excluir sugestão: Admin/Dev (ou quem ganhou a permissão)
+  const podeEditarExcluir = pode(usuario, "desenvolvimento.editarExcluir");
+  const [editando, setEditando] = useState(null); // { id, titulo, descricao }
   const [loading, setLoading] = useState(true);
   const [sugestoes, setSugestoes] = useState([]);
   const [mostrarForm, setMostrarForm] = useState(false);
@@ -118,6 +121,31 @@ export function Desenvolvimento() {
       await carregarSugestoes();
     } catch (err) {
       setError(err.response?.data?.error || "Erro ao baixar sugestao.");
+    }
+  };
+
+  const salvarEdicao = async (event) => {
+    event.preventDefault();
+    try {
+      setError("");
+      await api.put(`/desenvolvimento/${editando.id}`, { titulo: editando.titulo, descricao: editando.descricao });
+      setEditando(null);
+      setSuccess("Sugestão salva.");
+      await carregarSugestoes();
+    } catch (err) {
+      setError(err.response?.data?.error || "Erro ao salvar sugestão.");
+    }
+  };
+
+  const excluir = async (sugestao) => {
+    if (!window.confirm(`Excluir de vez a sugestão "${sugestao.titulo}"?`)) return;
+    try {
+      setError("");
+      await api.delete(`/desenvolvimento/${sugestao.id}`);
+      setSuccess("Sugestão excluída.");
+      await carregarSugestoes();
+    } catch (err) {
+      setError(err.response?.data?.error || "Erro ao excluir sugestão.");
     }
   };
 
@@ -259,10 +287,59 @@ export function Desenvolvimento() {
                       key={sugestao.id}
                       className="rounded-lg border border-white/80 bg-white p-4 shadow-sm"
                     >
-                      <h3 className="font-bold text-gray-900">{sugestao.titulo}</h3>
-                      <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">
-                        {sugestao.descricao}
-                      </p>
+                      {editando?.id === sugestao.id ? (
+                        <form onSubmit={salvarEdicao} className="space-y-2">
+                          <input
+                            className="input-field text-sm font-bold"
+                            value={editando.titulo}
+                            onChange={(e) => setEditando((ed) => ({ ...ed, titulo: e.target.value }))}
+                            maxLength={180}
+                            required
+                            autoFocus
+                          />
+                          <textarea
+                            className="input-field min-h-24 text-sm"
+                            value={editando.descricao}
+                            onChange={(e) => setEditando((ed) => ({ ...ed, descricao: e.target.value }))}
+                            required
+                          />
+                          <div className="flex gap-2">
+                            <button type="submit" className="btn-primary text-sm">Salvar</button>
+                            <button type="button" className="btn-secondary text-sm" onClick={() => setEditando(null)}>
+                              Cancelar
+                            </button>
+                          </div>
+                        </form>
+                      ) : (
+                        <>
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="font-bold text-gray-900">{sugestao.titulo}</h3>
+                            {podeEditarExcluir && (
+                              <div className="flex shrink-0 gap-1">
+                                <button
+                                  type="button"
+                                  title="Editar"
+                                  className="rounded px-1.5 py-0.5 text-sm hover:bg-gray-100"
+                                  onClick={() => setEditando({ id: sugestao.id, titulo: sugestao.titulo, descricao: sugestao.descricao })}
+                                >
+                                  ✏️
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Excluir"
+                                  className="rounded px-1.5 py-0.5 text-sm hover:bg-rose-50"
+                                  onClick={() => excluir(sugestao)}
+                                >
+                                  🗑️
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                          <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">
+                            {sugestao.descricao}
+                          </p>
+                        </>
+                      )}
                       <p className="mt-3 text-xs font-semibold text-gray-500">
                         Criado por {sugestao.criadoPor?.nome || "usuario"} em{" "}
                         {new Date(sugestao.createdAt).toLocaleDateString("pt-BR")}
