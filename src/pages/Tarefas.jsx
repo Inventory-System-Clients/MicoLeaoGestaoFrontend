@@ -115,6 +115,11 @@ function CartaoTarefa({ tarefa, onAcao }) {
               Cancelar
             </button>
           )}
+          {tarefa.pode.excluir && (
+            <button type="button" className="rounded-lg px-3 py-1.5 text-sm font-semibold text-rose-600 hover:bg-rose-50" onClick={() => onAcao("excluir", tarefa)}>
+              🗑️ Excluir
+            </button>
+          )}
         </div>
       </div>
 
@@ -318,6 +323,18 @@ export function Tarefas() {
         carregar();
       } catch (error) {
         setErro(mensagemDeErro(error, "Não foi possível aceitar."));
+      }
+      return;
+    }
+    if (tipo === "excluir") {
+      const texto = `Excluir de vez a tarefa ${tarefa.codigo} (${tarefa.titulo})? Ela some da agenda e do histórico.`;
+      if (!window.confirm(texto)) return;
+      try {
+        const { data } = await api.delete(`/tarefas/${tarefa.id}`);
+        setAviso(data?.mensagem || `${tarefa.codigo} excluída.`);
+        carregar();
+      } catch (error) {
+        setErro(mensagemDeErro(error, "Não foi possível excluir."));
       }
       return;
     }
