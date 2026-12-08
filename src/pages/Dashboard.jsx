@@ -2884,9 +2884,9 @@ export function Dashboard() {
                               Esperado
                             </p>
                             <p className="text-2xl font-black text-green-700">
-                              {Number(
-                                alerta.jogadasBoasPorPelucia || 0,
-                              ).toFixed(2)}
+                              {Math.round(
+                                Number(alerta.jogadasBoasPorPelucia || 0),
+                              )}
                             </p>
                             <p className="text-xs text-gray-500">
                               jogadas por prêmio

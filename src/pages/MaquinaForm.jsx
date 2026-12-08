@@ -162,7 +162,10 @@ export function MaquinaForm() {
         valorJogada: response.data.valorJogada || "",
         modoFichas: response.data.fichasNecessarias ? "fixada" : "indefinido",
         fichasNecessarias: response.data.fichasNecessarias || "",
-        jogadasBoasPorPelucia: response.data.jogadasBoasPorPelucia || "",
+        // Inteiro (o banco guarda "21.00")
+        jogadasBoasPorPelucia: Number(response.data.jogadasBoasPorPelucia)
+          ? String(Math.round(Number(response.data.jogadasBoasPorPelucia)))
+          : "",
         percentualAlertaEstoque: response.data.percentualAlertaEstoque || 20,
         localizacao: response.data.localizacao || "",
         auditoria: response.data.auditoria ? "sim" : "nao",
@@ -398,7 +401,7 @@ export function MaquinaForm() {
             : null,
         jogadasBoasPorPelucia:
           !semPremio && formData.jogadasBoasPorPelucia !== ""
-            ? parseFloat(formData.jogadasBoasPorPelucia)
+            ? Math.round(Number(formData.jogadasBoasPorPelucia))
             : null,
         percentualAlertaEstoque:
           parseInt(formData.percentualAlertaEstoque, 10) || 20,
@@ -924,7 +927,8 @@ export function MaquinaForm() {
                       className="input-field"
                       placeholder="Ex: 10"
                       min="0"
-                      step="0.01"
+                      step="1"
+                      inputMode="numeric"
                     />
                     <p className="text-xs text-gray-500 mt-1">
                       Regulagem técnica: quantas jogadas, em média, geram 1 prêmio
