@@ -268,7 +268,7 @@ export function Navbar() {
               </div>
             </div>
 
-            {podeVerAlertas && (
+            {(podeVerAlertas || pode(usuario, "alertas.jogadas")) && (
               <button
                 type="button"
                 onClick={() => navigate("/alertas")}

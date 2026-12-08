@@ -357,7 +357,7 @@ export function UsuarioForm() {
                     <span>
                       <span className="block text-sm font-bold text-gray-900">👑 Chefe do setor ({obterPerfil(formData.role).nome})</span>
                       <span className="block text-xs text-gray-600">
-                        Manutenção mandada para o setor: ele pode fazer ou escolher quem do setor vai fazer.
+                        Manutenção mandada para o setor: ele pode fazer ou escolher quem do setor vai fazer. Também vê o alerta de jogadas por prêmio fora do esperado.
                       </span>
                     </span>
                   </label>
@@ -430,6 +430,7 @@ export function UsuarioForm() {
               </h2>
               <AcessosUsuario
                 role={formData.role}
+                chefeSetor={formData.chefeSetor}
                 ajustes={ajustesAcesso}
                 onChange={setAjustesAcesso}
               />

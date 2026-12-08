@@ -287,6 +287,8 @@ export function Dashboard() {
     estoque: pode(usuario, "estoque.tela", ["FUNCIONARIO_ESTOQUE", "FUNCIONARIO_CADASTRO"].includes(papel)),
     veiculos: pode(usuario, "veiculos.tela", papel !== "FUNCIONARIO_ESTOQUE"),
     alertas: pode(usuario, "alertas.ver", regraAdmin),
+    // Alerta de jogadas por prêmio fora do esperado (±10%)
+    alertasJogadas: pode(usuario, "alertas.jogadas", regraAdmin),
     // Rotas agora são do motorista: o Funcionário não usa mais
     roteiro: pode(usuario, "roteiros.ver", false),
   };
@@ -782,7 +784,8 @@ export function Dashboard() {
       const veFaturamento = pode(usuario, "relatorios.ver", isAdmin);
       const veGastosVariaveis = pode(usuario, "gastosVariaveis.ver", isAdmin);
       const veAlertasPainel = pode(usuario, "alertas.ver", isAdmin);
-      const veDadosGestao = veFaturamento || veGastosVariaveis || veAlertasPainel;
+      const veAlertaJogadas = pode(usuario, "alertas.jogadas", isAdmin);
+      const veDadosGestao = veFaturamento || veGastosVariaveis || veAlertasPainel || veAlertaJogadas;
       const semAcesso = (valor) => Promise.resolve({ data: valor });
       const formatarDataParametro = (data) => {
         const ano = data.getFullYear();
@@ -884,7 +887,7 @@ export function Dashboard() {
             console.error("Erro ao carregar alertas de máquinas:", err.message);
             return { data: { alertas: [] } };
           }),
-          !veAlertasPainel ? semAcesso({ alertas: [] }) : api.get("/relatorios/alertas-bom-desempenho").catch((err) => {
+          !veAlertaJogadas ? semAcesso({ alertas: [] }) : api.get("/relatorios/alertas-bom-desempenho").catch((err) => {
             console.error(
               "Erro ao carregar alertas de jogadas fora da meta:",
               err.message,
@@ -2808,7 +2811,7 @@ export function Dashboard() {
           )}
         </div>
 
-        {painel.alertas && alertasBomDesempenho.length > 0 && (
+        {painel.alertasJogadas && alertasBomDesempenho.length > 0 && (
           <div
             className="card mb-8 border-l-4 border-red-500"
             id="alertas-bom-desempenho"

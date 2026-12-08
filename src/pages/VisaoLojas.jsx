@@ -23,10 +23,9 @@ const normalizar = (texto) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-// Mesma tolerância usada no alerta "Pelúcias fora do esperado" (Alertas):
-// só considera fora do esperado quando a diferença passa de 3 jogadas pra
-// mais ou pra menos, pra pequenas oscilações não virarem pendência.
-const TOLERANCIA_JOGADAS = 3;
+// Mesma regra do alerta "Prêmios fora do esperado" (Alertas): fora do
+// esperado a partir de 10% a mais ou a menos que o "Jogadas por prêmio".
+const PERCENTUAL_ALERTA_JOGADAS = 10;
 
 // Espelha o cálculo de backend/src/controllers/relatorioController.js
 // (alertasBomDesempenho) pra loja e alerta mostrarem o mesmo número.
@@ -84,13 +83,15 @@ const calcularAlertasJogadas = (maquinasDaLoja, movimentacoes) => {
       (jogadasPorPelucia - jogadasEsperadas).toFixed(2),
     );
 
-    if (Math.abs(diferenca) > TOLERANCIA_JOGADAS) {
+    const percentual = Number(((diferenca / jogadasEsperadas) * 100).toFixed(1));
+    if (Math.abs(percentual) >= PERCENTUAL_ALERTA_JOGADAS) {
       alertas.push({
         maquinaId: maquina.id,
         maquinaNome: maquina.nome || maquina.codigo || "Máquina",
         jogadasPorPelucia,
         jogadasEsperadas,
         diferenca,
+        percentual,
         abaixoDaMeta: diferenca < 0,
       });
     }
@@ -217,7 +218,7 @@ const montarPontosAtencao = (item) => {
 
   for (const alerta of item.alertasJogadas) {
     pontos.push(
-      `${alerta.maquinaNome}: ${alerta.jogadasPorPelucia} jogada(s) por prêmio (esperado ${alerta.jogadasEsperadas} ± ${TOLERANCIA_JOGADAS})`,
+      `${alerta.maquinaNome}: ${alerta.jogadasPorPelucia} jogada(s) por prêmio (esperado ${alerta.jogadasEsperadas}; ${Math.abs(alerta.percentual).toLocaleString("pt-BR")}% ${alerta.abaixoDaMeta ? "a menos" : "a mais"})`,
     );
   }
 
@@ -818,8 +819,8 @@ export function VisaoLojas() {
                   </p>
                   <p className="mt-2 text-[11px] italic text-gray-400">
                     Meta: comparação entre jogadas por prêmio real (contador
-                    IN da máquina) e a meta cadastrada, com tolerância de ±
-                    {TOLERANCIA_JOGADAS} jogadas. Abaixo: "Média de saída" é a
+                    IN da máquina) e a meta cadastrada: alerta a partir de{" "}
+                    {PERCENTUAL_ALERTA_JOGADAS}% a mais ou a menos. Abaixo: "Média de saída" é a
                     média histórica de prêmios por visita (últimas 50
                     coletas), só informativa.
                   </p>

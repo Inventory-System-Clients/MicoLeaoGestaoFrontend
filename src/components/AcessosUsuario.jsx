@@ -7,7 +7,7 @@ import { ehPerfilAcessoTotal, obterPerfil } from "../utils/perfis";
 //   ajustes = { adicionadas: [chaves dadas a mais], removidas: [chaves tiradas],
 //               limites: { chave: { dias: 3, somenteProprias: true } } }
 // Ações com `limites` no catálogo mostram as opções de limite quando marcadas.
-export function AcessosUsuario({ role, ajustes, onChange }) {
+export function AcessosUsuario({ role, chefeSetor = false, ajustes, onChange }) {
   const [catalogo, setCatalogo] = useState(null);
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
@@ -19,10 +19,14 @@ export function AcessosUsuario({ role, ajustes, onChange }) {
       .catch(() => setErro("Não foi possível carregar a lista de acessos."));
   }, []);
 
-  const padrao = useMemo(
-    () => new Set(catalogo?.padroes?.[role] || []),
-    [catalogo, role],
-  );
+  // Padrão = perfil + o que todo chefe de setor ganha (ex.: alerta de jogadas)
+  const padrao = useMemo(() => {
+    const doPerfil = catalogo?.padroes?.[role] || [];
+    const deChefe = chefeSetor
+      ? (catalogo?.areas || []).flatMap((area) => area.acoes.filter((acao) => acao.chefeDeSetor).map((acao) => acao.chave))
+      : [];
+    return new Set([...doPerfil, ...deChefe]);
+  }, [catalogo, role, chefeSetor]);
   const adicionadas = useMemo(() => new Set(ajustes.adicionadas), [ajustes]);
   const removidas = useMemo(() => new Set(ajustes.removidas), [ajustes]);
 

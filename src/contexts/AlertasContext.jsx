@@ -125,18 +125,28 @@ export function AlertasProvider({ children }) {
   const [carregando, setCarregando] = useState(false);
   const emAndamentoRef = useRef(false);
 
+  // "Ver alertas" = todos os tipos. Só o alerta de jogadas por prêmio
+  // ("alertas.jogadas", ex.: Gerente e chefe de setor) = só esse tipo.
+  const veTodos = pode(usuario, "alertas.ver");
+  const veJogadas = pode(usuario, "alertas.jogadas");
+
   const carregar = useCallback(async () => {
-    const podeVerAlertas = pode(
-      usuario,
-      "alertas.ver",
-      ["ADMIN", "DESENVOLVEDOR", "FUNCIONARIO_CADASTRO"].includes(usuario?.role),
-    );
-    if (!podeVerAlertas || emAndamentoRef.current) return;
+    if ((!veTodos && !veJogadas) || emAndamentoRef.current) return;
 
     emAndamentoRef.current = true;
     setCarregando(true);
 
     try {
+      if (!veTodos) {
+        const { data } = await api
+          .get("/relatorios/alertas-bom-desempenho")
+          .catch(() => ({ data: { alertas: [] } }));
+        const itens = extrairAlertas(data);
+        const definicao = DEFINICAO_TIPOS.find((tipo) => tipo.id === "desempenho");
+        setTipos([{ ...definicao, itens, total: itens.length }]);
+        return;
+      }
+
       const [
         estoqueMaquinaRes,
         desempenhoRes,
@@ -161,9 +171,11 @@ export function AlertasProvider({ children }) {
         api
           .get("/relatorios/alertas-estoque")
           .catch(() => ({ data: { alertas: [] } })),
-        api
-          .get("/relatorios/alertas-bom-desempenho")
-          .catch(() => ({ data: { alertas: [] } })),
+        veJogadas
+          ? api
+              .get("/relatorios/alertas-bom-desempenho")
+              .catch(() => ({ data: { alertas: [] } }))
+          : Promise.resolve({ data: { alertas: [] } }),
         api
           .get("/relatorios/alertas-abastecimento-incompleto")
           .catch(() => ({ data: { alertas: [] } })),
@@ -371,16 +383,10 @@ export function AlertasProvider({ children }) {
       emAndamentoRef.current = false;
       setCarregando(false);
     }
-  }, [usuario]);
+  }, [veTodos, veJogadas]);
 
   useEffect(() => {
-    if (
-      !pode(
-        usuario,
-        "alertas.ver",
-        ["ADMIN", "DESENVOLVEDOR", "FUNCIONARIO_CADASTRO"].includes(usuario?.role),
-      )
-    ) {
+    if (!veTodos && !veJogadas) {
       setTipos(tiposVazios());
       return;
     }
@@ -388,7 +394,7 @@ export function AlertasProvider({ children }) {
     carregar();
     const intervalo = setInterval(carregar, INTERVALO_ATUALIZACAO_MS);
     return () => clearInterval(intervalo);
-  }, [usuario, carregar]);
+  }, [veTodos, veJogadas, carregar]);
 
   const totalGeral = tipos.reduce((soma, tipo) => soma + tipo.total, 0);
 
