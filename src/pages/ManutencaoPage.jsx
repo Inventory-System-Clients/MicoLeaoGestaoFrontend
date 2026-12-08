@@ -160,6 +160,29 @@ export default function ManutencaoPage() {
   const podeAbrir = pode(usuario, "manutencao.criar", true);
   const veAlertasMovimentacao = pode(usuario, "alertas.ver", regraGestao);
 
+  // Excluir (Admin/Dev): o servidor desfaz peças, gastos e tarefas ligadas
+  const excluirManutencao = async (m) => {
+    const ok = window.confirm(
+      `Excluir a manutenção "${m.titulo}"?
+
+Isso desfaz tudo o que ela fez: peças usadas voltam para o carrinho de quem usou, peças quebradas saem da conta, o gasto lançado sai da loja e as tarefas da agenda somem.
+
+Não dá para desfazer.`,
+    );
+    if (!ok) return;
+    setEnviando(true);
+    setErro("");
+    try {
+      await api.delete(`/manutencoes/${m.id}`);
+      setAviso(`Manutenção "${m.titulo}" excluída. 🗑️`);
+      await carregar();
+    } catch (e) {
+      setErro(mensagemDeErro(e, "Não foi possível excluir a manutenção."));
+    } finally {
+      setEnviando(false);
+    }
+  };
+
   const carregar = useCallback(async () => {
     const semAcesso = () => ({ data: [] });
     try {
@@ -831,6 +854,16 @@ export default function ManutencaoPage() {
                   )}
                   {ehAdmin && m.status === "CONCLUIDA" && (
                     <button type="button" onClick={() => abrirModal("finalizar", m, { custo: "", gastoDescricao: "" })} className="btn-primary px-4 py-2 text-sm">🏁 Finalizar (lançar gasto)</button>
+                  )}
+                  {acoesM.podeExcluir && (
+                    <button
+                      type="button"
+                      disabled={enviando}
+                      onClick={() => excluirManutencao(m)}
+                      className="rounded-lg border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50"
+                    >
+                      🗑️ Excluir
+                    </button>
                   )}
                   <button
                     type="button"
