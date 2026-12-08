@@ -68,6 +68,7 @@ export function ProdutoForm() {
     codigo: "",
     nome: "",
     categoria: "",
+    subcategoria: "",
     descricao: "",
     emoji: "🎁",
     ativo: true,
@@ -75,12 +76,17 @@ export function ProdutoForm() {
   });
   const [historicoCustos, setHistoricoCustos] = useState([]);
   const [categoriasCadastradas, setCategoriasCadastradas] = useState([]);
+  const [subcategoriasCadastradas, setSubcategoriasCadastradas] = useState([]);
 
   useEffect(() => {
     api
       .get("/produtos/categorias")
       .then(({ data }) => setCategoriasCadastradas(Array.isArray(data) ? data : []))
       .catch(() => setCategoriasCadastradas([]));
+    api
+      .get("/produtos/subcategorias")
+      .then(({ data }) => setSubcategoriasCadastradas(Array.isArray(data) ? data : []))
+      .catch(() => setSubcategoriasCadastradas([]));
   }, []);
 
   const [loading, setLoading] = useState(false);
@@ -103,6 +109,7 @@ export function ProdutoForm() {
         codigo: response.data.codigo || "",
         nome: response.data.nome || "",
         categoria: response.data.categoria || "",
+        subcategoria: response.data.subcategoria || "",
         descricao: response.data.descricao || "",
         emoji: response.data.emoji || "🎁",
         ativo: response.data.ativo !== undefined ? response.data.ativo : true,
@@ -119,8 +126,22 @@ export function ProdutoForm() {
     }
   };
 
+  // Subcategorias da categoria digitada (sem diferenciar maiúscula)
+  const subcategoriasDaCategoria = subcategoriasCadastradas.filter(
+    (s) => String(s.categoria || "").trim().toLowerCase() === formData.categoria.trim().toLowerCase(),
+  );
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    // Trocou a categoria: a subcategoria que não é da nova sai
+    if (name === "categoria") {
+      const nova = value.trim().toLowerCase();
+      const continua = subcategoriasCadastradas.some(
+        (s) => String(s.categoria || "").trim().toLowerCase() === nova && s.nome === formData.subcategoria,
+      );
+      setFormData({ ...formData, categoria: value, subcategoria: continua ? formData.subcategoria : "" });
+      return;
+    }
     if (name === "custoUnitario") {
       setFormData({ ...formData, custoUnitario: value.replace(/\D/g, "") });
       return;
@@ -149,6 +170,7 @@ export function ProdutoForm() {
       const data = {
         nome: formData.nome.trim().toLocaleUpperCase("pt-BR"),
         categoria: formData.categoria.trim(),
+        subcategoria: formData.subcategoria || null,
         emoji: formData.emoji,
         descricao: formData.descricao?.trim() || null,
         ativo: formData.ativo,
@@ -287,6 +309,35 @@ export function ProdutoForm() {
                       <option key={nome} value={nome} />
                     ))}
                   </datalist>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Subcategoria
+                  </label>
+                  <select
+                    name="subcategoria"
+                    value={formData.subcategoria}
+                    onChange={handleChange}
+                    className="select-field w-full"
+                    disabled={!subcategoriasDaCategoria.length && !formData.subcategoria}
+                  >
+                    <option value="">Sem subcategoria</option>
+                    {formData.subcategoria &&
+                      !subcategoriasDaCategoria.some((s) => s.nome === formData.subcategoria) && (
+                        <option value={formData.subcategoria}>{formData.subcategoria} (não é dessa categoria)</option>
+                      )}
+                    {subcategoriasDaCategoria.map((s) => (
+                      <option key={s.id} value={s.nome}>
+                        {s.nome}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {subcategoriasDaCategoria.length
+                      ? "Opcional."
+                      : "Essa categoria não tem subcategorias (cadastre no botão 🗂️ Subcategorias da tela de Produtos)."}
+                  </p>
                 </div>
 
                 <div>

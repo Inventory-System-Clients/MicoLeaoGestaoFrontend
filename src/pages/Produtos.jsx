@@ -16,6 +16,7 @@ import { PageLoader, EmptyState } from "../components/Loading";
 import { useAuth } from "../contexts/AuthContext";
 import { pode } from "../utils/perfis";
 import { CategoriasProduto } from "../components/CategoriasProduto";
+import { SubcategoriasProduto } from "../components/SubcategoriasProduto";
 import { normalizarTexto, produtoBate } from "../utils/busca";
 
 export function Produtos() {
@@ -26,6 +27,7 @@ export function Produtos() {
   const podeCriarProduto = pode(usuario, "produtos.criar", regraCadastro);
   const podeCategorias = pode(usuario, "produtos.categorias", regraCadastro);
   const [vendoCategorias, setVendoCategorias] = useState(false);
+  const [vendoSubcategorias, setVendoSubcategorias] = useState(false);
   const podeEditarProduto = pode(usuario, "produtos.editar", regraCadastro);
   const podeExcluirProduto = pode(usuario, "produtos.excluir", regraCadastro);
   const [produtos, setProdutos] = useState([]);
@@ -35,6 +37,7 @@ export function Produtos() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useEstadoTela("filtroCategoria", "");
+  const [filtroSubcategoria, setFiltroSubcategoria] = useEstadoTela("filtroSubcategoria", "");
   const [mostrarInativos, setMostrarInativos] = useEstadoTela("mostrarInativos", false);
   const [busca, setBusca] = useEstadoTela("busca", "");
 
@@ -42,9 +45,11 @@ export function Produtos() {
     carregarProdutos();
   }, [mostrarInativos]); // Recarrega quando o filtro muda
 
-  const carregarProdutos = async () => {
+  // silencioso: recarrega sem a tela de "carregando" (as janelas de
+  // categorias/subcategorias continuam abertas)
+  const carregarProdutos = async ({ silencioso = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silencioso) setLoading(true);
       const urlProdutos = mostrarInativos
         ? "/produtos?incluirInativos=true"
         : "/produtos";
@@ -94,11 +99,22 @@ export function Produtos() {
   const categorias = [
     ...new Set(produtos.map((p) => p.categoria).filter(Boolean)),
   ];
+  // Subcategorias usadas nos produtos (da categoria escolhida no filtro)
+  const subcategorias = [
+    ...new Set(
+      produtos
+        .filter((p) => p.subcategoria && (!filtroCategoria || p.categoria === filtroCategoria))
+        .map((p) => p.subcategoria),
+    ),
+  ].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const temSemSubcategoria = produtos.some((p) => !p.subcategoria && (!filtroCategoria || p.categoria === filtroCategoria));
   // Busca por nome ou código, sem diferenciar maiúscula/minúscula nem acento
   const termoBusca = normalizarTexto(busca.trim());
   const produtosFiltrados = produtos.filter(
     (p) =>
       (!filtroCategoria || p.categoria === filtroCategoria) &&
+      (!filtroSubcategoria ||
+        (filtroSubcategoria === "__SEM__" ? !p.subcategoria : p.subcategoria === filtroSubcategoria)) &&
       produtoBate(p, termoBusca)
   );
 
@@ -135,7 +151,16 @@ export function Produtos() {
     },
     { key: "codigo", label: "Código" },
     { key: "nome", label: "Nome" },
-    { key: "categoria", label: "Categoria" },
+    {
+      key: "categoria",
+      label: "Categoria",
+      render: (produto) => (
+        <span>
+          {produto.categoria || "-"}
+          {produto.subcategoria && <span className="block text-xs text-gray-500">↳ {produto.subcategoria}</span>}
+        </span>
+      ),
+    },
     {
       key: "ativo",
       label: "Status",
@@ -195,6 +220,11 @@ export function Produtos() {
                     🏷️ Categorias
                   </button>
                 )}
+                {podeCategorias && (
+                  <button type="button" onClick={() => setVendoSubcategorias(true)} className="btn-secondary">
+                    🗂️ Subcategorias
+                  </button>
+                )}
                 {podeCriarProduto && (
                   <button type="button" onClick={() => navigate("/produtos/novo")} className="btn-primary">
                     ➕ Novo Produto
@@ -204,7 +234,8 @@ export function Produtos() {
             ) : undefined
           }
         />
-        {vendoCategorias && <CategoriasProduto onFechar={() => setVendoCategorias(false)} onMudou={carregarProdutos} />}
+        {vendoCategorias && <CategoriasProduto onFechar={() => setVendoCategorias(false)} onMudou={() => carregarProdutos({ silencioso: true })} />}
+        {vendoSubcategorias && <SubcategoriasProduto onFechar={() => setVendoSubcategorias(false)} onMudou={() => carregarProdutos({ silencioso: true })} />}
 
         {error && (
           <AlertBox type="error" message={error} onClose={() => setError("")} />
@@ -253,13 +284,36 @@ export function Produtos() {
                 </label>
                 <select
                   value={filtroCategoria}
-                  onChange={(e) => setFiltroCategoria(e.target.value)}
+                  onChange={(e) => {
+                    setFiltroCategoria(e.target.value);
+                    setFiltroSubcategoria("");
+                  }}
                   className="select-field w-full"
                 >
                   <option value="">Todas as Categorias</option>
                   {categorias.map((categoria) => (
                     <option key={categoria} value={categoria}>
                       {categoria}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {(subcategorias.length > 0 || filtroSubcategoria) && (
+              <div className="flex-1">
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Filtrar por Subcategoria
+                </label>
+                <select
+                  value={filtroSubcategoria}
+                  onChange={(e) => setFiltroSubcategoria(e.target.value)}
+                  className="select-field w-full"
+                >
+                  <option value="">Todas as Subcategorias</option>
+                  {temSemSubcategoria && <option value="__SEM__">Sem subcategoria</option>}
+                  {subcategorias.map((sub) => (
+                    <option key={sub} value={sub}>
+                      {sub}
                     </option>
                   ))}
                 </select>
@@ -289,7 +343,7 @@ export function Produtos() {
               message={
                 busca.trim()
                   ? `Nenhum produto encontrado para "${busca.trim()}".`
-                  : filtroCategoria
+                  : filtroCategoria || filtroSubcategoria
                   ? "Não há produtos cadastrados nesta categoria. Experimente selecionar outra categoria."
                   : "Cadastre seu primeiro produto para começar!"
               }
