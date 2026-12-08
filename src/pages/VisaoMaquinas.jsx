@@ -12,6 +12,7 @@ import { filtrarLojasOperacionais } from "../utils/lojas";
 import { confirmar } from "../utils/alerts";
 import { pode } from "../utils/perfis";
 import { SelectBusca } from "../components/SelectBusca";
+import TiposMaquina from "../components/TiposMaquina";
 
 // Mais pelúcias do que a capacidade padrão da máquina
 const acimaDoPadrao = (item) =>
@@ -97,6 +98,9 @@ export function VisaoMaquinas() {
   const podeAjustarQuantidade = pode(usuario, "maquinas.ajustarQuantidade");
   const podeExcluirMaquina = pode(usuario, "maquinas.excluir", regraCadastroMaquinas);
   const podeCriarTipoMaquina = pode(usuario, "tiposMaquina.criar", regraCadastroMaquinas);
+  const podeEditarTipoMaquina = pode(usuario, "tiposMaquina.editar", regraCadastroMaquinas);
+  const podeExcluirTipoMaquina = pode(usuario, "tiposMaquina.excluir", regraCadastroMaquinas);
+  const podeVerTiposMaquina = podeCriarTipoMaquina || podeEditarTipoMaquina || podeExcluirTipoMaquina;
   const podeVerTransferencias = pode(
     usuario,
     "maquinas.relatorioTransferencias",
@@ -106,13 +110,7 @@ export function VisaoMaquinas() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [recarregar, setRecarregar] = useState(0);
-  const [modalTipoMaquinaAberto, setModalTipoMaquinaAberto] = useState(false);
-  const [formTipoMaquina, setFormTipoMaquina] = useState({
-    nome: "",
-    capacidadePadrao: "100",
-  });
-  const [salvandoTipoMaquina, setSalvandoTipoMaquina] = useState(false);
-  const [erroTipoMaquina, setErroTipoMaquina] = useState("");
+  const [tiposAberto, setTiposAberto] = useState(false);
   const [maquinasResumo, setMaquinasResumo] = useState([]);
   // Estoque e última movimentação de cada máquina: buscados só para as
   // máquinas da página aberta (antes eram 2 pedidos por máquina ao abrir a tela)
@@ -195,38 +193,6 @@ export function VisaoMaquinas() {
       setError(
         "Erro ao excluir máquina: " + (err.response?.data?.error || err.message),
       );
-    }
-  };
-
-  const handleChangeTipoMaquina = (e) => {
-    const { name, value } = e.target;
-    setFormTipoMaquina((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmitTipoMaquina = async (e) => {
-    e.preventDefault();
-    setErroTipoMaquina("");
-
-    if (!formTipoMaquina.nome.trim()) {
-      setErroTipoMaquina("Informe o nome do tipo de máquina.");
-      return;
-    }
-
-    setSalvandoTipoMaquina(true);
-    try {
-      await api.post("/tipos-maquina", {
-        nome: formTipoMaquina.nome.trim(),
-        capacidadePadrao: Number(formTipoMaquina.capacidadePadrao) || 100,
-      });
-      setSuccess("Tipo de máquina cadastrado com sucesso!");
-      setModalTipoMaquinaAberto(false);
-      setFormTipoMaquina({ nome: "", capacidadePadrao: "100" });
-    } catch (err) {
-      setErroTipoMaquina(
-        err.response?.data?.error || "Erro ao cadastrar tipo de máquina.",
-      );
-    } finally {
-      setSalvandoTipoMaquina(false);
     }
   };
 
@@ -381,13 +347,13 @@ export function VisaoMaquinas() {
                 🔁 Transferências
               </button>
             )}
-            {podeCriarTipoMaquina && (
+            {podeVerTiposMaquina && (
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={() => setModalTipoMaquinaAberto(true)}
+                onClick={() => setTiposAberto(true)}
               >
-                Cadastrar tipo de máquina
+                🎰 Tipos de máquina
               </button>
             )}
             {podeCriarMaquina && (
@@ -679,65 +645,19 @@ export function VisaoMaquinas() {
         )}
       </main>
 
-      <Modal
-        isOpen={modalTipoMaquinaAberto}
-        onClose={() => setModalTipoMaquinaAberto(false)}
-        title="🎰 Cadastrar tipo de máquina"
-        size="sm"
-      >
-        <form onSubmit={handleSubmitTipoMaquina} className="space-y-4">
-          {erroTipoMaquina && <AlertBox type="error" message={erroTipoMaquina} />}
-
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Nome do tipo *
-            </label>
-            <input
-              type="text"
-              name="nome"
-              value={formTipoMaquina.nome}
-              onChange={handleChangeTipoMaquina}
-              className="input-field"
-              placeholder="Ex: Garra, Poltrona, Takeball..."
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Capacidade padrão *
-            </label>
-            <input
-              type="number"
-              name="capacidadePadrao"
-              value={formTipoMaquina.capacidadePadrao}
-              onChange={handleChangeTipoMaquina}
-              className="input-field"
-              min="0"
-              required
-            />
-            <p className="text-xs text-gray-500 mt-1">
-              Vai preencher automaticamente a Capacidade Padrão quando esse
-              tipo for escolhido no cadastro/edição de máquina (ainda dá pra
-              ajustar depois, por máquina).
-            </p>
-          </div>
-
-          <div className="flex gap-3 justify-end pt-2 border-t border-gray-200">
-            <button
-              type="button"
-              onClick={() => setModalTipoMaquinaAberto(false)}
-              className="btn-secondary"
-              disabled={salvandoTipoMaquina}
-            >
-              Cancelar
-            </button>
-            <button type="submit" className="btn-primary" disabled={salvandoTipoMaquina}>
-              {salvandoTipoMaquina ? "Salvando..." : "Cadastrar"}
-            </button>
-          </div>
-        </form>
-      </Modal>
+      {tiposAberto && (
+        <TiposMaquina
+          podeCriar={podeCriarTipoMaquina}
+          podeEditar={podeEditarTipoMaquina}
+          podeExcluir={podeExcluirTipoMaquina}
+          // Recarrega as máquinas só ao fechar (recarregar com a janela aberta
+          // trocaria a tela pelo "carregando" e a janela perderia o aviso)
+          onFechar={(mudou) => {
+            setTiposAberto(false);
+            if (mudou) setRecarregar((n) => n + 1);
+          }}
+        />
+      )}
 
       <Modal
         isOpen={Boolean(ajustando)}

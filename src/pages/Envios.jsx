@@ -10,6 +10,8 @@ import { AlertBox, Modal, PageHeader } from "../components/UIComponents";
 import { filtrarLojasOperacionais } from "../utils/lojas";
 import { SelectBusca } from "../components/SelectBusca";
 import { useEstadoTela } from "../utils/lembrarTela";
+import Transportadores from "../components/Transportadores";
+import { pode } from "../utils/perfis";
 
 // Envios: histórico com filtros (situação, loja, período e busca), cada envio
 // numa linha enxuta que abre os detalhes; "Montar envio" fica numa janela.
@@ -81,7 +83,12 @@ const totalPremios = (envio) =>
 const novoLacreVazio = () => ({ numero: "", produtoId: "", quantidade: "" });
 
 export default function Envios() {
-  const { loading: authLoading } = useAuth();
+  const { usuario, loading: authLoading } = useAuth();
+  // Cadastro de transportadores (editar/excluir: Admin/Dev ou quem ganhou a permissão)
+  const podeCriarTransportador = pode(usuario, "transportadores.criar");
+  const podeEditarTransportador = pode(usuario, "transportadores.editar");
+  const podeExcluirTransportador = pode(usuario, "transportadores.excluir");
+  const [transportadoresAberto, setTransportadoresAberto] = useState(false);
   const location = useLocation();
   const prefill = location.state;
 
@@ -125,15 +132,20 @@ export default function Envios() {
     carregarEnvios();
   }, [authLoading, carregarEnvios]);
 
+  const carregarTransportadores = useCallback(
+    () => api.get("/transportadores").then((r) => setTransportadores(Array.isArray(r.data) ? r.data : [])).catch(() => {}),
+    [],
+  );
+
   useEffect(() => {
     if (authLoading) return;
     Promise.all([
       api.get("/lojas").then((r) => setLojas(filtrarLojasOperacionais(Array.isArray(r.data) ? r.data : []))),
-      api.get("/transportadores").then((r) => setTransportadores(Array.isArray(r.data) ? r.data : [])).catch(() => {}),
+      carregarTransportadores(),
       api.get("/tarefas/opcoes").then((r) => setPessoas(Array.isArray(r.data?.usuarios) ? r.data.usuarios : [])).catch(() => {}),
       api.get("/produtos").then((r) => setProdutos(Array.isArray(r.data) ? r.data : [])),
     ]).catch((e) => setErro(e.response?.data?.error || "Erro ao carregar dados"));
-  }, [authLoading]);
+  }, [authLoading, carregarTransportadores]);
 
   // Busca e contagem por situação (na lista do período/loja)
   const termo = normalizar(busca.trim());
@@ -185,11 +197,31 @@ export default function Envios() {
           subtitle="Do depósito para as lojas: monte, dê baixa e acompanhe a conferência"
           icon="📦"
           action={
-            <button type="button" onClick={() => setMontando(true)} className="btn-primary">
-              ➕ Montar envio
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {(podeEditarTransportador || podeExcluirTransportador) && (
+                <button type="button" onClick={() => setTransportadoresAberto(true)} className="btn-secondary">
+                  🚚 Transportadores
+                </button>
+              )}
+              <button type="button" onClick={() => setMontando(true)} className="btn-primary">
+                ➕ Montar envio
+              </button>
+            </div>
           }
         />
+
+        {transportadoresAberto && (
+          <Transportadores
+            podeCriar={podeCriarTransportador}
+            podeEditar={podeEditarTransportador}
+            podeExcluir={podeExcluirTransportador}
+            onFechar={() => setTransportadoresAberto(false)}
+            onMudou={() => {
+              carregarTransportadores();
+              carregarEnvios();
+            }}
+          />
+        )}
 
         {erro && <AlertBox type="error" message={erro} onClose={() => setErro("")} />}
         {aviso && <AlertBox type="success" message={aviso} onClose={() => setAviso("")} />}
