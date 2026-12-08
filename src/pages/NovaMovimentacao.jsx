@@ -20,7 +20,7 @@ const FORM_VAZIO = {
   fotoFinalUrl: "",
   abastecidas: "",
   produtoId: "",
-  // Máquina com mais de um produto: { [produtoId]: { atual, abastecido } }
+  // Máquina com mais de um produto: { [produtoId]: { atual, abastecido, retirada } }
   itens: {},
   totalPre: "",
   retirada: "",
@@ -59,7 +59,7 @@ const montarMensagemWhatsapp = (v) => {
           `-> Abastecido: ${v.abastecidas}${v.produto ? ` (${v.produto})` : ""}`,
           ...(v.itens || []).map(
             (item) =>
-              `   • ${item.nome}: tinha ${item.atual}${item.saiu !== null ? `, saíram ${item.saiu}` : ""}, abastecido ${item.abastecido}`,
+              `   • ${item.nome}: tinha ${item.atual}${item.saiu !== null ? `, saíram ${item.saiu}` : ""}, abastecido ${item.abastecido}${item.retirada ? `, retirada ${item.retirada}` : ""}`,
           ),
           ...(v.retirada ? [`-> Retirada: ${v.retirada}`] : []),
           `-> Ficou com: ${v.totalPos}${v.capacidade ? ` de ${v.capacidade}` : ""}`,
@@ -284,19 +284,25 @@ export function NovaMovimentacao() {
   const produtosDaMaquina = contexto?.maquina?.entregaPremio === false ? [] : contexto?.produtosDaMaquina || [];
   const variosProdutos = produtosDaMaquina.length > 0;
   const itensProdutos = produtosDaMaquina.map((produto) => {
-    const valores = form.itens[produto.produtoId] || { atual: "", abastecido: "" };
+    const valores = { atual: "", abastecido: "", retirada: "", ...form.itens[produto.produtoId] };
     const atual = inteiro(valores.atual);
     const abastecido = inteiro(valores.abastecido) ?? 0;
+    const retirada = inteiro(valores.retirada) ?? 0;
     const saiu = atual !== null && produto.ficouNaUltima !== null ? Math.max(0, produto.ficouNaUltima - atual) : null;
+    // Completa até o padrão com o que fica na máquina depois da retirada
     const sugestao =
-      produto.padrao !== null && atual !== null ? Math.min(Math.max(0, produto.padrao - atual), produto.naLoja) : null;
-    const ok = valores.atual !== "" && valores.abastecido !== "" && abastecido <= produto.naLoja;
-    return { ...produto, valores, atual, abastecido, saiu, sugestao, ok };
+      produto.padrao !== null && atual !== null
+        ? Math.min(Math.max(0, produto.padrao - Math.max(0, atual - retirada)), produto.naLoja)
+        : null;
+    const retiradaDemais = atual !== null && retirada > atual + abastecido;
+    const ok =
+      valores.atual !== "" && valores.abastecido !== "" && abastecido <= produto.naLoja && !retiradaDemais;
+    return { ...produto, valores, atual, abastecido, retirada, retiradaDemais, saiu, sugestao, ok };
   });
   const mudarItem = (produtoId, campo) => (valor) =>
     setForm((f) => ({
       ...f,
-      itens: { ...f.itens, [produtoId]: { atual: "", abastecido: "", ...f.itens[produtoId], [campo]: valor } },
+      itens: { ...f.itens, [produtoId]: { atual: "", abastecido: "", retirada: "", ...f.itens[produtoId], [campo]: valor } },
     }));
   const totalPreNumero = variosProdutos
     ? itensProdutos.every((item) => item.atual !== null)
@@ -361,7 +367,10 @@ export function NovaMovimentacao() {
   };
 
   // Aviso de pelúcias acima da capacidade padrão da máquina
-  const vaiFicarCom = Math.max(0, (totalPreNumero ?? 0) + abastecidas - (inteiro(form.retirada) ?? 0));
+  const retiradaTotal = variosProdutos
+    ? itensProdutos.reduce((soma, item) => soma + item.retirada, 0)
+    : inteiro(form.retirada) ?? 0;
+  const vaiFicarCom = Math.max(0, (totalPreNumero ?? 0) + abastecidas - retiradaTotal);
   const tinhaAcima = capacidadePadrao > 0 && totalPreNumero !== null && totalPreNumero > capacidadePadrao;
   const vaiFicarAcima = capacidadePadrao > 0 && form.totalPre !== "" && vaiFicarCom > capacidadePadrao;
 
@@ -417,7 +426,7 @@ export function NovaMovimentacao() {
     setErro("");
     try {
       const totalPre = semPremio ? 0 : variosProdutos ? totalPreNumero : inteiro(form.totalPre);
-      const retirada = semPremio || variosProdutos ? 0 : inteiro(form.retirada) ?? 0;
+      const retirada = semPremio ? 0 : retiradaTotal;
       const ultimoTotal = Number(ultima?.totalPos ?? totalPre);
       const sairam = semPremio ? 0 : Math.max(0, ultimoTotal - totalPre);
       await api.post("/visitas", {
@@ -450,7 +459,7 @@ export function NovaMovimentacao() {
               quantidadeAtual: item.atual,
               quantidadeAbastecida: item.abastecido,
               quantidadeSaiu: item.saiu ?? 0,
-              retiradaProduto: 0,
+              retiradaProduto: item.retirada,
             }))
           : form.produtoId && !semPremio
             ? [{ produtoId: form.produtoId, quantidadeSaiu: sairam, quantidadeAbastecida: abastecidas, retiradaProduto: retirada }]
@@ -470,7 +479,13 @@ export function NovaMovimentacao() {
         sairam: ultima?.totalPos != null ? sairam : null,
         abastecidas,
         itens: variosProdutos
-          ? itensProdutos.map((item) => ({ nome: item.nome, atual: item.atual, saiu: item.saiu, abastecido: item.abastecido }))
+          ? itensProdutos.map((item) => ({
+              nome: item.nome,
+              atual: item.atual,
+              saiu: item.saiu,
+              abastecido: item.abastecido,
+              retirada: item.retirada,
+            }))
           : [],
         produto: !variosProdutos && abastecidas && produtoEscolhido
           ? `${produtoEscolhido.nome}${produtoEscolhido.codigo ? ` · SKU ${produtoEscolhido.codigo}` : ""}`
@@ -543,7 +558,7 @@ export function NovaMovimentacao() {
           )}
           {variosProdutos && (
             <p className="rounded-lg bg-blue-50 p-2 text-xs text-blue-800">
-              🎁 Esta máquina tem {produtosDaMaquina.length} produtos: a quantidade de cada um vai no Abastecimento.
+              🎁 Esta máquina tem {produtosDaMaquina.length} produtos: a quantidade e a retirada de cada um vão no Abastecimento.
             </p>
           )}
           {!semPremio && !variosProdutos && (
@@ -602,7 +617,7 @@ export function NovaMovimentacao() {
                     {item.padrao !== null ? ` · Padrão: ${item.padrao}` : ""}
                     {item.ficouNaUltima !== null ? ` · Ficaram ${item.ficouNaUltima} na última` : ""}
                   </p>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-3 gap-2">
                     <CampoNumero
                       rotulo="Quantidade atual"
                       valor={item.valores.atual}
@@ -630,9 +645,20 @@ export function NovaMovimentacao() {
                         )
                       }
                     />
+                    <CampoNumero
+                      rotulo="Retirada"
+                      valor={item.valores.retirada}
+                      aoMudar={mudarItem(item.produtoId, "retirada")}
+                      dica="Opcional"
+                    />
                   </div>
                   {item.abastecido > item.naLoja && (
                     <p className="mt-1 text-sm text-rose-600">A loja só tem {item.naLoja} desse produto.</p>
+                  )}
+                  {item.retiradaDemais && (
+                    <p className="mt-1 text-sm text-rose-600">
+                      Retirada maior do que vai ter na máquina ({item.atual + item.abastecido}).
+                    </p>
                   )}
                 </div>
               ))}
