@@ -19,11 +19,26 @@ export const ICONE_TIPO = {
   TROCAR_EXTINTOR: "🧯",
   RENOVAR_CONTRATO: "📄",
   VISITAR_LOJA: "🏪",
+  IR_LOCAL: "📍",
   MALOTE_RECOLHER: "👜",
   MALOTE_CONTAR: "🧮",
   MANUTENCAO: "🛠️",
   PROJETO_LOJA: "🏗️",
 };
+
+// Tipos em que o "Feito" só conclui (o sistema não faz nada sozinho)
+export const TIPOS_SEM_ACAO = ["LIVRE", "VISITAR_LOJA", "IR_LOCAL"];
+
+// "Ir até um lugar": link do Maps colado ou rota até o endereço (abre o
+// app do Google Maps no celular já com o caminho)
+export const linkDoLugar = (dados = {}) =>
+  dados.linkMapa ||
+  (dados.endereco
+    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dados.endereco)}`
+    : null);
+
+export const buscaNoMaps = (texto) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(texto)}`;
 
 // O que aparece no calendário (filtros e cores)
 export const CATEGORIAS_CALENDARIO = {

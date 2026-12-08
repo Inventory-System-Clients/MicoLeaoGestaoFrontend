@@ -4,7 +4,7 @@ import api from "../services/api";
 import { Modal } from "./UIComponents";
 import { SeletorPessoas } from "./SeletorPessoas";
 import { CampoDinheiro } from "./CampoDinheiro";
-import { ICONE_TIPO, dataBr, mensagemDeErro } from "../utils/tarefas";
+import { ICONE_TIPO, TIPOS_SEM_ACAO, dataBr, linkDoLugar, mensagemDeErro } from "../utils/tarefas";
 import { ABERTAS, STATUS_AGENDA, diaCompleto, horaBr, somarDias } from "../utils/agenda";
 
 // Agenda do dia (página de Rotas): cartão da tarefa, detalhes da visita e as
@@ -22,6 +22,30 @@ const ACOES_HISTORICO = {
   SAIU: "Saiu da loja",
   REABERTA: "Reaberta",
 };
+
+// ---------------- Ir até um lugar ----------------
+
+export function LugarDaTarefa({ dados }) {
+  const link = linkDoLugar(dados || {});
+  if (!link) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-sky-50 p-3 text-sm">
+      <p className="min-w-0 flex-1 text-gray-700">
+        📍 {dados.local && <b>{dados.local}</b>}
+        {dados.local && dados.endereco ? " · " : ""}
+        {dados.endereco || (!dados.local ? "Lugar marcado no mapa" : "")}
+      </p>
+      <a
+        href={link}
+        target="_blank"
+        rel="noreferrer"
+        className="shrink-0 rounded-lg bg-sky-600 px-3 py-2 text-sm font-bold text-white hover:bg-sky-700"
+      >
+        🗺️ Abrir no Maps
+      </a>
+    </div>
+  );
+}
 
 // ---------------- Visita à loja ----------------
 
@@ -292,6 +316,8 @@ export function CartaoAgenda({
         <DetalhesVisita tarefa={tarefa} podeMexer={podeMexerNaVisita} aoAgir={(acao, extra) => aoAgir(acao, tarefa, extra)} ocupado={ocupado} />
       )}
 
+      {tarefa.tipo === "IR_LOCAL" && <LugarDaTarefa dados={tarefa.dados} />}
+
       {tarefa.soNaOrigem && ABERTAS.includes(tarefa.status) && (
         <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 text-xs text-amber-900">
           ℹ️ Aceitar e concluir são na tela de {tarefa.origemNome}.{" "}
@@ -495,7 +521,7 @@ export function ModalAcaoAgenda({ acao, tarefa, onFechar, onFeito }) {
 
         {acao === "feito" && (
           <>
-            {!["LIVRE", "VISITAR_LOJA"].includes(tarefa.tipo) && (
+            {!TIPOS_SEM_ACAO.includes(tarefa.tipo) && (
               <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">
                 ⚡ Ao confirmar, o sistema faz agora: <b>{tarefa.tipoNome.toLowerCase()}</b>.
               </p>

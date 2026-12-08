@@ -3,7 +3,7 @@ import api from "../services/api";
 import { Modal } from "./UIComponents";
 import { SelectBusca } from "./SelectBusca";
 import { SeletorPessoas } from "./SeletorPessoas";
-import { ICONE_TIPO, dataBr, hojeBrasilia, mensagemDeErro, reais } from "../utils/tarefas";
+import { ICONE_TIPO, TIPOS_SEM_ACAO, buscaNoMaps, dataBr, hojeBrasilia, mensagemDeErro, reais } from "../utils/tarefas";
 import { rotuloPonto } from "../utils/lojas";
 import { CampoDinheiro } from "./CampoDinheiro";
 
@@ -14,7 +14,7 @@ import { CampoDinheiro } from "./CampoDinheiro";
 // responsaveisIds: várias pessoas (vazio = ninguém em especial)
 const VAZIO = { titulo: "", descricao: "", tipo: "LIVRE", dados: {}, data: "", dataFim: "", hora: "", responsaveisIds: [] };
 // Tipos que podem se repetir (agenda do dia)
-const TIPOS_QUE_REPETEM = ["LIVRE", "VISITAR_LOJA"];
+const TIPOS_QUE_REPETEM = ["LIVRE", "VISITAR_LOJA", "IR_LOCAL"];
 const DIAS_SEMANA = [
   [1, "Seg"],
   [2, "Ter"],
@@ -136,7 +136,7 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial, permitirRepetir
                 </button>
               ))}
             </div>
-            {form.tipo !== "LIVRE" && (
+            {!TIPOS_SEM_ACAO.includes(form.tipo) && (
               <p className="mt-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">
                 ⚡ Quando o responsável marcar <b>Feito</b>, o sistema faz isso sozinho
                 {tipoEscolhido?.pedeNoFeito ? ` (na hora ele informa: ${tipoEscolhido.pedeNoFeito.rotulo.toLowerCase()})` : ""}.
@@ -238,6 +238,60 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial, permitirRepetir
                 <SelectBusca opcoes={opcoesLojas} valor={form.dados.lojaId || ""} aoMudar={(valor) => mudarDado("lojaId", valor)} placeholder="Buscar loja..." required />
               </div>
             </label>
+          )}
+
+          {form.tipo === "IR_LOCAL" && (
+            <div className="space-y-3 rounded-xl border border-sky-100 bg-sky-50/60 p-3">
+              <label className="block text-sm font-semibold text-gray-700">
+                Nome do lugar
+                <input
+                  className="input-field mt-1"
+                  maxLength={120}
+                  placeholder="Ex.: Fornecedor de pelúcias, Banco, Depósito"
+                  value={form.dados.local || ""}
+                  onChange={(e) => mudarDado("local", e.target.value)}
+                />
+              </label>
+              <label className="block text-sm font-semibold text-gray-700">
+                Endereço {form.dados.linkMapa ? "" : "*"}
+                <div className="mt-1 flex gap-2">
+                  <input
+                    className="input-field flex-1"
+                    maxLength={300}
+                    required={!form.dados.linkMapa}
+                    placeholder="Ex.: Rua das Flores, 123 - Centro, Campinas"
+                    value={form.dados.endereco || ""}
+                    onChange={(e) => mudarDado("endereco", e.target.value)}
+                  />
+                  <a
+                    href={buscaNoMaps([form.dados.local, form.dados.endereco].filter(Boolean).join(", ") || "")}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`shrink-0 rounded-lg border border-sky-300 bg-white px-3 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-50 ${
+                      form.dados.local || form.dados.endereco ? "" : "pointer-events-none opacity-50"
+                    }`}
+                    title="Abre o Google Maps para achar e conferir o lugar"
+                  >
+                    🗺️ Procurar no Maps
+                  </a>
+                </div>
+              </label>
+              <label className="block text-sm font-semibold text-gray-700">
+                Link do Google Maps (opcional)
+                <input
+                  className="input-field mt-1"
+                  type="url"
+                  maxLength={1000}
+                  placeholder="Cole aqui o link do lugar"
+                  value={form.dados.linkMapa || ""}
+                  onChange={(e) => mudarDado("linkMapa", e.target.value.trim())}
+                />
+                <span className="mt-1 block text-xs font-normal text-gray-500">
+                  Achou o lugar no Maps? Toque em <b>Compartilhar → Copiar link</b> e cole aqui: assim abre no ponto exato. Quem for fazer a tarefa toca em
+                  <b> 📍 Abrir no Maps</b> e já sai com o caminho.
+                </span>
+              </label>
+            </div>
           )}
 
           {form.tipo === "RENOVAR_CONTRATO" && (

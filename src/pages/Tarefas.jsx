@@ -6,10 +6,12 @@ import { Footer } from "../components/Footer";
 import { PageHeader, Modal } from "../components/UIComponents";
 import { SeletorPessoas } from "../components/SeletorPessoas";
 import { TarefaForm } from "../components/TarefaForm";
+import { LugarDaTarefa } from "../components/AgendaTarefa";
 import { obterPerfil, usePerfis } from "../utils/perfis";
 import {
   ICONE_TIPO,
   STATUS_TAREFA,
+  TIPOS_SEM_ACAO,
   dataBr,
   dataHoraBr,
   mensagemDeErro,
@@ -47,7 +49,7 @@ function CartaoTarefa({ tarefa, onAcao }) {
             <span className={`rounded-full px-2 py-0.5 font-semibold ${status.cor}`}>{status.nome}</span>
             {tarefa.atrasada && <span className="rounded-full bg-red-600 px-2 py-0.5 font-bold text-white">Atrasada</span>}
             {tarefa.automatica && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-600">🤖 automática</span>}
-            {tarefa.tipo !== "LIVRE" && (
+            {!TIPOS_SEM_ACAO.includes(tarefa.tipo) && (
               <span className="rounded-full bg-blue-50 px-2 py-0.5 text-blue-800">⚡ {tarefa.tipoNome}</span>
             )}
           </div>
@@ -59,6 +61,7 @@ function CartaoTarefa({ tarefa, onAcao }) {
             📅 {tarefa.dataFim ? `${dataBr(tarefa.data)} a ${dataBr(tarefa.dataFim)}` : dataBr(tarefa.data)}
             {tarefa.loja ? ` · 🏪 ${tarefa.loja.nome}` : ""}
           </p>
+          {tarefa.tipo === "IR_LOCAL" && <LugarDaTarefa dados={tarefa.dados} />}
           <p className="mt-1 text-sm text-gray-600">
             {tarefa.criadoPor ? <b>{tarefa.criadoPor.nome}</b> : <b>Sistema</b>} →{" "}
             {(tarefa.pessoas || []).length > 0 ? (
@@ -174,7 +177,7 @@ function ModalAcao({ acao, tarefa, usuarios, onFechar, onFeito }) {
 
         {acao === "feito" && (
           <>
-            {tarefa.tipo !== "LIVRE" && (
+            {!TIPOS_SEM_ACAO.includes(tarefa.tipo) && (
               <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">
                 ⚡ Ao confirmar, o sistema faz agora: <b>{tarefa.tipoNome.toLowerCase()}</b>.
               </p>
