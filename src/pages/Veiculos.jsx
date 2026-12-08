@@ -13,6 +13,7 @@ import {
   LinhaAbastecimento,
   MedidorCombustivel,
   ModalCadastroVeiculo,
+  ModalRegistroVeiculo,
   ModalUsoVeiculo,
   PillSituacao,
   Ranking,
@@ -277,7 +278,7 @@ export default function Veiculos() {
             )}
           </>
         ) : (
-          <Viagens veiculos={lista} pessoas={pessoas} />
+          <Viagens veiculos={lista} pessoas={pessoas} aoMudarVeiculo={carregar} />
         )}
       </main>
 
@@ -310,7 +311,38 @@ export default function Veiculos() {
 
 const RESUMO_VAZIO = { viagens: [], abastecimentos: [], resumo: { viagens: 0, km: 0, minutos: 0, abastecimentos: 0, porVeiculo: [], porPessoa: [] } };
 
-function Viagens({ veiculos, pessoas }) {
+function Viagens({ veiculos, pessoas, aoMudarVeiculo }) {
+  const { usuario } = useAuth();
+  const ehAdmin = ["ADMIN", "DESENVOLVEDOR"].includes(usuario?.role);
+  const [corrigindo, setCorrigindo] = useState(null); // { registro, tipo, veiculo }
+  const [recarregar, setRecarregar] = useState(0);
+  const [aviso, setAviso] = useState("");
+  const depoisDeMudar = (mensagem) => {
+    setCorrigindo(null);
+    setAviso(mensagem);
+    setRecarregar((n) => n + 1);
+    aoMudarVeiculo?.();
+  };
+  const acoes = {
+    podeEditar: pode(usuario, "veiculos.editarRegistro", ehAdmin),
+    podeExcluir: pode(usuario, "veiculos.excluirRegistro", ehAdmin),
+    aoEditar: (alvo) => setCorrigindo(alvo),
+    aoExcluir: async ({ registro, tipo, veiculo }) => {
+      const ok = await confirmar({
+        title: `Excluir ${tipo}?`,
+        text: `${veiculo?.nome || "Veículo"} · ${diaHora(registro.dataHora)}. Se for o último registro, o veículo volta ao km e ao estado do registro anterior; se for a última saída ou volta, volta também para quem estava com ele antes. Quando não dá para desfazer, o sistema não exclui e explica.`,
+        confirmButtonText: "Excluir",
+      });
+      if (!ok) return;
+      try {
+        await api.delete(`/movimentacao-veiculos/${registro.id}`);
+        depoisDeMudar("Registro excluído e veículo acertado.");
+      } catch (error) {
+        setAviso("");
+        setErro(mensagemDeErro(error, "Não foi possível excluir."));
+      }
+    },
+  };
   const hoje = hojeBrasilia();
   const [periodo, setPeriodo] = useState("30");
   const [datas, setDatas] = useState(() => periodoDe("30", hoje));
@@ -338,7 +370,7 @@ function Viagens({ veiculos, pessoas }) {
     return () => {
       vivo = false;
     };
-  }, [inicio, fim, veiculoId, usuarioId]);
+  }, [inicio, fim, veiculoId, usuarioId, recarregar]);
 
   const escolherPeriodo = (chave) => {
     setPeriodo(chave);
@@ -416,6 +448,10 @@ function Viagens({ veiculos, pessoas }) {
       </div>
 
       {erro && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{erro}</p>}
+      {aviso && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{aviso}</p>}
+      {corrigindo && (
+        <ModalRegistroVeiculo alvo={corrigindo} onFechar={() => setCorrigindo(null)} onFeito={depoisDeMudar} />
+      )}
 
       {!dados ? (
         <p className="rounded-2xl bg-white p-6 text-center text-gray-500 shadow-sm">Carregando...</p>
@@ -455,7 +491,7 @@ function Viagens({ veiculos, pessoas }) {
             ) : (
               <div className="space-y-2">
                 {dados.viagens.map((v) => (
-                  <CartaoViagem key={v.id} viagem={v} />
+                  <CartaoViagem key={v.id} viagem={v} acoes={acoes} />
                 ))}
               </div>
             )
@@ -466,7 +502,7 @@ function Viagens({ veiculos, pessoas }) {
           ) : (
             <div className="space-y-2">
               {dados.abastecimentos.map((a) => (
-                <LinhaAbastecimento key={a.id} item={a} />
+                <LinhaAbastecimento key={a.id} item={a} acoes={acoes} />
               ))}
             </div>
           )}

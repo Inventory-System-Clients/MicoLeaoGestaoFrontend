@@ -247,6 +247,11 @@ export default function Compras() {
   const podeResponderSugestao =
     pode(usuario, "sugestoesCompra.recusar", regraSoAdmin) ||
     pode(usuario, "compras.aceitarSugestao", regraSoAdmin);
+  const podeEditarSugestao = pode(usuario, "sugestoesCompra.editar", regraSoAdmin);
+  const podeExcluirSugestao = pode(usuario, "sugestoesCompra.excluir", regraSoAdmin);
+  // Edição de uma solicitação: { id, status, observacao, resposta, itens }
+  const [solicitacaoEditando, setSolicitacaoEditando] = useState(null);
+  const [salvandoSolicitacao, setSalvandoSolicitacao] = useState(false);
 
   const [compras, setCompras] = useState([]);
   const [comprasNaoConfirmadas, setComprasNaoConfirmadas] = useState([]);
@@ -873,6 +878,76 @@ export default function Compras() {
       setError(err.response?.data?.error || "Erro ao recusar solicitação");
     } finally {
       setRecusandoSolicitacaoId(null);
+    }
+  };
+
+  const abrirEdicaoSolicitacao = (solicitacao) =>
+    setSolicitacaoEditando({
+      id: solicitacao.id,
+      status: solicitacao.status,
+      observacao: solicitacao.observacao || "",
+      resposta: solicitacao.resposta || "",
+      itens: (solicitacao.itens || []).map((item) => ({ ...item, quantidade: String(item.quantidade) })),
+    });
+
+  const salvarSolicitacaoEditada = async () => {
+    const ed = solicitacaoEditando;
+    if (!ed) return;
+    const corpo = { observacao: ed.observacao };
+    if (ed.status === "RECUSADA") corpo.resposta = ed.resposta;
+    if (ed.status === "PENDENTE") {
+      if (ed.itens.length === 0) {
+        setError("A solicitação precisa de ao menos um item.");
+        return;
+      }
+      corpo.itens = ed.itens.map((item) => ({
+        tipoItem: item.tipoItem,
+        produtoId: item.produtoId,
+        insumoId: item.insumoId,
+        pecaId: item.pecaId,
+        itemNovo: item.itemNovo,
+        nomeItem: item.nomeItem,
+        sku: item.sku,
+        quantidade: Number(String(item.quantidade).replace(",", ".")),
+        unidade: item.unidade,
+        lojaId: item.lojaId,
+        descricaoUso: item.descricaoUso,
+      }));
+    }
+    try {
+      setSalvandoSolicitacao(true);
+      setError("");
+      await api.put(`/sugestoes-compra/${ed.id}`, corpo);
+      setSolicitacaoEditando(null);
+      setSuccess("Solicitação atualizada.");
+      await carregarDados();
+    } catch (err) {
+      setError(err.response?.data?.error || "Erro ao editar solicitação");
+    } finally {
+      setSalvandoSolicitacao(false);
+    }
+  };
+
+  const excluirSolicitacao = async (solicitacao) => {
+    const confirmado = await confirmar({
+      title: "Excluir solicitação de compra?",
+      text:
+        solicitacao.status === "ACEITA" && solicitacao.compraGerada
+          ? "Ela virou um pedido de compra: exclua o pedido em Status de compra antes (a solicitação volta para pendente)."
+          : "A solicitação e os itens dela serão apagados. Isso não pode ser desfeito.",
+      confirmButtonText: "Excluir",
+    });
+    if (!confirmado) return;
+    try {
+      setSalvandoSolicitacao(true);
+      setError("");
+      await api.delete(`/sugestoes-compra/${solicitacao.id}`);
+      setSuccess("Solicitação excluída.");
+      await carregarDados();
+    } catch (err) {
+      setError(err.response?.data?.error || "Erro ao excluir solicitação");
+    } finally {
+      setSalvandoSolicitacao(false);
     }
   };
 
@@ -3490,6 +3565,115 @@ export default function Compras() {
                               ? ` — Virou o pedido de compra em "Status de compra".`
                               : ""}
                           </p>
+                        )}
+
+                        {solicitacaoEditando?.id === solicitacao.id ? (
+                          <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+                            {solicitacao.status === "PENDENTE" ? (
+                              <div className="space-y-2">
+                                {solicitacaoEditando.itens.map((item, indice) => (
+                                  <div key={item.id || indice} className="flex flex-wrap items-center gap-2">
+                                    <input
+                                      type="text"
+                                      inputMode="decimal"
+                                      className="w-20 rounded-lg border border-gray-300 px-2 py-1 text-xs"
+                                      value={item.quantidade}
+                                      onChange={(e) =>
+                                        setSolicitacaoEditando((ed) => ({
+                                          ...ed,
+                                          itens: ed.itens.map((it, i) => (i === indice ? { ...it, quantidade: e.target.value } : it)),
+                                        }))
+                                      }
+                                    />
+                                    <span className="text-xs text-gray-500">{item.unidade || "un"}</span>
+                                    <input
+                                      type="text"
+                                      className="min-w-40 flex-1 rounded-lg border border-gray-300 px-2 py-1 text-xs"
+                                      value={item.nomeItem}
+                                      onChange={(e) =>
+                                        setSolicitacaoEditando((ed) => ({
+                                          ...ed,
+                                          itens: ed.itens.map((it, i) => (i === indice ? { ...it, nomeItem: e.target.value } : it)),
+                                        }))
+                                      }
+                                    />
+                                    <button
+                                      type="button"
+                                      title="Tirar item"
+                                      className="rounded px-2 py-1 text-xs text-red-600 hover:bg-red-50"
+                                      onClick={() =>
+                                        setSolicitacaoEditando((ed) => ({ ...ed, itens: ed.itens.filter((_, i) => i !== indice) }))
+                                      }
+                                    >
+                                      ✕
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-xs text-gray-500">
+                                Solicitação já respondida: os itens não mudam mais
+                                {solicitacao.status === "ACEITA" ? " (mude no pedido de compra)" : ""}.
+                              </p>
+                            )}
+                            {solicitacao.status === "RECUSADA" && (
+                              <input
+                                value={solicitacaoEditando.resposta}
+                                onChange={(e) => setSolicitacaoEditando((ed) => ({ ...ed, resposta: e.target.value }))}
+                                placeholder="Motivo da recusa"
+                                className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs"
+                              />
+                            )}
+                            <textarea
+                              rows={2}
+                              value={solicitacaoEditando.observacao}
+                              onChange={(e) => setSolicitacaoEditando((ed) => ({ ...ed, observacao: e.target.value }))}
+                              placeholder="Observação"
+                              className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs"
+                            />
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                className="btn-secondary text-xs"
+                                onClick={() => setSolicitacaoEditando(null)}
+                                disabled={salvandoSolicitacao}
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-primary text-xs"
+                                onClick={salvarSolicitacaoEditada}
+                                disabled={salvandoSolicitacao}
+                              >
+                                Salvar
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          (podeEditarSugestao || podeExcluirSugestao) && (
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {podeEditarSugestao && (
+                                <button
+                                  type="button"
+                                  className="rounded-md border border-gray-300 bg-white px-3 py-1 text-xs font-bold text-gray-700 hover:bg-gray-50"
+                                  onClick={() => abrirEdicaoSolicitacao(solicitacao)}
+                                >
+                                  ✏️ Editar
+                                </button>
+                              )}
+                              {podeExcluirSugestao && (
+                                <button
+                                  type="button"
+                                  className="rounded-md bg-red-600 px-3 py-1 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-60"
+                                  disabled={salvandoSolicitacao}
+                                  onClick={() => excluirSolicitacao(solicitacao)}
+                                >
+                                  🗑️ Excluir
+                                </button>
+                              )}
+                            </div>
+                          )
                         )}
 
                         {podeResponder && (

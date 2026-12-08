@@ -498,13 +498,152 @@ export function ModalCadastroVeiculo({ veiculo, onFechar, onFeito }) {
   );
 }
 
+
+// Botõezinhos ✏️ 🗑️ de um registro do histórico (Admin/Dev ou com permissão)
+function AcoesRegistro({ registro, acoes, tipo, veiculo }) {
+  if (!acoes || !registro?.id || (!acoes.podeEditar && !acoes.podeExcluir)) return null;
+  return (
+    <span className="ml-auto inline-flex gap-1">
+      {acoes.podeEditar && (
+        <button
+          type="button"
+          title="Corrigir registro"
+          className="rounded px-1.5 py-0.5 text-xs hover:bg-gray-200"
+          onClick={() => acoes.aoEditar({ registro, tipo, veiculo })}
+        >
+          ✏️
+        </button>
+      )}
+      {acoes.podeExcluir && (
+        <button
+          type="button"
+          title="Excluir registro"
+          className="rounded px-1.5 py-0.5 text-xs hover:bg-red-100"
+          onClick={() => acoes.aoExcluir({ registro, tipo, veiculo })}
+        >
+          🗑️
+        </button>
+      )}
+    </span>
+  );
+}
+
+// Corrigir um registro do histórico (saída, volta ou abastecimento)
+export function ModalRegistroVeiculo({ alvo, onFechar, onFeito }) {
+  const { registro, tipo, veiculo } = alvo;
+  const [form, setForm] = useState({
+    km: registro.km ?? "",
+    combustivel: valorCombustivel(registro.combustivel),
+    limpeza: precisaLimpar(registro.limpeza) ? "precisa limpar" : "está limpo",
+    estado: comAvaria(registro.estado) ? "Ruim" : "Bom",
+    obs: registro.obs || "",
+  });
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
+  const mudar = (campo, valor) => setForm((f) => ({ ...f, [campo]: valor }));
+
+  const salvar = async (e) => {
+    e.preventDefault();
+    setErro("");
+    if (form.km === "" || Number(form.km) < 0) {
+      setErro("Informe o km do painel.");
+      return;
+    }
+    setSalvando(true);
+    try {
+      await api.put(`/movimentacao-veiculos/${registro.id}`, {
+        km: Number(form.km),
+        combustivel: ROTULO_COMBUSTIVEL[form.combustivel],
+        limpeza: form.limpeza,
+        estado: form.estado,
+        obs: form.obs,
+      });
+      onFeito("Registro corrigido.");
+    } catch (error) {
+      setErro(mensagemDeErro(error, "Não foi possível salvar."));
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  return (
+    <Modal isOpen onClose={onFechar} title={`✏️ Corrigir ${tipo} · ${veiculo?.nome || "veículo"}`} size="sm">
+      <form onSubmit={salvar} className="space-y-4 text-left">
+        <p className="rounded-xl bg-gray-50 p-3 text-xs text-gray-600">
+          {diaHora(registro.dataHora)}. Quem e quando não mudam aqui; para isso, exclua e registre de novo. Se for o último
+          registro do veículo, o veículo também fica com estes dados.
+        </p>
+        <label className="block text-sm font-semibold text-gray-700">
+          KM do painel *
+          <input
+            type="number"
+            min="0"
+            required
+            inputMode="numeric"
+            className="input-field mt-1 text-lg"
+            value={form.km}
+            onChange={(e) => mudar("km", e.target.value)}
+          />
+          <span className="text-xs font-normal text-gray-500">Fica entre o km do registro anterior e o do seguinte.</span>
+        </label>
+        <div>
+          <p className="mb-1 text-sm font-semibold text-gray-700">⛽ Combustível</p>
+          <Escolha
+            opcoes={COMBUSTIVEL.map(([v]) => [v, v === "0" ? "Vazio" : `${v}/5`])}
+            valor={form.combustivel}
+            aoMudar={(v) => mudar("combustivel", v)}
+          />
+        </div>
+        <div>
+          <p className="mb-1 text-sm font-semibold text-gray-700">Limpeza</p>
+          <Escolha
+            opcoes={[
+              ["está limpo", "✨ Limpo"],
+              ["precisa limpar", "🧽 Precisa limpar"],
+            ]}
+            valor={form.limpeza}
+            aoMudar={(v) => mudar("limpeza", v)}
+          />
+        </div>
+        <div>
+          <p className="mb-1 text-sm font-semibold text-gray-700">Estado</p>
+          <Escolha
+            opcoes={[
+              ["Bom", "👍 Sem avaria"],
+              ["Ruim", "🔧 Com avaria"],
+            ]}
+            valor={form.estado}
+            aoMudar={(v) => mudar("estado", v)}
+          />
+        </div>
+        <label className="block text-sm font-semibold text-gray-700">
+          Observação
+          <textarea rows={2} className="input-field mt-1" value={form.obs} onChange={(e) => mudar("obs", e.target.value)} />
+        </label>
+        {erro && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erro}</p>}
+        <div className="flex gap-2">
+          <button type="button" onClick={onFechar} className="btn-secondary flex-1">
+            Cancelar
+          </button>
+          <button type="submit" disabled={salvando} className="btn-primary flex-1">
+            {salvando ? "Salvando..." : "Salvar"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 // ---------------- Viagens ----------------
 
-function Ponta({ titulo, registro, vazio }) {
+function Ponta({ titulo, registro, vazio, acoes, tipo, veiculo }) {
   if (!registro) return <div className="flex-1 rounded-xl border border-dashed border-gray-200 px-3 py-2 text-sm text-gray-400">{vazio}</div>;
   return (
     <div className="flex-1 rounded-xl bg-gray-50 px-3 py-2">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{titulo}</p>
+      <p className="flex items-center text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+        {titulo}
+        <AcoesRegistro registro={registro} acoes={acoes} tipo={tipo} veiculo={veiculo} />
+      </p>
       <p className="text-sm font-bold text-gray-800">
         {diaHora(registro.dataHora)} · {kmBr(registro.km)}
       </p>
@@ -519,7 +658,7 @@ function Ponta({ titulo, registro, vazio }) {
   );
 }
 
-export function CartaoViagem({ viagem, mostrarVeiculo = true }) {
+export function CartaoViagem({ viagem, mostrarVeiculo = true, acoes }) {
   const s = SITUACAO_VIAGEM[viagem.situacao] || SITUACAO_VIAGEM.fechada;
   const naRua = viagem.situacao === "em_andamento" && viagem.saida ? minutosDesde(viagem.saida.dataHora) : null;
   return (
@@ -535,7 +674,7 @@ export function CartaoViagem({ viagem, mostrarVeiculo = true }) {
         <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-bold ${s.pill}`}>{s.rotulo}</span>
       </div>
       <div className="mt-2 flex flex-col items-stretch gap-2 md:flex-row md:items-center">
-        <Ponta titulo="🚀 Saiu" registro={viagem.saida} vazio="Saída não registrada" />
+        <Ponta titulo="🚀 Saiu" registro={viagem.saida} vazio="Saída não registrada" acoes={acoes} tipo="saída" veiculo={viagem.veiculo} />
         <div className="flex shrink-0 flex-row items-center justify-center gap-2 px-1 md:w-28 md:flex-col md:gap-0">
           {viagem.kmRodado !== null ? (
             <>
@@ -551,6 +690,9 @@ export function CartaoViagem({ viagem, mostrarVeiculo = true }) {
         <Ponta
           titulo="🏁 Voltou"
           registro={viagem.volta}
+          acoes={acoes}
+          tipo="volta"
+          veiculo={viagem.veiculo}
           vazio={viagem.situacao === "em_andamento" ? "Ainda não voltou" : "Devolução não registrada (saiu de novo depois)"}
         />
       </div>
@@ -567,7 +709,7 @@ export function CartaoViagem({ viagem, mostrarVeiculo = true }) {
   );
 }
 
-export function LinhaAbastecimento({ item }) {
+export function LinhaAbastecimento({ item, acoes }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-orange-100 bg-orange-50/60 px-3 py-2 text-sm">
       <span className="font-bold text-orange-800">⛽ {valorDoAbastecimento(item.obs) || "Abastecimento"}</span>
@@ -579,6 +721,7 @@ export function LinhaAbastecimento({ item }) {
         {diaHora(item.dataHora)} · {kmBr(item.km)}
       </span>
       <MedidorCombustivel rotulo={item.combustivel} pequeno />
+      <AcoesRegistro registro={item} acoes={acoes} tipo="abastecimento" veiculo={item.veiculo} />
     </div>
   );
 }

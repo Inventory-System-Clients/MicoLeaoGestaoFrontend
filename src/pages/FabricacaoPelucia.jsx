@@ -60,6 +60,9 @@ export default function FabricacaoPelucia() {
   const [produtos, setProdutos] = useState([]);
   const [fornecedores, setFornecedores] = useState([]);
   const [pedidosPendentes, setPedidosPendentes] = useState([]);
+  const podeEditarPedido = pode(usuario, "pedidosPelucia.editar");
+  const podeExcluirPedido = pode(usuario, "pedidosPelucia.excluir");
+  const [pedidoEditando, setPedidoEditando] = useState(null); // { id, quantidade, observacao, concluido }
   const [pedidosConcluidos, setPedidosConcluidos] = useState([]);
   const [carregandoConcluidos, setCarregandoConcluidos] = useState(false);
   const [receitas, setReceitas] = useState([]);
@@ -536,6 +539,143 @@ export default function FabricacaoPelucia() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const recarregarPedidos = async () => {
+    await carregarDados();
+    if (pedidosView === "concluidos") {
+      await carregarPedidosConcluidos(filtrosConcluidosAplicados);
+    }
+  };
+
+  const salvarPedidoEditado = async () => {
+    if (!pedidoEditando) return;
+    const corpo = { observacao: pedidoEditando.observacao };
+    if (!pedidoEditando.concluido) {
+      const q = Number(pedidoEditando.quantidade);
+      if (!Number.isInteger(q) || q <= 0) {
+        setError("Informe uma quantidade válida (inteiro maior que zero).");
+        return;
+      }
+      corpo.quantidade = q;
+    }
+    try {
+      setSubmitting(true);
+      setError("");
+      setSuccess("");
+      await api.put(`/pedidos-pelucia/${pedidoEditando.id}`, corpo);
+      setPedidoEditando(null);
+      setSuccess("Pedido atualizado.");
+      await recarregarPedidos();
+    } catch (err) {
+      setError(err.response?.data?.error || "Erro ao editar pedido");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const excluirPedido = async (pedido) => {
+    const concluido = pedido.status === "CONCLUIDO";
+    const insumos = (pedido.insumosConsumidos || [])
+      .map((c) => `${c.insumo?.nome || "insumo"}: ${c.quantidade} ${c.insumo?.unidade || ""}`.trim())
+      .join(", ");
+    const confirmado = await confirmar({
+      title: "Excluir pedido de prêmio?",
+      text: concluido
+        ? `A baixa será desfeita: ${pedido.quantidade} un. de ${pedido.produto?.nome || "prêmio"} saem do Depósito Principal${
+            insumos ? ` e os insumos voltam para o estoque (${insumos})` : ""
+          }. Se o depósito já não tiver esses prêmios, o sistema não exclui e explica o motivo.`
+        : "O pedido pendente será apagado. Isso não pode ser desfeito.",
+      confirmButtonText: "Excluir",
+    });
+    if (!confirmado) return;
+    try {
+      setSubmitting(true);
+      setError("");
+      setSuccess("");
+      await api.delete(`/pedidos-pelucia/${pedido.id}`);
+      setSuccess(concluido ? "Pedido excluído e baixa desfeita." : "Pedido excluído.");
+      await recarregarPedidos();
+    } catch (err) {
+      setError(err.response?.data?.error || "Erro ao excluir pedido");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const acoesDoPedido = (pedido) => {
+    if (!podeEditarPedido && !podeExcluirPedido) return null;
+    const concluido = pedido.status === "CONCLUIDO";
+    if (pedidoEditando?.id === pedido.id) {
+      return (
+        <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          {!concluido ? (
+            <label className="block text-xs font-bold text-gray-600">
+              Quantidade
+              <input
+                type="number"
+                min="1"
+                step="1"
+                className="input-field mt-1"
+                value={pedidoEditando.quantidade}
+                onChange={(e) => setPedidoEditando((p) => ({ ...p, quantidade: e.target.value }))}
+              />
+            </label>
+          ) : (
+            <p className="text-xs text-gray-500">
+              Pedido concluído: só a observação muda. Para mudar a quantidade, exclua (a baixa é desfeita) e faça de novo.
+            </p>
+          )}
+          <label className="block text-xs font-bold text-gray-600">
+            Observação
+            <textarea
+              rows={2}
+              className="input-field mt-1"
+              value={pedidoEditando.observacao}
+              onChange={(e) => setPedidoEditando((p) => ({ ...p, observacao: e.target.value }))}
+            />
+          </label>
+          <div className="flex gap-2">
+            <button type="button" className="btn-secondary" onClick={() => setPedidoEditando(null)} disabled={submitting}>
+              Cancelar
+            </button>
+            <button type="button" className="btn-primary" onClick={salvarPedidoEditado} disabled={submitting}>
+              Salvar
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="mt-3 flex flex-wrap gap-2">
+        {podeEditarPedido && (
+          <button
+            type="button"
+            className="rounded-md border border-gray-300 px-3 py-1 text-xs font-bold text-gray-700 hover:bg-gray-50"
+            onClick={() =>
+              setPedidoEditando({
+                id: pedido.id,
+                quantidade: String(pedido.quantidade),
+                observacao: pedido.observacao || "",
+                concluido,
+              })
+            }
+          >
+            ✏️ Editar
+          </button>
+        )}
+        {podeExcluirPedido && (
+          <button
+            type="button"
+            className="rounded-md bg-red-600 px-3 py-1 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-60"
+            disabled={submitting}
+            onClick={() => excluirPedido(pedido)}
+          >
+            🗑️ Excluir
+          </button>
+        )}
+      </div>
+    );
   };
 
   const opcoesCriadoPor = useMemo(() => {
@@ -1278,6 +1418,8 @@ export default function FabricacaoPelucia() {
                       <p>Criado em: {formatarDataHora(pedido.createdAt)}</p>
                     </div>
 
+                    {acoesDoPedido(pedido)}
+
                     <div className="mt-3">
                       <button
                         type="button"
@@ -1529,6 +1671,8 @@ export default function FabricacaoPelucia() {
                         ))}
                       </div>
                     )}
+
+                    {acoesDoPedido(pedido)}
                   </div>
                 ))}
               </div>

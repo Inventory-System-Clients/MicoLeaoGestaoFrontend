@@ -332,7 +332,7 @@ export function MaquinaDetalhes() {
   const deletarMovimentacao = async (movimentacao) => {
     const confirmado = await confirmar({
       title: "Excluir movimentação?",
-      text: "Essa ação não pode ser desfeita.",
+      text: "O que foi abastecido volta para o estoque da loja, e a movimentação sai do faturamento, das fichas e dos relatórios. Se já houver movimentação mais nova da máquina, registro de dinheiro ou mês fechado com ela, o sistema não exclui e explica o motivo.",
       confirmButtonText: "Excluir",
     });
     if (!confirmado) return;
@@ -342,7 +342,7 @@ export function MaquinaDetalhes() {
       setActionError("");
       setSuccess("");
       await api.delete(`/movimentacoes/${movimentacao.id}`);
-      setSuccess("Movimentação excluída com sucesso.");
+      setSuccess("Movimentação excluída. O estoque abastecido voltou para a loja.");
       await carregarDados();
     } catch (err) {
       setActionError(err.response?.data?.error || "Erro ao excluir movimentação.");

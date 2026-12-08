@@ -9,6 +9,9 @@ import { filtrarLojasOperacionais } from "../utils/lojas";
 import TabelaMovimentacoesEstoqueDeLoja from "../components/TabelaMovimentacoesEstoqueDeLoja";
 import { SelectBusca } from "../components/SelectBusca";
 import { CampoDinheiro } from "../components/CampoDinheiro";
+import { useAuth } from "../contexts/AuthContext";
+import { pode } from "../utils/perfis";
+import { confirmar } from "../utils/alerts";
 
 const formatarDataHora = (dataIso) => {
   if (!dataIso) return "-";
@@ -57,6 +60,13 @@ export function Movimentacoes() {
   const [loadingBase, setLoadingBase] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const { usuario } = useAuth();
+  const podeExcluirMovimentacao = pode(
+    usuario,
+    "movimentacoes.excluir",
+    ["ADMIN", "DESENVOLVEDOR"].includes(usuario?.role),
+  );
+  const [excluindoMovimentacaoId, setExcluindoMovimentacaoId] = useState(null);
 
   const [abaAtiva, setAbaAtiva] = useEstadoTela("abaAtiva", "fichas");
 
@@ -233,6 +243,27 @@ export function Movimentacoes() {
       valor_entrada_maquininha_pix:
         movimentacao.valor_entrada_maquininha_pix || "",
     });
+  };
+
+  const excluirMovimentacao = async (mov) => {
+    const confirmado = await confirmar({
+      title: "Excluir movimentação?",
+      text: "O que foi abastecido volta para o estoque da loja, e a movimentação sai do faturamento, das fichas e dos relatórios. Se já houver movimentação mais nova da máquina, registro de dinheiro ou mês fechado com ela, o sistema não exclui e explica o motivo.",
+      confirmButtonText: "Excluir",
+    });
+    if (!confirmado) return;
+    try {
+      setExcluindoMovimentacaoId(mov.id);
+      setError("");
+      setSuccess("");
+      await api.delete(`/movimentacoes/${mov.id}`);
+      setSuccess("Movimentação excluída. O estoque abastecido voltou para a loja.");
+      await carregarFichas(filtrosFichasAplicados);
+    } catch (err) {
+      setError(err.response?.data?.error || "Erro ao excluir movimentação.");
+    } finally {
+      setExcluindoMovimentacaoId(null);
+    }
   };
 
   const cancelarEdicao = () => {
@@ -594,7 +625,7 @@ export function Movimentacoes() {
                               {mov.observacoes || "-"}
                             </td>
                             <td>
-                              <div className="flex justify-end">
+                              <div className="flex justify-end gap-2">
                                 <button
                                   type="button"
                                   className="btn-secondary px-3 py-2 text-xs whitespace-nowrap"
@@ -602,6 +633,16 @@ export function Movimentacoes() {
                                 >
                                   Editar
                                 </button>
+                                {podeExcluirMovimentacao && (
+                                  <button
+                                    type="button"
+                                    className="rounded-md bg-red-600 px-3 py-2 text-xs font-bold text-white whitespace-nowrap hover:bg-red-700 disabled:opacity-60"
+                                    disabled={excluindoMovimentacaoId === mov.id}
+                                    onClick={() => excluirMovimentacao(mov)}
+                                  >
+                                    🗑️ Excluir
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>

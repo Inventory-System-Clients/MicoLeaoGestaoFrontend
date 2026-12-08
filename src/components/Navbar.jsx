@@ -156,6 +156,12 @@ export function Navbar() {
           icon: "🎁",
           roles: CADASTRO_ROLES,
         },
+        {
+          to: "/veiculos",
+          label: "Veículos",
+          icon: "🚚",
+          roles: [...CADASTRO_ROLES, "FUNCIONARIO"],
+        },
         { to: "/usuarios", label: "Usuários", icon: "👥", roles: ADMIN_ROLES },
         {
           to: "/controle-ponto",
