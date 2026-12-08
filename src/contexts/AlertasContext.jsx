@@ -78,12 +78,6 @@ const DEFINICAO_TIPOS = [
     cor: "blue",
   },
   {
-    id: "lacres-divergentes",
-    label: "Lacres divergentes",
-    icone: "🔏",
-    cor: "red",
-  },
-  {
     id: "compra-pendente",
     label: "Compra pendente",
     icone: "🛒",
@@ -162,7 +156,6 @@ export function AlertasProvider({ children }) {
         extintorRes,
         contratoRes,
         carrinhoTransitoRes,
-        lacresDivergentesRes,
         comprasPendentesRes,
         sugestoesCompraPendentesRes,
         divergenciaBlinkRes,
@@ -206,7 +199,6 @@ export function AlertasProvider({ children }) {
         api
           .get("/lacres/alertas/em-transito")
           .catch(() => ({ data: { alertas: [] } })),
-        api.get("/lacres/divergentes").catch(() => ({ data: [] })),
         api
           .get("/compras", { params: { status: "PESQUISANDO,COMPRADO" } })
           .catch(() => ({ data: [] })),
@@ -245,17 +237,6 @@ export function AlertasProvider({ children }) {
       const veiculosItens = Array.isArray(veiculosRes.data)
         ? veiculosRes.data
         : [];
-      const lacresDivergentesItens = Array.isArray(lacresDivergentesRes.data)
-        ? lacresDivergentesRes.data.map((lacre) => ({
-            id: lacre.id,
-            titulo: `Lacre ${lacre.numero}`,
-            mensagem: `Esperado ${lacre.numero} — digitado ${lacre.numeroDigitado}`,
-            lojaNome: lacre.envio?.lojaDestino?.nome,
-            lojaId: lacre.envio?.lojaDestino?.id,
-            createdAt: lacre.conferidoEm,
-          }))
-        : [];
-
       const compraPendenteItens = Array.isArray(comprasPendentesRes.data)
         ? comprasPendentesRes.data.map((compra) => ({
             id: compra.id,
@@ -349,10 +330,6 @@ export function AlertasProvider({ children }) {
         {
           id: "carrinho-transito",
           itens: extrairAlertas(carrinhoTransitoRes.data),
-        },
-        {
-          id: "lacres-divergentes",
-          itens: lacresDivergentesItens,
         },
         { id: "compra-pendente", itens: compraPendenteItens },
         {

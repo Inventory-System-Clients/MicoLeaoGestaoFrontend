@@ -18,7 +18,6 @@ const STATUS_LACRE = {
   SEPARADO: { label: "Separado", cor: "bg-amber-100 text-amber-800" },
   EM_TRANSITO: { label: "Em trânsito", cor: "bg-sky-100 text-sky-800" },
   CONFERIDO: { label: "Conferido", cor: "bg-emerald-100 text-emerald-800" },
-  DIVERGENTE: { label: "Divergente", cor: "bg-rose-100 text-rose-800" },
 };
 
 // Situação do envio (a partir dos lacres)
@@ -33,12 +32,12 @@ const SITUACOES = [
 const situacaoDoEnvio = (envio) => {
   const lacres = envio.lacres || [];
   if (!envio.despachadoEm) return "BAIXA";
-  if (lacres.some((l) => l.status === "DIVERGENTE")) return "PROBLEMA";
   if (lacres.length && lacres.every((l) => l.status === "CONFERIDO")) return "CONFERIDO";
   return "TRANSITO";
 };
 const tentativasErradas = (envio) => (envio.lacres || []).reduce((t, l) => t + (l.tentativas || []).length, 0);
-const ehProblema = (envio) => situacaoDoEnvio(envio) === "PROBLEMA" || (tentativasErradas(envio) > 0 && situacaoDoEnvio(envio) === "TRANSITO");
+// "Com problema" = ainda em trânsito e alguém já digitou número errado.
+const ehProblema = (envio) => tentativasErradas(envio) > 0 && situacaoDoEnvio(envio) === "TRANSITO";
 
 const PERIODOS = [
   { chave: "7", rotulo: "7 dias" },
@@ -332,15 +331,6 @@ function LinhaEnvio({ envio, aberto, aoAbrir, aoMudar, aoErro }) {
       setEnviando(false);
     }
   };
-  const reabrir = async (lacreId) => {
-    aoErro("");
-    try {
-      await api.patch(`/lacres/${lacreId}/reabrir`);
-      await aoMudar("Lacre reaberto para nova conferência.");
-    } catch (e) {
-      aoErro(e.response?.data?.error || "Erro ao reabrir lacre");
-    }
-  };
 
   return (
     <div className={`overflow-hidden rounded-2xl border bg-white shadow-sm transition ${aberto ? "border-gray-300 shadow-md" : "border-gray-100"}`}>
@@ -410,16 +400,6 @@ function LinhaEnvio({ envio, aberto, aoAbrir, aoMudar, aoErro }) {
                     <p className="mt-1 text-xs text-emerald-700">
                       ✅ {lacre.conferidoPor?.nome || "-"} · {dataHora(lacre.conferidoEm)}
                     </p>
-                  )}
-                  {lacre.status === "DIVERGENTE" && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-800">
-                      <span>
-                        Digitado <b>{lacre.numeroDigitado}</b> por {lacre.conferidoPor?.nome || "-"} ({dataHora(lacre.conferidoEm)})
-                      </span>
-                      <button type="button" onClick={() => reabrir(lacre.id)} className="rounded-lg border border-rose-200 bg-white px-2 py-1 font-semibold hover:bg-rose-100">
-                        Reabrir conferência
-                      </button>
-                    </div>
                   )}
                   {(lacre.tentativas || []).length > 0 && (
                     <details className="mt-2 text-xs">

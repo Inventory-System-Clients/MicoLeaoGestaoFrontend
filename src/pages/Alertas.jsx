@@ -170,14 +170,6 @@ function ItemGenerico({ item, tipo }) {
             Ver envios →
           </Link>
         )}
-        {tipo.id === "lacres-divergentes" && (
-          <Link
-            to="/conferencia-lacre"
-            className="text-sm font-bold text-red-700 hover:text-red-900"
-          >
-            Ver lacres divergentes →
-          </Link>
-        )}
         {tipo.id === "compra-pendente" && (
           <Link
             to="/compras"
@@ -219,21 +211,6 @@ export default function Alertas() {
       );
     } finally {
       setAdiandoId(null);
-    }
-  };
-
-  const handleResolverLacre = async (lacreId) => {
-    try {
-      setErroResolucao("");
-      setResolvendoId(lacreId);
-      await api.patch(`/lacres/${lacreId}/resolver`);
-      await recarregar();
-    } catch (error) {
-      setErroResolucao(
-        error.response?.data?.error || "Falha ao resolver o lacre divergente",
-      );
-    } finally {
-      setResolvendoId(null);
     }
   };
 
@@ -359,41 +336,6 @@ export default function Alertas() {
               ) : tipo.total === 0 ? (
                 <div className="rounded-lg border border-dashed border-white/90 bg-white/60 p-8 text-center text-sm text-gray-500">
                   Nenhum alerta neste tipo.
-                </div>
-              ) : tipo.id === "lacres-divergentes" ? (
-                <div className="space-y-3">
-                  {tipo.itens.map((item) => (
-                    <article
-                      key={item.id}
-                      className="flex flex-col gap-3 rounded-lg border border-red-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div>
-                        <p className="font-bold text-gray-900">{item.titulo}</p>
-                        <p className="text-sm text-gray-600">{item.mensagem}</p>
-                        {item.lojaNome && (
-                          <p className="text-sm text-gray-600">
-                            Loja: <strong>{item.lojaNome}</strong>
-                          </p>
-                        )}
-                        {item.createdAt && (
-                          <p className="text-sm text-gray-600">
-                            Registrado em:{" "}
-                            <strong>{formatarData(item.createdAt)}</strong>
-                          </p>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleResolverLacre(item.id)}
-                        disabled={resolvendoId === item.id}
-                        className="btn-secondary text-sm disabled:opacity-60"
-                      >
-                        {resolvendoId === item.id
-                          ? "Resolvendo..."
-                          : "Marcar como resolvido"}
-                      </button>
-                    </article>
-                  ))}
                 </div>
               ) : tipo.id === "divergencia-blink" ? (
                 <div className="space-y-3">
