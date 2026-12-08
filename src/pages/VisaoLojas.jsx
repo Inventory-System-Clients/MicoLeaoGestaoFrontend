@@ -10,9 +10,9 @@ import { AlertBox } from "../components/UIComponents";
 import { useAuth } from "../contexts/AuthContext";
 import { filtrarLojasOperacionais, ehDepositoPrincipal } from "../utils/lojas";
 import { confirmar } from "../utils/alerts";
+import { useConfiguracoes, valorConfig } from "../utils/configuracoes";
 import { pode } from "../utils/perfis";
 
-const DIAS_SEM_MOVIMENTACAO = 15;
 
 const numero = (valor) => Number(valor || 0);
 const reais = (valor) =>
@@ -25,7 +25,10 @@ const normalizar = (texto) =>
 
 // Mesma regra do alerta "Prêmios fora do esperado" (Alertas): fora do
 // esperado a partir de 10% a mais ou a menos que o "Jogadas por prêmio".
-const PERCENTUAL_ALERTA_JOGADAS = 10;
+// Valores das Configurações (Desenvolvimento), iguais aos do servidor
+const percentualAlertaJogadas = () => valorConfig("alertas.jogadasPercentual", 10);
+const diasSemMovimentacao = () => valorConfig("alertas.diasMaquinaParada", 15);
+const diasAvisoExtintor = () => valorConfig("alertas.diasExtintor", 30);
 
 // Espelha o cálculo de backend/src/controllers/relatorioController.js
 // (alertasBomDesempenho) pra loja e alerta mostrarem o mesmo número.
@@ -84,7 +87,7 @@ const calcularAlertasJogadas = (maquinasDaLoja, movimentacoes) => {
     );
 
     const percentual = Number(((diferenca / jogadasEsperadas) * 100).toFixed(1));
-    if (Math.abs(percentual) >= PERCENTUAL_ALERTA_JOGADAS) {
+    if (Math.abs(percentual) >= percentualAlertaJogadas()) {
       alertas.push({
         maquinaId: maquina.id,
         maquinaNome: maquina.nome || maquina.codigo || "Máquina",
@@ -133,7 +136,7 @@ const obterProximoExtintor = (loja) => {
   return dataAntiga ? { dataVencimento: dataAntiga } : null;
 };
 
-const DIAS_AVISO_CONTRATO_DEFAULT = 60;
+const diasAvisoContratoPadrao = () => valorConfig("alertas.diasContrato", 60);
 
 const obterDataContrato = (loja) =>
   loja?.dataFimContrato || loja?.data_fim_contrato || null;
@@ -145,7 +148,7 @@ const obterDiasAvisoContratoEfetivo = (loja) => {
   const padrao = loja?.diasAvisoContrato ?? loja?.dias_aviso_contrato;
   return padrao !== null && padrao !== undefined
     ? numero(padrao)
-    : DIAS_AVISO_CONTRATO_DEFAULT;
+    : diasAvisoContratoPadrao();
 };
 
 const montarStatusLoja = ({ loja, pendencias, manutencoesAbertas, diasSemMov }) => {
@@ -172,7 +175,7 @@ const montarStatusLoja = ({ loja, pendencias, manutencoesAbertas, diasSemMov }) 
     };
   }
 
-  if (diasSemMov !== null && diasSemMov >= DIAS_SEM_MOVIMENTACAO) {
+  if (diasSemMov !== null && diasSemMov >= diasSemMovimentacao()) {
     return {
       label: "Sem movimentação",
       className: "bg-red-100 text-red-700 border-red-200",
@@ -196,11 +199,11 @@ const montarPontosAtencao = (item) => {
     pontos.push(`${item.itensAbaixoMinimo.length} produto(s) abaixo do estoque mínimo`);
   }
 
-  if (item.diasSemMov !== null && item.diasSemMov >= DIAS_SEM_MOVIMENTACAO) {
+  if (item.diasSemMov !== null && item.diasSemMov >= diasSemMovimentacao()) {
     pontos.push(`sem movimentação há ${item.diasSemMov} dias`);
   }
 
-  if (item.diasExtintor !== null && item.diasExtintor <= 30) {
+  if (item.diasExtintor !== null && item.diasExtintor <= diasAvisoExtintor()) {
     pontos.push(
       item.diasExtintor < 0
         ? "extintor vencido"
@@ -231,6 +234,7 @@ const montarPontosAtencao = (item) => {
 // e valor da ficha. Mostra também o tipo (🎮 máquina avulsa), o shopping e a
 // loja de onde vem o estoque.
 export function VisaoLojas() {
+  useConfiguracoes(); // prazos/percentuais dos alertas (Configurações)
   const navigate = useNavigate();
   const { usuario } = useAuth();
   // Acessos (permissoes): sem ajuste vale a regra de perfil de antes
@@ -365,10 +369,10 @@ export function VisaoLojas() {
               itensAbaixoMinimo.length +
               manutencoesAbertas.length +
               alertasJogadas.length +
-              (diasSemMov !== null && diasSemMov >= DIAS_SEM_MOVIMENTACAO
+              (diasSemMov !== null && diasSemMov >= diasSemMovimentacao()
                 ? 1
                 : 0) +
-              (diasExtintor !== null && diasExtintor <= 30 ? 1 : 0) +
+              (diasExtintor !== null && diasExtintor <= diasAvisoExtintor() ? 1 : 0) +
               (contratoAlerta ? 1 : 0);
 
             const status = montarStatusLoja({
@@ -747,7 +751,7 @@ export function VisaoLojas() {
                           item.totalExtintores > 1
                             ? ` (+${item.totalExtintores - 1})`
                             : ""
-                        }${item.diasExtintor <= 30 ? " · atenção" : ""}`
+                        }${item.diasExtintor <= diasAvisoExtintor() ? " · atenção" : ""}`
                       : "Sem cadastro"}
                   </p>
                 </div>
@@ -820,7 +824,7 @@ export function VisaoLojas() {
                   <p className="mt-2 text-[11px] italic text-gray-400">
                     Meta: comparação entre jogadas por prêmio real (contador
                     IN da máquina) e a meta cadastrada: alerta a partir de{" "}
-                    {PERCENTUAL_ALERTA_JOGADAS}% a mais ou a menos. Abaixo: "Média de saída" é a
+                    {percentualAlertaJogadas()}% a mais ou a menos. Abaixo: "Média de saída" é a
                     média histórica de prêmios por visita (últimas 50
                     coletas), só informativa.
                   </p>

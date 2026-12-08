@@ -5,6 +5,8 @@ import { Navbar } from "../components/Navbar";
 import { AlertBox } from "../components/UIComponents";
 import { useAuth } from "../contexts/AuthContext";
 import api from "../services/api";
+import { ConfiguracoesSistema } from "../components/ConfiguracoesSistema";
+import { pode } from "../utils/perfis";
 
 const colunas = [
   { status: "PENDENTE", titulo: "Pendentes", cor: "border-orange-200 bg-orange-50" },
@@ -23,6 +25,9 @@ const sugestaoVazia = { titulo: "", descricao: "" };
 export function Desenvolvimento() {
   const { usuario } = useAuth();
   const isDev = usuario?.role === "DESENVOLVEDOR";
+  // 08/12/2026: a tela abre em Configurações; as sugestões ficam na outra aba
+  const [aba, setAba] = useState("config");
+  const veSugestoes = pode(usuario, "desenvolvimento.ver", true);
   const [loading, setLoading] = useState(true);
   const [sugestoes, setSugestoes] = useState([]);
   const [mostrarForm, setMostrarForm] = useState(false);
@@ -46,8 +51,12 @@ export function Desenvolvimento() {
   };
 
   useEffect(() => {
+    if (!veSugestoes) {
+      setLoading(false);
+      return;
+    }
     carregarSugestoes();
-  }, []);
+  }, [veSugestoes]);
 
   const criarSugestao = async (event) => {
     event.preventDefault();
@@ -124,7 +133,7 @@ export function Desenvolvimento() {
     });
   }, [sugestoes, filtro]);
 
-  if (loading) return <PageLoader />;
+  if (loading && aba === "sugestoes") return <PageLoader />;
 
   return (
     <div className="min-h-screen bg-background-light bg-pattern teddy-pattern">
@@ -134,17 +143,42 @@ export function Desenvolvimento() {
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Desenvolvimento</h1>
             <p className="mt-2 text-gray-600">
-              Kanban de melhorias, respostas, desenvolvimento e entrega.
+              Configurações do sistema (prazos e porcentagens dos alertas) e sugestões de melhoria.
             </p>
           </div>
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => setMostrarForm((prev) => !prev)}
-          >
-            Criar sugestao
-          </button>
+          {aba === "sugestoes" && (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => setMostrarForm((prev) => !prev)}
+            >
+              Criar sugestao
+            </button>
+          )}
         </div>
+
+        <div className="mb-6 flex gap-2">
+          {[
+            ["config", "⚙️ Configurações"],
+            ...(veSugestoes ? [["sugestoes", "💡 Sugestões"]] : []),
+          ].map(([valor, rotulo]) => (
+            <button
+              key={valor}
+              type="button"
+              onClick={() => setAba(valor)}
+              className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+                aba === valor ? "bg-gray-900 text-white" : "bg-white text-gray-700 shadow-sm hover:bg-gray-50"
+              }`}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </div>
+
+        {aba === "config" ? (
+          <ConfiguracoesSistema />
+        ) : (
+        <>
 
         {error && <AlertBox type="error" message={error} onClose={() => setError("")} />}
         {success && (
@@ -346,6 +380,8 @@ export function Desenvolvimento() {
             );
           })}
         </section>
+        </>
+        )}
       </main>
       <Footer />
     </div>
