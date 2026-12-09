@@ -84,6 +84,8 @@ export function Navbar() {
         { to: "/conferencia-lacre", label: "Conferência de Lacre", icon: "🔏" },
         // Trocadoras de ficha (Blynk): admin; liberável em Acessos (blynk.ver)
         { to: "/blynk", label: "Blynk · Trocadoras", icon: "⚡", roles: ADMIN_ROLES },
+        // Terminais do VendTEF (Vending Pago): admin; liberável em Acessos (vendpago.ver)
+        { to: "/vending-pago", label: "Vending Pago · Terminais", icon: "💳", roles: ADMIN_ROLES },
       ],
     },
     {

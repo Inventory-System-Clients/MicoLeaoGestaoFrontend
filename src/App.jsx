@@ -47,6 +47,7 @@ import { NovaMovimentacao } from "./pages/NovaMovimentacao";
 import { Tarefas } from "./pages/Tarefas";
 import { Malotes } from "./pages/Malotes";
 import { Blynk } from "./pages/Blynk";
+import { VendingPago } from "./pages/VendingPago";
 import { Calendario } from "./pages/Calendario";
 import { GastosVariaveis } from "./pages/GastosVariaveis";
 import { RegistroDinheiro } from "./pages/RegistroDinheiro";
@@ -523,6 +524,14 @@ function App() {
             element={
               <PrivateRoute adminOnly>
                 <Blynk />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/vending-pago"
+            element={
+              <PrivateRoute adminOnly>
+                <VendingPago />
               </PrivateRoute>
             }
           />
