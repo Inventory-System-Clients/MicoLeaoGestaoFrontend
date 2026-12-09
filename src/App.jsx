@@ -13,6 +13,9 @@ import { Shoppings } from "./pages/Shoppings";
 import { LojaForm } from "./pages/LojaForm";
 import { ProjetosLoja } from "./pages/ProjetosLoja";
 import { ProjetoLojaForm } from "./pages/ProjetoLojaForm";
+import { Campanhas } from "./pages/Campanhas";
+import { CampanhaForm } from "./pages/CampanhaForm";
+import { CampanhaDetalhe } from "./pages/CampanhaDetalhe";
 import { LojaDetalhes } from "./pages/LojaDetalhes";
 import { VisaoLojas } from "./pages/VisaoLojas";
 import { VisaoMaquinas } from "./pages/VisaoMaquinas";
@@ -242,6 +245,38 @@ function App() {
             element={
               <PrivateRoute adminOnly>
                 <ProjetoLojaForm />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/campanhas"
+            element={
+              <PrivateRoute adminOnly>
+                <Campanhas />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/campanhas/nova"
+            element={
+              <PrivateRoute adminOnly>
+                <CampanhaForm />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/campanhas/:id/editar"
+            element={
+              <PrivateRoute adminOnly>
+                <CampanhaForm />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/campanhas/:id"
+            element={
+              <PrivateRoute adminOnly>
+                <CampanhaDetalhe />
               </PrivateRoute>
             }
           />

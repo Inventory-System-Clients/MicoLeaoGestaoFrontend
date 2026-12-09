@@ -209,6 +209,12 @@ export function Navbar() {
           icon: "🏗️",
           roles: ADMIN_ROLES,
         },
+        {
+          to: "/campanhas",
+          label: "Campanhas",
+          icon: "🎪",
+          roles: ADMIN_ROLES,
+        },
       ],
     },
     {

@@ -52,7 +52,14 @@ const gradeDoMes = (mes) => {
 const lerFiltros = () => {
   try {
     const salvo = JSON.parse(localStorage.getItem(CHAVE_FILTROS) || "null");
-    if (Array.isArray(salvo)) return new Set(salvo);
+    if (Array.isArray(salvo)) {
+      // Categoria que surgiu depois que o filtro foi salvo começa visível
+      const conhecidas = JSON.parse(localStorage.getItem(`${CHAVE_FILTROS}.conhecidas`) || "null");
+      const novas = Array.isArray(conhecidas)
+        ? Object.keys(CATEGORIAS_CALENDARIO).filter((c) => !conhecidas.includes(c))
+        : ["campanha"];
+      return new Set([...salvo, ...novas]);
+    }
   } catch {
     // sem armazenamento: mostra tudo
   }
@@ -249,6 +256,7 @@ export function Calendario() {
       else novo.add(categoria);
       try {
         localStorage.setItem(CHAVE_FILTROS, JSON.stringify([...novo]));
+        localStorage.setItem(`${CHAVE_FILTROS}.conhecidas`, JSON.stringify(Object.keys(CATEGORIAS_CALENDARIO)));
       } catch {
         // sem armazenamento: só não lembra
       }

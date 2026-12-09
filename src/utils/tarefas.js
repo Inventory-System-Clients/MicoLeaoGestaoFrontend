@@ -50,6 +50,7 @@ export const CATEGORIAS_CALENDARIO = {
   manutencao: { nome: "Manutenção", icone: "🛠️", cor: "bg-yellow-50 text-yellow-800 border-yellow-200" },
   rota: { nome: "Rotas", icone: "🚚", cor: "bg-sky-50 text-sky-800 border-sky-200" },
   projeto: { nome: "Projetos loja", icone: "🏗️", cor: "bg-violet-50 text-violet-800 border-violet-200" },
+  campanha: { nome: "Campanhas", icone: "🎪", cor: "bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200" },
   transferencia: { nome: "Transferências", icone: "🔁", cor: "bg-indigo-50 text-indigo-800 border-indigo-200" },
   gasto: { nome: "Gastos variáveis", icone: "🧾", cor: "bg-stone-100 text-stone-700 border-stone-200" },
   compra: { nome: "Compras", icone: "🛒", cor: "bg-teal-50 text-teal-800 border-teal-200" },
