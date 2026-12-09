@@ -165,15 +165,37 @@ function Tanque({ nivel }) {
   );
 }
 
+// Deixa claro qual trocadora do Blynk está ligada a qual máquina do sistema
+const VINCULO = {
+  cadastrado: { texto: "escolhida na tela", cor: "bg-emerald-50 text-emerald-700" },
+  pelo_nome: { texto: "ligada pelo nome · confira", cor: "bg-amber-50 text-amber-700" },
+};
+function LigacaoBlynk({ t, escuro = false }) {
+  const v = VINCULO[t.trocadora?.vinculo];
+  return (
+    <div className={`mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-xs ${escuro ? "text-white/70" : "text-gray-600"}`}>
+      <span className={`rounded-md px-1.5 py-0.5 font-semibold ${escuro ? "bg-white/10" : "bg-gray-100 text-gray-800"}`}>Trocadora {t.maquina?.codigo}</span>
+      <span aria-hidden>⇄</span>
+      <span className="min-w-0 truncate" title={`Nome no Blynk: ${t.trocadora?.nome || "-"}`}>
+        Blynk: <b className={escuro ? "text-white" : "text-gray-900"}>{t.trocadora?.nome || "—"}</b>
+      </span>
+      {v && !escuro && <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${v.cor}`}>{v.texto}</span>}
+    </div>
+  );
+}
+const nomeTrocadora = (t) => (t.trocadorasNaLoja > 1 ? `${t.loja.nome} · ${t.maquina?.codigo}` : t.loja.nome);
+
 function Kpi({ titulo, valor, detalhe, icone, destaque, children }) {
   return (
-    <div className={`rounded-2xl border p-4 shadow-sm ${destaque ? "border-transparent bg-linear-to-br from-neutral-900 to-red-950 text-white" : "border-gray-200 bg-white"}`}>
-      <div className={`flex items-center gap-2 text-sm font-medium ${destaque ? "text-white/70" : "text-gray-500"}`}>
+    // @container: o número cresce conforme a largura do próprio card (no
+    // painel lateral o card é estreito mesmo em tela grande)
+    <div className={`@container min-w-0 overflow-hidden rounded-2xl border p-3 shadow-sm sm:p-4 ${destaque ? "border-transparent bg-linear-to-br from-neutral-900 to-red-950 text-white" : "border-gray-200 bg-white"}`}>
+      <div className={`flex min-w-0 items-center gap-2 text-sm font-medium ${destaque ? "text-white/70" : "text-gray-500"}`}>
         <span>{icone}</span>
-        {titulo}
+        <span className="truncate">{titulo}</span>
       </div>
-      <div className="mt-1 text-2xl font-extrabold tracking-tight md:text-3xl">{valor}</div>
-      {detalhe && <div className={`mt-1 text-xs ${destaque ? "text-white/70" : "text-gray-500"}`}>{detalhe}</div>}
+      <div className="mt-1 whitespace-nowrap text-lg font-extrabold tracking-tight tabular-nums @[8rem]:text-xl @[11rem]:text-2xl @[14rem]:text-3xl">{valor}</div>
+      {detalhe && <div className={`mt-1 text-xs break-words ${destaque ? "text-white/70" : "text-gray-500"}`}>{detalhe}</div>}
       {children}
     </div>
   );
@@ -326,7 +348,7 @@ function CalendarioCalor({ dias, inicio, fim }) {
 }
 
 // ------------------------------------------------------------ detalhes
-function PainelDetalhes({ item, periodo, onFechar, podeReiniciar, aoReiniciar }) {
+function PainelDetalhes({ item, periodo, onFechar, podeReiniciar, aoReiniciar, podeVincular, dispositivos, aoLigar }) {
   const [aba, setAba] = useState("resumo");
   const [vendas, setVendas] = useState(null);
   const [carregandoVendas, setCarregandoVendas] = useState(false);
@@ -343,7 +365,7 @@ function PainelDetalhes({ item, periodo, onFechar, podeReiniciar, aoReiniciar })
     setCarregandoVendas(true);
     setErroVendas("");
     try {
-      const { data } = await api.get(`/blynk/lojas/${item.loja.id}/ultimas-vendas`);
+      const { data } = await api.get(`/blynk/maquinas/${item.id}/ultimas-vendas`);
       setVendas(data);
     } catch (e) {
       setErroVendas(mensagemErro(e, "Não foi possível ler as últimas vendas."));
@@ -375,14 +397,30 @@ function PainelDetalhes({ item, periodo, onFechar, podeReiniciar, aoReiniciar })
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="text-xs font-semibold uppercase tracking-wide text-gray-400">{item.loja.shopping?.nome || "Sem shopping"}</div>
-              <h2 className="text-2xl font-extrabold text-gray-900">{item.loja.nome}</h2>
+              <h2 className="text-2xl font-extrabold text-gray-900">{nomeTrocadora(item)}</h2>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                 <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold ${sit.cor} border-gray-200`}>
                   {sit.icone} {sit.nome}
                 </span>
-                <span>Trocadora: {item.trocadora?.nome}</span>
-                {item.trocadora?.vinculo === "pelo_nome" && <span className="rounded bg-gray-100 px-1.5">ligada pelo nome</span>}
               </div>
+              <LigacaoBlynk t={item} />
+              {podeVincular && (
+                <label className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                  Trocar a trocadora do Blynk:
+                  <select
+                    className="select-field max-w-xs py-1 text-xs"
+                    value={String(item.trocadora?.id || "")}
+                    onChange={(e) => aoLigar(item.id, e.target.value)}
+                  >
+                    {(dispositivos || []).map((d) => (
+                      <option key={d.id} value={String(d.id)}>{d.nome} ({d.status})</option>
+                    ))}
+                  </select>
+                  {item.trocadora?.vinculo === "cadastrado" && (
+                    <button type="button" className="underline hover:text-gray-800" onClick={() => aoLigar(item.id, "")}>voltar a ligar pelo nome</button>
+                  )}
+                </label>
+              )}
             </div>
             <button type="button" onClick={onFechar} className="rounded-full p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label="Fechar">
               ✕
@@ -634,7 +672,7 @@ function JanelaReinicio({ pedido, simulado, onFechar, aoTerminar }) {
     const relogio = setInterval(() => setAgora(Date.now()), 1000);
     const consulta = setInterval(async () => {
       try {
-        const { data } = await api.get(`/blynk/lojas/${item.loja.id}/reinicio`);
+        const { data } = await api.get(`/blynk/maquinas/${item.id}/reinicio`);
         if (data) setEstado(data);
         if (data && !data.emAndamento) {
           clearInterval(consulta);
@@ -649,12 +687,12 @@ function JanelaReinicio({ pedido, simulado, onFechar, aoTerminar }) {
       clearInterval(relogio);
       clearInterval(consulta);
     };
-  }, [etapa, item.loja.id, aoTerminar]);
+  }, [etapa, item.id, aoTerminar]);
 
   const enviar = async () => {
     setErro("");
     try {
-      const { data } = await api.post(`/blynk/lojas/${item.loja.id}/reiniciar`, { alvo, motivo, confirmado: true });
+      const { data } = await api.post(`/blynk/maquinas/${item.id}/reiniciar`, { alvo, motivo, confirmado: true });
       setEstado(data);
       setEtapa("acompanhando");
     } catch (e) {
@@ -675,7 +713,8 @@ function JanelaReinicio({ pedido, simulado, onFechar, aoTerminar }) {
         <h3 className="text-2xl font-extrabold text-gray-900">
           {a.icone} {a.nome}
         </h3>
-        <p className="text-sm text-gray-500">{item.loja.nome} · {item.trocadora?.nome}</p>
+        <p className="text-sm text-gray-500">{item.loja.nome}</p>
+        <LigacaoBlynk t={item} />
 
         {simulado && (
           <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
@@ -693,7 +732,7 @@ function JanelaReinicio({ pedido, simulado, onFechar, aoTerminar }) {
             <label className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
               <input type="checkbox" className="mt-0.5" checked={certeza} onChange={(e) => setCerteza(e.target.checked)} />
               <span>
-                Confirmo que quero <b>{a.nome.toLowerCase()}</b> da loja <b>{item.loja.nome}</b> agora.
+                Confirmo que quero <b>{a.nome.toLowerCase()}</b> da trocadora <b>{item.maquina?.codigo}</b> ({item.trocadora?.nome}) da loja <b>{item.loja.nome}</b> agora.
               </span>
             </label>
             {erro && <p className="text-sm text-red-600">{erro}</p>}
@@ -806,9 +845,9 @@ function ModoTv({ dados, resumo, ranking, onSair }) {
               {dados.trocadoras.map((t) => {
                 const s = situacao(t);
                 return (
-                  <div key={t.loja.id} className="rounded-xl bg-white/5 p-3">
+                  <div key={t.id} className="rounded-xl bg-white/5 p-3">
                     <div className="mb-1.5 flex items-center justify-between text-sm">
-                      <span className="truncate font-semibold">{t.loja.nome}</span>
+                      <span className="truncate font-semibold">{nomeTrocadora(t)}</span>
                       <span className="flex items-center gap-1.5 text-xs text-white/70"><span className={`h-2.5 w-2.5 rounded-full ${s.ponto} ${s.chave === "pronta" ? "animate-pulse" : ""}`} />{s.nome}</span>
                     </div>
                     <Lcd texto={t.estado?.lcd} />
@@ -902,7 +941,7 @@ export function Blynk() {
   const trocadoras = useMemo(() => dados?.trocadoras || [], [dados]);
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase();
-    return termo ? trocadoras.filter((t) => `${t.loja.nome} ${t.loja.shopping?.nome || ""}`.toLowerCase().includes(termo)) : trocadoras;
+    return termo ? trocadoras.filter((t) => `${t.loja.nome} ${t.loja.shopping?.nome || ""} ${t.maquina?.codigo || ""} ${t.trocadora?.nome || ""}`.toLowerCase().includes(termo)) : trocadoras;
   }, [trocadoras, busca]);
 
   const resumo = useMemo(() => {
@@ -941,15 +980,15 @@ export function Blynk() {
     () =>
       trocadoras
         .map((t) => ({
-          id: t.loja.id,
-          nome: t.loja.nome,
+          id: t.id,
+          nome: nomeTrocadora(t),
           valor: Number((rankingPor === "hoje" ? t.agora?.dia?.total : rankingPor === "mes" ? t.agora?.mes?.total : t.periodo?.total) || 0),
         }))
         .sort((x, y) => y.valor - x.valor),
     [trocadoras, rankingPor],
   );
   const rankingHoje = useMemo(
-    () => trocadoras.map((t) => ({ id: t.loja.id, nome: t.loja.nome, valor: Number(t.agora?.dia?.total || 0) })).sort((x, y) => y.valor - x.valor),
+    () => trocadoras.map((t) => ({ id: t.id, nome: nomeTrocadora(t), valor: Number(t.agora?.dia?.total || 0) })).sort((x, y) => y.valor - x.valor),
     [trocadoras],
   );
 
@@ -976,16 +1015,16 @@ export function Blynk() {
     return [...m.values()].sort((a, b) => b.periodo - a.periodo);
   }, [trocadoras]);
 
-  const aberto = trocadoras.find((t) => t.loja.id === abertoId);
+  const aberto = trocadoras.find((t) => t.id === abertoId);
   const opcoes = dados?.opcoes || { shoppings: [], lojas: [] };
   const lojasDoFiltro = opcoes.lojas.filter((l) => !filtros.shoppingId || l.shoppingId === filtros.shoppingId);
   const fecharDetalhes = useCallback(() => setAbertoId(null), []);
   const depoisDoReinicio = useCallback(() => carregar(true), [carregar]);
   const sairDaTv = useCallback(() => setTv(false), []);
 
-  const vincular = async (lojaId, deviceId) => {
+  const vincular = async (maquinaId, deviceId) => {
     try {
-      await api.put(`/blynk/lojas/${lojaId}/trocadora`, { deviceId: deviceId || null });
+      await api.put(`/blynk/maquinas/${maquinaId}/trocadora`, { deviceId: deviceId || null });
       carregar(true);
     } catch (e) {
       setErro(mensagemErro(e, "Não foi possível ligar a trocadora."));
@@ -1135,24 +1174,25 @@ export function Blynk() {
             <div>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-bold text-gray-900">📟 Trocadoras ({visiveis.length})</h2>
-                <input className="input-field max-w-xs" placeholder="Buscar loja ou shopping..." value={busca} onChange={(e) => setBusca(e.target.value)} />
+                <input className="input-field max-w-xs" placeholder="Buscar loja, shopping, código ou nome no Blynk..." value={busca} onChange={(e) => setBusca(e.target.value)} />
               </div>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {visiveis.map((t) => {
                   const s = situacao(t);
                   return (
                     <div
-                      key={t.loja.id}
+                      key={t.id}
                       role="button"
                       tabIndex={0}
-                      onClick={() => setAbertoId(t.loja.id)}
-                      onKeyDown={(e) => e.key === "Enter" && setAbertoId(t.loja.id)}
+                      onClick={() => setAbertoId(t.id)}
+                      onKeyDown={(e) => e.key === "Enter" && setAbertoId(t.id)}
                       className="group cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="truncate text-xs font-semibold uppercase tracking-wide text-gray-400">{t.loja.shopping?.nome || "Sem shopping"}</div>
-                          <div className="truncate text-lg font-bold text-gray-900">{t.loja.nome}</div>
+                          <div className="truncate text-lg font-bold text-gray-900">{nomeTrocadora(t)}</div>
+                          <LigacaoBlynk t={t} />
                         </div>
                         <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold ${s.cor} border-gray-200`}>
                           <span className={`h-2 w-2 rounded-full ${s.ponto} ${s.chave === "pronta" ? "animate-pulse" : ""}`} />
@@ -1237,33 +1277,42 @@ export function Blynk() {
               )}
             </div>
 
-            {/* Ligar trocadora ↔ loja */}
-            {(dados.lojasSemTrocadora?.length > 0 || dados.dispositivosSemLoja?.length > 0) && (
-              <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
-                <button type="button" onClick={() => setVinculoAberto((v) => !v)} className="flex w-full items-center justify-between px-5 py-4 text-left">
-                  <span className="font-bold text-gray-900">🔗 Lojas sem trocadora ({dados.lojasSemTrocadora.length}) · trocadoras sem loja ({dados.dispositivosSemLoja.length})</span>
-                  <span className="text-sm text-gray-500">{vinculoAberto ? "Fechar ▴" : "Ver ▾"}</span>
+            {/* Ligar trocadora do Blynk ↔ máquina trocadora do sistema */}
+            {(dados.maquinasSemTrocadora?.length > 0 || dados.dispositivosSemMaquina?.length > 0) && (
+              <div className="rounded-2xl border border-amber-200 bg-white shadow-sm">
+                <button type="button" onClick={() => setVinculoAberto((v) => !v)} className="flex w-full items-center justify-between gap-2 px-5 py-4 text-left">
+                  <span className="font-bold text-gray-900">
+                    🔗 Trocadoras do sistema sem Blynk ({dados.maquinasSemTrocadora.length}) · do Blynk sem máquina ({dados.dispositivosSemMaquina.length})
+                  </span>
+                  <span className="whitespace-nowrap text-sm text-gray-500">{vinculoAberto ? "Fechar ▴" : "Ligar ▾"}</span>
                 </button>
                 {vinculoAberto && (
-                  <div className="space-y-2 border-t px-5 py-4 border-gray-200">
-                    <p className="text-xs text-gray-500">O sistema liga cada loja à trocadora de nome parecido no Blynk. Quando não acha, escolha aqui.</p>
-                    {dados.lojasSemTrocadora.map((l) => (
-                      <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2">
-                        <span className="text-sm font-medium">{l.nome} <span className="text-xs text-gray-400">{l.shopping?.nome}</span></span>
+                  <div className="space-y-2 border-t border-gray-200 px-5 py-4">
+                    <p className="text-xs text-gray-500">
+                      Cada máquina trocadora do sistema (categoria Trocadora, cadastrada na loja) fica ligada a uma trocadora do Blynk. O sistema liga sozinho quando o nome deixa claro. Quando não dá (ex.: duas lojas no mesmo shopping), escolha aqui.
+                    </p>
+                    {dados.maquinasSemTrocadora.map((m) => (
+                      <div key={m.maquina.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2">
+                        <span className="text-sm">
+                          <b>Trocadora {m.maquina.codigo}</b> · {m.loja.nome} <span className="text-xs text-gray-400">{m.loja.shopping?.nome}</span>
+                        </span>
                         {podeVincular ? (
-                          <select className="select-field max-w-xs" defaultValue="" onChange={(e) => e.target.value && vincular(l.id, e.target.value)}>
-                            <option value="">Escolher trocadora...</option>
-                            {dados.dispositivosSemLoja.map((d) => (
+                          <select className="select-field max-w-xs" defaultValue="" onChange={(e) => e.target.value && vincular(m.maquina.id, e.target.value)}>
+                            <option value="">Escolher no Blynk...</option>
+                            {dados.dispositivosSemMaquina.map((d) => (
                               <option key={d.id} value={d.id}>{d.nome} ({d.status})</option>
                             ))}
                           </select>
                         ) : (
-                          <span className="text-xs text-gray-400">sem trocadora</span>
+                          <span className="text-xs text-gray-400">sem trocadora do Blynk</span>
                         )}
                       </div>
                     ))}
-                    {dados.dispositivosSemLoja.length > 0 && dados.lojasSemTrocadora.length === 0 && (
-                      <p className="text-sm text-gray-600">Trocadoras sem loja: {dados.dispositivosSemLoja.map((d) => d.nome).join(", ")}</p>
+                    {dados.dispositivosSemMaquina.length > 0 && (
+                      <p className="pt-1 text-xs text-gray-500">
+                        No Blynk e sem máquina no sistema: {dados.dispositivosSemMaquina.map((d) => d.nome).join(", ")}
+                        {dados.maquinasSemTrocadora.length === 0 && " (cadastre a máquina como Trocadora na loja para aparecer aqui)"}
+                      </p>
                     )}
                   </div>
                 )}
@@ -1285,6 +1334,9 @@ export function Blynk() {
           onFechar={fecharDetalhes}
           podeReiniciar={podeReiniciar}
           aoReiniciar={(item, alvo) => setPedidoReinicio({ item, alvo })}
+          podeVincular={podeVincular}
+          dispositivos={dados.dispositivos}
+          aoLigar={vincular}
         />
       )}
       {pedidoReinicio && (
