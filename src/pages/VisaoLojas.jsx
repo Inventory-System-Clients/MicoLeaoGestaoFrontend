@@ -460,6 +460,18 @@ export function VisaoLojas() {
     [lojasResumo],
   );
 
+  // Avulsas do shopping escolhido (todas, se nenhum shopping está escolhido)
+  const avulsasDoShopping = useMemo(
+    () =>
+      lojasResumo.filter(
+        (item) =>
+          item.loja.tipo === "AVULSA" &&
+          (filtroShopping === "todos" ||
+            (filtroShopping === "sem" ? !item.loja.shoppingId : item.loja.shoppingId === filtroShopping)),
+      ).length,
+    [lojasResumo, filtroShopping],
+  );
+
   const shoppings = useMemo(() => {
     const mapa = new Map();
     for (const item of lojasResumo) {
@@ -577,7 +589,9 @@ export function VisaoLojas() {
           >
             <option value="todos">Lojas e avulsas</option>
             <option value="LOJA">🏪 Só lojas</option>
-            <option value="AVULSA">🎮 Só máquinas avulsas{totais.avulsas ? ` (${totais.avulsas})` : ""}</option>
+            {(avulsasDoShopping > 0 || filtroTipo === "AVULSA") && (
+              <option value="AVULSA">🎮 Só máquinas avulsas ({avulsasDoShopping})</option>
+            )}
           </select>
           {shoppings.length > 0 && (
             <select
