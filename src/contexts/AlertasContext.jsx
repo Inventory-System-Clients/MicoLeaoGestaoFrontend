@@ -238,20 +238,28 @@ export function AlertasProvider({ children }) {
         ? veiculosRes.data
         : [];
       const compraPendenteItens = Array.isArray(comprasPendentesRes.data)
-        ? comprasPendentesRes.data.map((compra) => ({
-            id: compra.id,
-            produtoNome:
-              compra.produto?.nome || compra.insumo?.nome || compra.nomeItem,
-            quantidade: compra.quantidade,
-            lojaNome: compra.loja?.nome,
-            lojaId: compra.loja?.id,
-            mensagem: `${compra.quantidade}x — ${
-              compra.status === "COMPRADO"
-                ? "comprada, aguardando recebimento"
-                : "em pesquisa"
-            }`,
-            createdAt: compra.createdAt,
-          }))
+        ? comprasPendentesRes.data.map((compra) => {
+            // Pedido tem vários itens (compra.itens)
+            const itens = Array.isArray(compra.itens) ? compra.itens : [];
+            const nomeItem = (item) =>
+              item?.produto?.nome || item?.insumo?.nome || item?.peca?.nome || item?.nomeItem || "item";
+            const resumoItens = itens.length
+              ? itens
+                  .slice(0, 3)
+                  .map((item) => `${Number(item.quantidade) ? Number(item.quantidade).toLocaleString("pt-BR") : "?"}x ${nomeItem(item)}`)
+                  .join(", ") + (itens.length > 3 ? ` e mais ${itens.length - 3}` : "")
+              : "sem itens";
+            return {
+              id: compra.id,
+              titulo: `Pedido de compra${compra.fornecedor?.nome ? ` — ${compra.fornecedor.nome}` : ""}`,
+              mensagem: `${resumoItens} — ${
+                compra.status === "COMPRADO"
+                  ? "comprado, aguardando recebimento"
+                  : "em pesquisa"
+              }`,
+              createdAt: compra.createdAt,
+            };
+          })
         : [];
 
       const sugestaoCompraPendenteItens = Array.isArray(

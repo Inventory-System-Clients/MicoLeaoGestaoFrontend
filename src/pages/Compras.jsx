@@ -308,7 +308,10 @@ export default function Compras() {
   const [mostrarNovoFornecedorInline, setMostrarNovoFornecedorInline] = useState(false);
   const [novoFornecedorInline, setNovoFornecedorInline] = useState(fornecedorInlineVazio);
   const [salvandoFornecedorInline, setSalvandoFornecedorInline] = useState(false);
-  const [secaoAtiva, setSecaoAtiva] = useState("novaCompra");
+  // ?secao=statusCompra abre direto numa aba (ex.: link "Ver compras" dos Alertas)
+  const [secaoAtiva, setSecaoAtiva] = useState(
+    () => new URLSearchParams(window.location.search).get("secao") || "novaCompra",
+  );
   const filtrosComprasIniciais = useMemo(
     () => ({
       fornecedorId: "",
@@ -2904,7 +2907,7 @@ export default function Compras() {
             </div>
           </form>
 
-          {compras.length === 0 ? (
+          {comprasPorStatus.every((grupo) => grupo.compras.length === 0) ? (
             <p className="text-sm text-gray-600">Nenhuma compra registrada.</p>
           ) : (
             <div className="space-y-5">

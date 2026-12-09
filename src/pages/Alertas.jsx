@@ -92,14 +92,13 @@ function ItemGenerico({ item, tipo }) {
   const lojaId = obterLojaId(item);
   // "código · tipo" (o campo nome da máquina guarda o produto). Monta o
   // objeto à parte: item.tipo é o tipo do alerta, não da máquina.
-  const maquinaNome = rotuloMaquina(
-    {
-      codigo: item.maquina?.codigo || item.codigoMaquina || item.maquinaCodigo,
-      tipo: item.maquina?.tipo || item.maquinaTipo,
-      nome: item.maquina?.nome || item.maquinaNome,
-    },
-    " · ",
-  );
+  const dadosMaquina = {
+    codigo: item.maquina?.codigo || item.codigoMaquina || item.maquinaCodigo,
+    tipo: item.maquina?.tipo || item.maquinaTipo,
+    nome: item.maquina?.nome || item.maquinaNome,
+  };
+  const temMaquina = Boolean(dadosMaquina.codigo || dadosMaquina.tipo || dadosMaquina.nome || maquinaId);
+  const maquinaNome = temMaquina ? rotuloMaquina(dadosMaquina, " · ") : "";
   const lojaNome = item.loja?.nome || item.lojaNome || item.maquina?.loja || "";
   const produtoNome =
     item.produto?.nome || item.produtoNome || item.nomeProduto;
@@ -113,7 +112,7 @@ function ItemGenerico({ item, tipo }) {
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <span className="font-bold text-gray-900">
             {tipo.icone}{" "}
-            {produtoNome || item.titulo || item.veiculo || maquinaNome}
+            {produtoNome || item.titulo || item.veiculo || maquinaNome || tipo.label}
           </span>
           {lojaNome && (
             <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-bold text-slate-700">
@@ -177,7 +176,7 @@ function ItemGenerico({ item, tipo }) {
         )}
         {tipo.id === "compra-pendente" && (
           <Link
-            to="/compras"
+            to="/compras?secao=statusCompra"
             className="text-sm font-bold text-amber-700 hover:text-amber-900"
           >
             Ver compras →
