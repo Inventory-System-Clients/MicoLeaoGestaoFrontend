@@ -823,7 +823,10 @@ export function Relatorios() {
               "",
           ).trim();
 
-          if (!Number.isNaN(valorRegistro)) {
+          // Gasto salvo só existe nos registros antigos de "total da loja";
+          // os fechamentos por máquina (desde 09/12/2026) não guardam gasto,
+          // então vale o gasto calculado pelo relatório
+          if (registrosPreferidos.length > 0 && !Number.isNaN(valorRegistro)) {
             gastoTotalDoRegistrar = valorRegistro;
           }
         }

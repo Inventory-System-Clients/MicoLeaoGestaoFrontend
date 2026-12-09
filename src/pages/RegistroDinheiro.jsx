@@ -274,7 +274,7 @@ export function RegistroDinheiro() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <PageHeader
           title="💵 Registrar Dinheiro"
-          subtitle="Feche o caixa de uma máquina ou loja e compare com o valor esperado pelo sistema"
+          subtitle="Feche o caixa de uma máquina: o malote contado é comparado com o dinheiro que a trocadora (Blynk) ou a máquina (Vending Pago) marcou"
           icon="💵"
         />
 

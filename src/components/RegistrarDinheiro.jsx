@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import api from "../services/api";
 import { aviso } from "../utils/alerts";
 import { SelectBusca } from "./SelectBusca";
@@ -6,174 +6,182 @@ import { enviarImagemParaCloudinary } from "../utils/cloudinary";
 import { rotuloPonto } from "../utils/lojas";
 import { CampoDinheiro } from "./CampoDinheiro";
 
-const paraDataISO = (data) => {
-  const ano = data.getFullYear();
-  const mes = String(data.getMonth() + 1).padStart(2, "0");
-  const dia = String(data.getDate()).padStart(2, "0");
-  return `${ano}-${mes}-${dia}`;
+// Registrar Dinheiro (desde 09/12/2026): o fechamento é sempre de UMA máquina.
+// Shopping (opcional) → loja → máquina → período (dias inteiros, 00:00 a
+// 23:59 no horário de Brasília). A tela traz sozinha o dinheiro dos malotes
+// contados e compara com o dinheiro que a máquina marcou: trocadora pelo
+// Blynk, máquina geradora pelo Vending Pago. Cartão/Pix vêm da mesma fonte.
+
+const FUSO = "America/Sao_Paulo";
+const hojeBrasilia = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const diaBrasilia = (data) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(data));
+const p2 = (n) => String(n).padStart(2, "0");
+const somarDias = (dia, qtd) => {
+  const d = new Date(`${dia}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + qtd);
+  return d.toISOString().slice(0, 10);
 };
-
-const dataDeHoje = () => paraDataISO(new Date());
-
-const dataDiasAtras = (dias) => {
-  const data = new Date();
-  data.setDate(data.getDate() - dias);
-  return paraDataISO(data);
+const ultimoDia = (ano, mes) => new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+const intervaloMes = (deslocamento) => {
+  const [a, m] = hojeBrasilia().split("-").map(Number);
+  const data = new Date(Date.UTC(a, m - 1 + deslocamento, 1));
+  const ano = data.getUTCFullYear();
+  const mes = data.getUTCMonth() + 1;
+  const inicio = `${ano}-${p2(mes)}-01`;
+  const fimMes = `${ano}-${p2(mes)}-${p2(ultimoDia(ano, mes))}`;
+  return { inicio, fim: fimMes < hojeBrasilia() ? fimMes : hojeBrasilia() };
 };
+const nomeMes = (deslocamento) => {
+  const [a, m] = hojeBrasilia().split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1 + deslocamento, 15)).toLocaleDateString("pt-BR", { month: "long", timeZone: "UTC" });
+};
+const dataBr = (dia) => (dia ? dia.split("-").reverse().join("/") : "—");
+const reais = (v) =>
+  v === null || v === undefined ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-const diaSeguinte = (dataISO) => {
-  const [ano, mes, dia] = dataISO.split("-").map(Number);
-  const data = new Date(ano, mes - 1, dia);
-  data.setDate(data.getDate() + 1);
-  return paraDataISO(data);
+const FONTE = {
+  BLYNK: { nome: "Blynk", icone: "⚡" },
+  VENDPAGO: { nome: "Vending Pago", icone: "💳" },
 };
 
 const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
+  const [shoppings, setShoppings] = useState([]);
+  const [shoppingSelecionado, setShoppingSelecionado] = useState("");
   const [lojaSelecionada, setLojaSelecionada] = useState("");
   const [maquinaSelecionada, setMaquinaSelecionada] = useState("");
-  const [registrarTotalLoja, setRegistrarTotalLoja] = useState(false);
-  const [dataInicio, setDataInicio] = useState(() => dataDiasAtras(30));
-  const [dataFim, setDataFim] = useState(dataDeHoje);
-  const [valorDinheiro, setValorDinheiro] = useState("");
-  const [valorCartaoPix, setValorCartaoPix] = useState("");
-  const [valorBlink, setValorBlink] = useState("");
-  const [quantidadeFichasBlink, setQuantidadeFichasBlink] = useState("");
+  const [dataInicio, setDataInicio] = useState(() => intervaloMes(0).inicio);
+  const [dataFim, setDataFim] = useState(hojeBrasilia);
+  const [ultimoFim, setUltimoFim] = useState(null);
+  const [conferencia, setConferencia] = useState(null);
+  const [carregando, setCarregando] = useState(false);
+  const [erroConferencia, setErroConferencia] = useState("");
+  const [malotesEscolhidos, setMalotesEscolhidos] = useState([]);
+  const [dinheiroSemMalote, setDinheiroSemMalote] = useState("");
+  const [cartaoManual, setCartaoManual] = useState("");
   const [observacoes, setObservacoes] = useState("");
-  const [gastosVariaveis, setGastosVariaveis] = useState([]);
   const [conferidoPorId, setConferidoPorId] = useState("");
   const [comprovanteUrl, setComprovanteUrl] = useState("");
   const [enviandoComprovante, setEnviandoComprovante] = useState(false);
-  const [valorEsperado, setValorEsperado] = useState(null);
-  const [carregandoEsperado, setCarregandoEsperado] = useState(false);
-  const [quantidadeFichasSistema, setQuantidadeFichasSistema] = useState(null);
-  // Malotes contados da loja (ainda não usados): os escolhidos se somam no Dinheiro
-  const [malotesDisponiveis, setMalotesDisponiveis] = useState([]);
-  const [malotesEscolhidos, setMalotesEscolhidos] = useState([]);
-
-  const somaMalotes = (lista, ids) =>
-    lista.filter((m) => ids.includes(m.id)).reduce((total, m) => total + Number(m.valorContado || 0), 0);
-  const paraVirgula = (numero) => Number(numero).toFixed(2).replace(".", ",");
+  const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
-    if (!registrarTotalLoja || !lojaSelecionada) {
-      setMalotesDisponiveis([]);
-      setMalotesEscolhidos([]);
+    api
+      .get("/shoppings")
+      .then(({ data }) => setShoppings((Array.isArray(data) ? data : data?.shoppings || []).filter((s) => s.ativo !== false)))
+      .catch(() => setShoppings([]));
+  }, []);
+
+  const lojasDoShopping = useMemo(
+    () => (lojas || []).filter((l) => !shoppingSelecionado || l.shoppingId === shoppingSelecionado),
+    [lojas, shoppingSelecionado],
+  );
+  const maquinasDaLoja = useMemo(
+    () =>
+      (maquinas || [])
+        .filter((m) => m.lojaId === lojaSelecionada && m.geradoraReceita && m.ativo !== false)
+        .sort((a, b) =>
+          (a.categoriaGeradora === "TROCADORA" ? 0 : 1) - (b.categoriaGeradora === "TROCADORA" ? 0 : 1) ||
+          String(a.codigo).localeCompare(String(b.codigo), "pt-BR", { numeric: true }),
+        ),
+    [maquinas, lojaSelecionada],
+  );
+
+  const escolherShopping = (id) => {
+    setShoppingSelecionado(id);
+    const loja = (lojas || []).find((l) => l.id === lojaSelecionada);
+    if (id && loja && loja.shoppingId !== id) {
+      setLojaSelecionada("");
+      setMaquinaSelecionada("");
+    }
+  };
+  const escolherLoja = (id) => {
+    setLojaSelecionada(id);
+    const loja = (lojas || []).find((l) => l.id === id);
+    if (loja?.shoppingId && !shoppingSelecionado) setShoppingSelecionado(loja.shoppingId);
+    const daLoja = (maquinas || []).filter((m) => m.lojaId === id && m.geradoraReceita && m.ativo !== false);
+    setMaquinaSelecionada(daLoja.length === 1 ? daLoja[0].id : "");
+  };
+
+  // Início sugerido: dia seguinte ao último fechamento dessa máquina
+  useEffect(() => {
+    if (!lojaSelecionada || !maquinaSelecionada) return undefined;
+    let ativo = true;
+    api
+      .get("/registro-dinheiro/ultimo-fechamento", { params: { lojaId: lojaSelecionada, maquinaId: maquinaSelecionada } })
+      .then(({ data }) => {
+        if (!ativo) return;
+        const fim = data?.ultimoFim ? diaBrasilia(data.ultimoFim) : null;
+        setUltimoFim(fim);
+        if (fim) {
+          const proximo = somarDias(fim, 1);
+          setDataInicio(proximo <= hojeBrasilia() ? proximo : hojeBrasilia());
+          setDataFim(hojeBrasilia());
+        }
+      })
+      .catch(() => ativo && setUltimoFim(null));
+    return () => {
+      ativo = false;
+    };
+  }, [lojaSelecionada, maquinaSelecionada]);
+
+  // Conferência automática: malotes + dinheiro e cartão/Pix da máquina
+  useEffect(() => {
+    if (!maquinaSelecionada || !dataInicio || !dataFim || dataInicio > dataFim) {
+      setConferencia(null);
       return undefined;
     }
-    let cancelado = false;
-    api
-      .get("/malotes/disponiveis", { params: { lojaId: lojaSelecionada } })
-      .then(({ data }) => {
-        if (cancelado) return;
-        const lista = Array.isArray(data) ? data : [];
-        const ids = lista.map((m) => m.id);
-        setMalotesDisponiveis(lista);
-        setMalotesEscolhidos(ids);
-        // Já preenche o Dinheiro com a soma (se ainda estiver vazio)
-        if (lista.length) setValorDinheiro((atual) => (atual === "" ? paraVirgula(somaMalotes(lista, ids)) : atual));
-      })
-      .catch(() => {
-        if (!cancelado) {
-          setMalotesDisponiveis([]);
-          setMalotesEscolhidos([]);
-        }
-      });
+    let ativo = true;
+    setCarregando(true);
+    setErroConferencia("");
+    const t = setTimeout(() => {
+      api
+        .get("/registro-dinheiro/conferencia", { params: { maquinaId: maquinaSelecionada, inicio: dataInicio, fim: dataFim } })
+        .then(({ data }) => {
+          if (!ativo) return;
+          setConferencia(data);
+          // Trocadora sozinha na loja ou máquina avulsa: os malotes são dela.
+          // Loja com várias trocadoras: escolha quais malotes são desta.
+          const todosDela = data.maquina.tipo !== "TROCADORA" || data.trocadorasNaLoja <= 1;
+          setMalotesEscolhidos(todosDela ? data.malotes.map((m) => m.id) : []);
+        })
+        .catch((e) => ativo && (setConferencia(null), setErroConferencia(e?.response?.data?.error || "Não foi possível buscar os valores.")))
+        .finally(() => ativo && setCarregando(false));
+    }, 250);
     return () => {
-      cancelado = true;
+      ativo = false;
+      clearTimeout(t);
     };
-  }, [lojaSelecionada, registrarTotalLoja]);
+  }, [maquinaSelecionada, dataInicio, dataFim]);
 
-  const alternarMalote = (id) => {
-    const ids = malotesEscolhidos.includes(id)
-      ? malotesEscolhidos.filter((x) => x !== id)
-      : [...malotesEscolhidos, id];
-    setMalotesEscolhidos(ids);
-    setValorDinheiro(ids.length ? paraVirgula(somaMalotes(malotesDisponiveis, ids)) : "");
-  };
+  const malotes = conferencia?.malotes || [];
+  const temMalotes = malotes.length > 0;
+  const dinheiroContado = temMalotes
+    ? malotes.filter((m) => malotesEscolhidos.includes(m.id)).reduce((t, m) => t + Number(m.valorContado || 0), 0)
+    : Number(dinheiroSemMalote || 0);
+  const temFonte = Boolean(conferencia?.fonte);
+  const diferenca = temFonte ? Number((dinheiroContado - Number(conferencia.dinheiroMaquina || 0)).toFixed(2)) : null;
+  const bate = diferenca !== null && Math.abs(diferenca) < 0.01;
+  const cartaoPix = temFonte ? Number(conferencia.cartaoPix || 0) : Number(cartaoManual || 0);
+  const fonte = FONTE[conferencia?.fonte];
+  const maquinaAtual = maquinasDaLoja.find((m) => m.id === maquinaSelecionada);
 
-  // Sempre que a loja/máquina (ou "total da loja") muda, busca o último
-  // fechamento já registrado pra esse recorte e usa o dia seguinte como
-  // início sugerido — assim os períodos ficam contínuos, sem buracos nem
-  // sobreposição. Se nunca fechou antes, cai pros últimos 30 dias.
-  useEffect(() => {
-    const temEscopo = registrarTotalLoja
-      ? Boolean(lojaSelecionada)
-      : Boolean(lojaSelecionada && maquinaSelecionada);
+  const atalhos = [
+    ["Este mês", () => intervaloMes(0)],
+    [`Mês passado (${nomeMes(-1)})`, () => intervaloMes(-1)],
+    ...(ultimoFim ? [["Desde o último fechamento", () => ({ inicio: somarDias(ultimoFim, 1), fim: hojeBrasilia() })]] : []),
+  ];
 
-    if (!temEscopo) return undefined;
-
-    let cancelado = false;
-
-    api
-      .get("/registro-dinheiro/ultimo-fechamento", {
-        params: {
-          lojaId: lojaSelecionada,
-          maquinaId: registrarTotalLoja ? undefined : maquinaSelecionada,
-          registrarTotalLoja,
-        },
-      })
-      .then((response) => {
-        if (cancelado) return;
-        const ultimoFim = response.data?.ultimoFim;
-        setDataInicio(
-          ultimoFim ? diaSeguinte(paraDataISO(new Date(ultimoFim))) : dataDiasAtras(30),
-        );
-        setDataFim(dataDeHoje());
-      })
-      .catch(() => {
-        // Busca falhou: mantém as datas atuais, o campo continua editável.
-      });
-
-    return () => {
-      cancelado = true;
-    };
-  }, [lojaSelecionada, maquinaSelecionada, registrarTotalLoja]);
-
-  const parseLocaleNumber = (value) => {
-    if (value === "" || value === null || value === undefined) return null;
-
-    const raw = String(value).trim();
-    if (!raw) return null;
-
-    // Aceita formatos como 10,50 e 1.234,56 sem quebrar o parse no backend.
-    const normalized = raw.includes(",")
-      ? raw.replace(/\./g, "").replace(",", ".")
-      : raw;
-    const parsed = Number(normalized);
-
-    return Number.isFinite(parsed) ? parsed : null;
-  };
-
-  const handleAddGasto = () => {
-    setGastosVariaveis([
-      ...gastosVariaveis,
-      { nome: "", valor: "", observacao: "" },
-    ]);
-  };
-
-  const handleRemoveGasto = (idx) => {
-    setGastosVariaveis(gastosVariaveis.filter((_, i) => i !== idx));
-  };
-
-  const handleChangeGasto = (idx, field, value) => {
-    setGastosVariaveis(
-      gastosVariaveis.map((g, i) => (i === idx ? { ...g, [field]: value } : g)),
-    );
-  };
-
-  const handleLojaChange = (e) => {
-    setLojaSelecionada(e.target.value);
-    setMaquinaSelecionada("");
-  };
+  const alternarMalote = (id) =>
+    setMalotesEscolhidos((atual) => (atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id]));
 
   const handleSelecionarComprovante = async (e) => {
     const arquivo = e.target.files?.[0];
     if (!arquivo) return;
-
     try {
       setEnviandoComprovante(true);
-      const url = await enviarImagemParaCloudinary(arquivo);
-      setComprovanteUrl(url);
+      setComprovanteUrl(await enviarImagemParaCloudinary(arquivo));
     } catch {
       aviso("Erro no upload", "Não foi possível enviar a foto. Tente novamente.");
     } finally {
@@ -182,530 +190,295 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
     }
   };
 
-  // Busca o valor esperado pelo sistema (fichas x valor da ficha) assim que
-  // loja/máquina/período estiverem preenchidos, pra já mostrar a divergência
-  // em tempo real enquanto a pessoa conta o dinheiro.
-  useEffect(() => {
-    if (
-      !lojaSelecionada ||
-      !dataInicio ||
-      !dataFim ||
-      (!registrarTotalLoja && !maquinaSelecionada)
-    ) {
-      setValorEsperado(null);
-      setQuantidadeFichasSistema(null);
-      return undefined;
-    }
-
-    let cancelado = false;
-    setCarregandoEsperado(true);
-
-    api
-      .get("/registro-dinheiro/valor-esperado", {
-        params: {
-          lojaId: lojaSelecionada,
-          maquinaId: registrarTotalLoja ? undefined : maquinaSelecionada,
-          registrarTotalLoja,
-          inicio: `${dataInicio}T00:00:00`,
-          fim: `${dataFim}T23:59:59`,
-        },
-      })
-      .then((response) => {
-        if (!cancelado) {
-          setValorEsperado(response.data?.valorEsperadoSistema ?? 0);
-          setQuantidadeFichasSistema(
-            response.data?.quantidadeFichasSistema ?? null,
-          );
-        }
-      })
-      .catch(() => {
-        if (!cancelado) {
-          setValorEsperado(null);
-          setQuantidadeFichasSistema(null);
-        }
-      })
-      .finally(() => {
-        if (!cancelado) setCarregandoEsperado(false);
-      });
-
-    return () => {
-      cancelado = true;
-    };
-  }, [lojaSelecionada, maquinaSelecionada, registrarTotalLoja, dataInicio, dataFim]);
-
-  // Desde 26/11/2026 o Blink é faturamento: soma no valor contado (Dinheiro +
-  // Cartão/Pix + Blink), que é comparado com o esperado pelo sistema.
-  const valorContadoTotal =
-    (parseLocaleNumber(valorDinheiro) || 0) +
-    (parseLocaleNumber(valorCartaoPix) || 0) +
-    (parseLocaleNumber(valorBlink) || 0);
-
-  const diferenca =
-    valorEsperado !== null ? Number((valorContadoTotal - valorEsperado).toFixed(2)) : null;
-
-  // Fichas informadas x fichas do sistema (loja toda ou só a máquina)
-  const quantidadeFichasBlinkNumeroPreview =
-    quantidadeFichasBlink === "" ? null : Number(quantidadeFichasBlink);
-  const diferencaFichasBlinkPreview =
-    quantidadeFichasSistema !== null &&
-    quantidadeFichasBlinkNumeroPreview !== null &&
-    Number.isFinite(quantidadeFichasBlinkNumeroPreview)
-      ? quantidadeFichasSistema - quantidadeFichasBlinkNumeroPreview
-      : null;
+  const limpar = () => {
+    setMaquinaSelecionada("");
+    setConferencia(null);
+    setMalotesEscolhidos([]);
+    setDinheiroSemMalote("");
+    setCartaoManual("");
+    setObservacoes("");
+    setConferidoPorId("");
+    setComprovanteUrl("");
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    // Garantir que campos obrigatórios estejam preenchidos corretamente
-    if (!lojaSelecionada || !dataInicio || !dataFim) {
-      aviso("Campos obrigatórios", "Preencha loja e o período de fechamento.");
+    if (!lojaSelecionada || !maquinaSelecionada) {
+      aviso("Falta escolher", "Escolha a loja e a máquina do fechamento.");
       return;
     }
-
-    if (dataInicio > dataFim) {
-      aviso(
-        "Período inválido",
-        "A data de início não pode ser depois da data fim.",
-      );
+    if (!dataInicio || !dataFim || dataInicio > dataFim) {
+      aviso("Período inválido", "A data de início não pode ser depois da data fim.");
       return;
     }
-
+    if (dataFim > hojeBrasilia()) {
+      aviso("Período inválido", "A data fim não pode ser no futuro.");
+      return;
+    }
     if (enviandoComprovante) {
       aviso("Aguarde", "A foto ainda está sendo enviada.");
       return;
     }
-
-    const dinheiroNumero = parseLocaleNumber(valorDinheiro);
-    const cartaoPixNumero = parseLocaleNumber(valorCartaoPix);
-    const blinkNumero = parseLocaleNumber(valorBlink);
-
-    if (valorDinheiro !== "" && dinheiroNumero === null) {
-      aviso("Valor inválido", "Valor de dinheiro inválido.");
+    if (!conferencia) {
+      aviso("Aguarde", "Ainda estou buscando os valores da máquina.");
       return;
     }
-
-    if (valorCartaoPix !== "" && cartaoPixNumero === null) {
-      aviso("Valor inválido", "Valor de cartão/pix inválido.");
+    if (temMalotes && conferencia.maquina.tipo === "TROCADORA" && conferencia.trocadorasNaLoja > 1 && !malotesEscolhidos.length) {
+      aviso("Escolha os malotes", "Esta loja tem mais de uma trocadora: marque quais malotes são desta trocadora.");
       return;
     }
-
-    if (valorBlink !== "" && blinkNumero === null) {
-      aviso("Valor inválido", "Valor do Blink inválido.");
-      return;
+    setSalvando(true);
+    try {
+      const salvo = await onSubmit({
+        loja: lojaSelecionada,
+        maquina: maquinaSelecionada,
+        registrarTotalLoja: false,
+        inicio: `${dataInicio}T00:00:00-03:00`,
+        fim: `${dataFim}T23:59:59-03:00`,
+        valorDinheiro: Number(dinheiroContado.toFixed(2)),
+        valorCartaoPix: Number(cartaoPix.toFixed(2)),
+        valorBlink: 0,
+        quantidadeFichasBlink: null,
+        observacoes: observacoes.trim() === "" ? null : observacoes.trim(),
+        conferidoPorId: conferidoPorId || null,
+        comprovanteUrl: comprovanteUrl.trim() === "" ? null : comprovanteUrl.trim(),
+        gastosVariaveis: [],
+        maloteIds: temMalotes ? malotesEscolhidos : [],
+      });
+      if (salvo) limpar();
+    } finally {
+      setSalvando(false);
     }
-
-    let quantidadeFichasBlinkNumero = null;
-    if (quantidadeFichasBlink !== "") {
-      quantidadeFichasBlinkNumero = Number(quantidadeFichasBlink);
-      if (
-        !Number.isFinite(quantidadeFichasBlinkNumero) ||
-        !Number.isInteger(quantidadeFichasBlinkNumero) ||
-        quantidadeFichasBlinkNumero < 0
-      ) {
-        aviso(
-          "Valor inválido",
-          "Quantidade de fichas do Blink inválida.",
-        );
-        return;
-      }
-    }
-
-    const gastosNormalizados = registrarTotalLoja
-      ? gastosVariaveis.map((gasto) => ({
-          ...gasto,
-          valor: parseLocaleNumber(gasto.valor),
-        }))
-      : [];
-
-    if (gastosNormalizados.some((gasto) => gasto.valor === null)) {
-      aviso("Gastos inválidos", "Preencha os valores dos gastos variáveis corretamente.");
-      return;
-    }
-
-    await onSubmit({
-      loja: lojaSelecionada,
-      maquina: registrarTotalLoja ? null : maquinaSelecionada || null,
-      registrarTotalLoja,
-      inicio: `${dataInicio}T00:00:00`,
-      fim: `${dataFim}T23:59:59`,
-      valorDinheiro: dinheiroNumero,
-      valorCartaoPix: cartaoPixNumero,
-      valorBlink: blinkNumero,
-      quantidadeFichasBlink: quantidadeFichasBlinkNumero,
-      observacoes: observacoes === "" ? null : observacoes,
-      conferidoPorId: conferidoPorId || null,
-      comprovanteUrl: comprovanteUrl.trim() === "" ? null : comprovanteUrl.trim(),
-      gastosVariaveis: gastosNormalizados,
-      maloteIds: registrarTotalLoja ? malotesEscolhidos : [],
-    });
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {/* Loja e máquina */}
-      <div className="rounded-lg border border-orange-100 bg-orange-50/70 p-4">
+      {/* 1. Onde */}
+      <div className="rounded-lg border border-orange-100 bg-orange-50/60 p-4">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-wide text-orange-800">
-          <span className="text-lg">🏪</span> Loja e máquina
+          <span className="text-lg">🏬</span> 1. Shopping, loja e máquina
         </h3>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div>
-            <label className="mb-1 block text-sm font-bold text-gray-700">
-              Loja
-            </label>
+            <label className="mb-1 block text-sm font-bold text-gray-700">Shopping (opcional)</label>
             <SelectBusca
-              opcoes={(lojas || []).map((loja) => ({ valor: loja.id, rotulo: rotuloPonto(loja) }))}
+              opcoes={shoppings.map((s) => ({ valor: s.id, rotulo: s.nome }))}
+              valor={shoppingSelecionado}
+              aoMudar={escolherShopping}
+              opcaoVazia="Todos os shoppings"
+              placeholder="Buscar shopping"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-bold text-gray-700">Loja</label>
+            <SelectBusca
+              opcoes={lojasDoShopping.map((l) => ({ valor: l.id, rotulo: rotuloPonto(l) }))}
               valor={lojaSelecionada}
-              aoMudar={(lojaId) => handleLojaChange({ target: { value: lojaId } })}
-              opcaoVazia="Selecione a loja"
-              placeholder="Buscar loja"
+              aoMudar={escolherLoja}
+              placeholder="Selecione a loja"
               required
             />
           </div>
-
           <div>
-            <label className="mb-1 block text-sm font-bold text-gray-700">
-              🎮 Máquina
-            </label>
+            <label className="mb-1 block text-sm font-bold text-gray-700">Máquina</label>
             <SelectBusca
-              opcoes={(maquinas || [])
-                .filter((m) => m.lojaId === lojaSelecionada && m.geradoraReceita)
-                .map((maquina) => ({ valor: maquina.id, rotulo: maquina.nome ?? "" }))}
+              opcoes={maquinasDaLoja.map((m) => ({
+                valor: m.id,
+                rotulo: `${m.categoriaGeradora === "TROCADORA" ? "⚡ Trocadora" : "🎮 Máquina"} ${m.codigo}${m.nome ? ` · ${m.nome}` : ""}`,
+              }))}
               valor={maquinaSelecionada}
               aoMudar={setMaquinaSelecionada}
-              disabled={registrarTotalLoja}
-              opcaoVazia="Selecione a máquina"
-              placeholder="Buscar máquina"
+              placeholder={lojaSelecionada ? "Selecione a máquina" : "Escolha a loja antes"}
+              disabled={!lojaSelecionada}
+              required
             />
+            {lojaSelecionada && !maquinasDaLoja.length && (
+              <p className="mt-1 text-xs text-amber-700">Esta loja não tem trocadora nem máquina geradora de dinheiro cadastrada.</p>
+            )}
           </div>
         </div>
-
-        <label className="mt-3 flex items-center gap-2 text-sm font-medium text-gray-700">
-          <input
-            type="checkbox"
-            checked={registrarTotalLoja}
-            onChange={(e) => {
-              setRegistrarTotalLoja(e.target.checked);
-            }}
-          />
-          Registrar valor total da loja (não selecionar máquina)
-        </label>
+        {maquinaAtual && (
+          <p className="mt-2 text-xs text-gray-600">
+            {maquinaAtual.categoriaGeradora === "TROCADORA"
+              ? "⚡ Trocadora: dinheiro e cartão/Pix vêm do Blynk."
+              : "💳 Máquina geradora de dinheiro: dinheiro e cartão/Pix vêm do Vending Pago."}
+          </p>
+        )}
       </div>
 
-      {/* Gastos Variáveis - só aparece se registrarTotalLoja estiver marcado */}
-      {registrarTotalLoja && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wide text-amber-800">
-              <span className="text-lg">🧾</span> Gastos Variáveis
-            </h3>
-            <button
-              type="button"
-              onClick={handleAddGasto}
-              className="btn-secondary px-4 py-2 text-xs"
-            >
-              + Adicionar Gasto
-            </button>
-          </div>
-          {gastosVariaveis.length === 0 && (
-            <p className="mb-2 text-sm text-gray-600">
-              Nenhum gasto adicionado.
-            </p>
-          )}
-          <div className="space-y-3">
-            {gastosVariaveis.map((gasto, idx) => (
-              <div
-                key={idx}
-                className="grid grid-cols-1 gap-2 rounded-lg border border-amber-100 bg-white p-2 sm:grid-cols-[2fr_1fr_2fr_auto]"
-              >
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-gray-600">
-                    Nome
-                  </label>
-                  <input
-                    type="text"
-                    value={gasto.nome}
-                    onChange={(e) =>
-                      handleChangeGasto(idx, "nome", e.target.value)
-                    }
-                    required
-                    placeholder="Ex: Energia, Limpeza..."
-                    className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-orange-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-gray-600">
-                    Valor (R$)
-                  </label>
-                  <CampoDinheiro
-                    saida="virgula"
-                    value={gasto.valor}
-                    aoMudar={(v) => handleChangeGasto(idx, "valor", v)}
-                    required
-                    className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-orange-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-gray-600">
-                    Observação
-                  </label>
-                  <input
-                    type="text"
-                    value={gasto.observacao}
-                    onChange={(e) =>
-                      handleChangeGasto(idx, "observacao", e.target.value)
-                    }
-                    placeholder="Opcional"
-                    className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-orange-500"
-                  />
-                </div>
-                <div className="flex items-end">
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveGasto(idx)}
-                    className="btn-danger px-3 py-1.5 text-xs"
-                  >
-                    Remover
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Período */}
-      <div className="rounded-lg border border-blue-100 bg-blue-50/70 p-4">
+      {/* 2. Período */}
+      <div className="rounded-lg border border-blue-100 bg-blue-50/60 p-4">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-wide text-blue-800">
-          <span className="text-lg">📅</span> Fechamento
+          <span className="text-lg">📅</span> 2. Data do fechamento
         </h3>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:max-w-md">
+        <div className="mb-3 flex flex-wrap gap-2">
+          {atalhos.map(([rotulo, calcular]) => {
+            const { inicio, fim } = calcular();
+            const ativo = inicio === dataInicio && fim === dataFim;
+            return (
+              <button
+                key={rotulo}
+                type="button"
+                onClick={() => {
+                  setDataInicio(inicio);
+                  setDataFim(fim);
+                }}
+                className={`rounded-full px-3 py-1 text-sm font-semibold transition ${ativo ? "bg-blue-600 text-white" : "bg-white text-blue-800 ring-1 ring-blue-200 hover:bg-blue-100"}`}
+              >
+                {rotulo}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="mb-1 block text-sm font-bold text-gray-700">
-              Data início
-            </label>
-            <input
-              type="date"
-              value={dataInicio}
-              onChange={(e) => setDataInicio(e.target.value)}
-              required
-              className="input-field"
-            />
+            <label className="mb-1 block text-sm font-bold text-gray-700">Início</label>
+            <div className="flex items-center gap-2">
+              <input type="date" className="input-field" value={dataInicio} max={hojeBrasilia()} onChange={(e) => setDataInicio(e.target.value)} required />
+              <span className="rounded-md bg-white px-2 py-1 text-sm font-semibold text-gray-500 ring-1 ring-gray-200">00:00</span>
+            </div>
           </div>
           <div>
-            <label className="mb-1 block text-sm font-bold text-gray-700">
-              Data fim
-            </label>
-            <input
-              type="date"
-              value={dataFim}
-              onChange={(e) => setDataFim(e.target.value)}
-              required
-              className="input-field"
-            />
+            <label className="mb-1 block text-sm font-bold text-gray-700">Fim</label>
+            <div className="flex items-center gap-2">
+              <input type="date" className="input-field" value={dataFim} max={hojeBrasilia()} onChange={(e) => setDataFim(e.target.value)} required />
+              <span className="rounded-md bg-white px-2 py-1 text-sm font-semibold text-gray-500 ring-1 ring-gray-200">23:59</span>
+            </div>
           </div>
         </div>
         <p className="mt-2 text-xs text-gray-500">
-          A data início já vem preenchida com o dia seguinte ao último
-          fechamento dessa loja/máquina (ou os últimos 30 dias, se for o
-          primeiro). Pode alterar livremente.
+          Horário de Brasília. {ultimoFim ? `Último fechamento desta máquina terminou em ${dataBr(ultimoFim)}; o início já vem no dia seguinte.` : "Esta máquina ainda não tem fechamento."}
         </p>
       </div>
 
-      {/* Malotes contados da loja */}
-      {malotesDisponiveis.length > 0 && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-4">
-          <h3 className="mb-1 flex items-center gap-2 text-sm font-black uppercase tracking-wide text-amber-800">
-            <span className="text-lg">👜</span> Malotes contados desta loja
-          </h3>
-          <p className="mb-3 text-xs text-gray-600">
-            Os marcados se somam no campo 💵 Dinheiro e ficam ligados a este registro.
-          </p>
-          <div className="space-y-2">
-            {malotesDisponiveis.map((malote) => (
-              <label
-                key={malote.id}
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border bg-white p-3 ${
-                  malotesEscolhidos.includes(malote.id) ? "border-amber-400" : "border-gray-200 opacity-70"
+      {/* 3. Conferência automática */}
+      <div className="rounded-lg border border-emerald-100 bg-emerald-50/50 p-4">
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-wide text-emerald-800">
+          <span className="text-lg">🔎</span> 3. Conferência automática
+        </h3>
+        {!maquinaSelecionada ? (
+          <p className="text-sm text-gray-500">Escolha a máquina para o sistema trazer o malote, o dinheiro da máquina e o cartão/Pix.</p>
+        ) : carregando && !conferencia ? (
+          <p className="animate-pulse text-sm text-gray-500">Buscando malotes e valores da máquina…</p>
+        ) : erroConferencia ? (
+          <p className="text-sm text-red-600">{erroConferencia}</p>
+        ) : conferencia ? (
+          <div className={`space-y-3 ${carregando ? "opacity-60" : ""}`}>
+            {/* Resultado */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-3">
+                <div className="text-xs font-semibold uppercase text-gray-500">💰 Dinheiro do malote</div>
+                <div className="truncate text-2xl font-extrabold text-gray-900">{reais(dinheiroContado)}</div>
+                <div className="text-xs text-gray-500">
+                  {temMalotes ? `${malotesEscolhidos.length} de ${malotes.length} malote(s) contado(s)` : "sem malote contado"}
+                </div>
+              </div>
+              <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-3">
+                <div className="text-xs font-semibold uppercase text-gray-500">
+                  {fonte ? `${fonte.icone} Dinheiro na máquina (${fonte.nome})` : "Dinheiro na máquina"}
+                </div>
+                <div className="truncate text-2xl font-extrabold text-gray-900">{temFonte ? reais(conferencia.dinheiroMaquina) : "—"}</div>
+                <div className="truncate text-xs text-gray-500" title={conferencia.origem || ""}>
+                  {temFonte ? conferencia.origem : "sem fonte ligada"}
+                </div>
+              </div>
+              <div
+                className={`min-w-0 rounded-xl border p-3 ${
+                  diferenca === null ? "border-gray-200 bg-white" : bate ? "border-emerald-300 bg-emerald-100" : "border-red-300 bg-red-50"
                 }`}
               >
-                <span className="flex items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={malotesEscolhidos.includes(malote.id)}
-                    onChange={() => alternarMalote(malote.id)}
-                    className="h-4 w-4"
-                  />
-                  <span>
-                    <span className="font-mono font-bold text-gray-900">🔒 {malote.numeroLacre}</span>
-                    <span className="block text-xs text-gray-500">
-                      Contado{malote.contadoPorNome ? ` por ${malote.contadoPorNome}` : ""}
-                      {malote.dataContagem ? ` · ${String(malote.dataContagem).split("-").reverse().join("/")}` : ""}
-                    </span>
-                  </span>
-                </span>
-                <span className="font-black text-emerald-700">
-                  {Number(malote.valorContado || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                </span>
-              </label>
-            ))}
-          </div>
-          <p className="mt-3 text-right text-sm font-bold text-gray-800">
-            Soma dos malotes:{" "}
-            <span className="text-lg text-emerald-700">
-              {somaMalotes(malotesDisponiveis, malotesEscolhidos).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-            </span>
-          </p>
-        </div>
-      )}
-
-      {/* Valores contados */}
-      <div className="rounded-lg border border-emerald-100 bg-emerald-50/70 p-4">
-        <h3 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-wide text-emerald-800">
-          <span className="text-lg">💰</span> Valores contados
-        </h3>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-sm font-bold text-gray-700">
-              💵 Dinheiro
-            </label>
-            <CampoDinheiro
-              saida="virgula"
-              value={valorDinheiro}
-              aoMudar={setValorDinheiro}
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-bold text-gray-700">
-              💳 Cartão / Pix
-            </label>
-            <CampoDinheiro
-              saida="virgula"
-              value={valorCartaoPix}
-              aoMudar={setValorCartaoPix}
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-bold text-gray-700">
-              ⚡ Blink (R$)
-            </label>
-            <CampoDinheiro
-              saida="virgula"
-              value={valorBlink}
-              aoMudar={setValorBlink}
-            />
-          </div>
-        </div>
-        <p className="mt-2 text-xs text-gray-600">
-          ⚡ O <strong>Blink soma no total</strong>: Dinheiro + Cartão/Pix + Blink é o valor contado.
-        </p>
-
-        {(
-          <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3">
-            <h4 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-wide text-emerald-800">
-              <span className="text-lg">🎟️</span> Fichas
-            </h4>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-sm font-bold text-gray-700">
-                  🎟️ Fichas (lidas no Blink ou contadas)
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={quantidadeFichasBlink}
-                  onChange={(e) =>
-                    setQuantidadeFichasBlink(
-                      e.target.value.replace(/\D/g, ""),
-                    )
-                  }
-                  placeholder="Ex: 320"
-                  className="input-field"
-                />
-              </div>
-              <div className="rounded-lg bg-slate-50 p-2 text-sm">
-                <span className="block text-xs font-bold text-gray-600">🧮 Sistema no período</span>
-                <strong className="text-lg">{quantidadeFichasSistema ?? "—"}</strong>
-                <span className="block text-xs text-gray-500">
-                  {registrarTotalLoja
-                    ? "Fichas das movimentações da loja (máquinas que geram receita, exceto Cascata)"
-                    : "Fichas das movimentações desta máquina"}
-                </span>
+                <div className="text-xs font-semibold uppercase text-gray-500">⚖️ Diferença</div>
+                <div className={`truncate text-2xl font-extrabold ${diferenca === null ? "text-gray-400" : bate ? "text-emerald-700" : "text-red-700"}`}>
+                  {diferenca === null ? "—" : bate ? "Bate ✅" : `${diferenca > 0 ? "+" : ""}${reais(diferenca)}`}
+                </div>
+                <div className="text-xs text-gray-600">
+                  {diferenca === null
+                    ? "sem o dinheiro da máquina não dá para comparar"
+                    : bate
+                      ? "malote igual ao que a máquina marcou"
+                      : diferenca > 0
+                        ? "sobrou dinheiro no malote"
+                        : "faltou dinheiro no malote"}
+                </div>
               </div>
             </div>
 
-            <p className="mt-3 text-xs text-gray-600">
-              Digite as fichas e o sistema mostra na hora a diferença com o que
-              foi registrado nas movimentações. Se houver diferença, um alerta é
-              criado na página de <strong>Alertas</strong>.
-            </p>
+            {/* Cartão e Pix */}
+            <div className="rounded-xl border border-gray-200 bg-white p-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="text-sm font-bold text-gray-700">💳 Cartão e Pix {fonte ? `(${fonte.nome})` : ""}</span>
+                {temFonte ? (
+                  <span className="text-xl font-extrabold text-gray-900">{reais(conferencia.cartaoPix)}</span>
+                ) : (
+                  <CampoDinheiro value={cartaoManual} aoMudar={setCartaoManual} className="input-field max-w-[10rem]" />
+                )}
+              </div>
+              {conferencia.detalheCartao && (
+                <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-gray-500">
+                  <span>Crédito {reais(conferencia.detalheCartao.credito)}</span>
+                  <span>Débito {reais(conferencia.detalheCartao.debito)}</span>
+                  <span>Pix {reais(conferencia.detalheCartao.pix)}</span>
+                  {conferencia.detalheCartao.outros > 0 && <span>Outros {reais(conferencia.detalheCartao.outros)}</span>}
+                </div>
+              )}
+              <div className="mt-2 border-t border-gray-100 pt-2 text-sm text-gray-700">
+                Total do fechamento: <b>{reais(dinheiroContado + cartaoPix)}</b>
+                <span className="text-xs text-gray-500"> (dinheiro do malote + cartão/Pix)</span>
+              </div>
+            </div>
 
-            {diferencaFichasBlinkPreview !== null && (
-              <p
-                className={`mt-1 text-sm font-black ${
-                  diferencaFichasBlinkPreview === 0
-                    ? "text-emerald-700"
-                    : "text-red-700"
-                }`}
-              >
-                {diferencaFichasBlinkPreview === 0
-                  ? "✅ Quantidade de fichas bate com o sistema"
-                  : diferencaFichasBlinkPreview > 0
-                    ? `⚠️ Faltam ${diferencaFichasBlinkPreview} ficha(s): o sistema tem ${quantidadeFichasSistema} e você informou ${quantidadeFichasBlinkNumeroPreview}`
-                    : `⚠️ Sobram ${Math.abs(diferencaFichasBlinkPreview)} ficha(s): você informou ${quantidadeFichasBlinkNumeroPreview} e o sistema tem ${quantidadeFichasSistema}`}
-              </p>
-            )}
-          </div>
-        )}
-
-        {(valorEsperado !== null || carregandoEsperado) && (
-          <div
-            className={`mt-4 rounded-lg border-2 p-3 ${
-              diferenca === null
-                ? "border-gray-200 bg-gray-50"
-                : Math.abs(diferenca) < 0.01
-                  ? "border-emerald-300 bg-emerald-100"
-                  : "border-red-300 bg-red-50"
-            }`}
-          >
-            {carregandoEsperado ? (
-              <span className="text-sm text-gray-600">
-                🧮 Calculando valor esperado...
-              </span>
+            {/* Malotes */}
+            {temMalotes ? (
+              <div className="rounded-xl border border-gray-200 bg-white p-3">
+                <div className="mb-2 text-sm font-bold text-gray-700">
+                  🔒 Malotes contados de {conferencia.loja?.nome}
+                  {conferencia.maquina.tipo === "TROCADORA" && conferencia.trocadorasNaLoja > 1 && (
+                    <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
+                      a loja tem {conferencia.trocadorasNaLoja} trocadoras: marque só os desta
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  {malotes.map((m) => (
+                    <label key={m.id} className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-gray-50">
+                      <span className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={malotesEscolhidos.includes(m.id)} onChange={() => alternarMalote(m.id)} />
+                        Lacre <b>{m.numeroLacre}</b>
+                        <span className="text-xs text-gray-500">contado em {dataBr(m.dataContagem)}</span>
+                      </span>
+                      <span className="font-semibold tabular-nums">{reais(m.valorContado)}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
             ) : (
-              <>
-                <p className="text-sm font-semibold text-gray-700">
-                  🧮 Esperado pelo sistema: R$ {valorEsperado.toFixed(2)} ·
-                  Contado: R$ {valorContadoTotal.toFixed(2)}
+              <div className="rounded-xl border border-gray-200 bg-white p-3">
+                <p className="mb-2 text-sm text-gray-600">
+                  Nenhum malote contado e livre nesta loja. Se o dinheiro foi contado fora do malote, digite aqui:
                 </p>
-                <p
-                  className={`mt-1 font-black ${
-                    Math.abs(diferenca) < 0.01
-                      ? "text-emerald-700"
-                      : "text-red-700"
-                  }`}
-                >
-                  {Math.abs(diferenca) < 0.01
-                    ? "✅ Sem divergência"
-                    : `⚠️ Divergência de R$ ${diferenca.toFixed(2)}`}
-                </p>
-              </>
+                <CampoDinheiro value={dinheiroSemMalote} aoMudar={setDinheiroSemMalote} className="input-field max-w-[12rem]" />
+              </div>
+            )}
+
+            {conferencia.avisos?.length > 0 && (
+              <ul className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                {conferencia.avisos.map((a) => (
+                  <li key={a}>⚠️ {a}</li>
+                ))}
+              </ul>
             )}
           </div>
-        )}
+        ) : null}
       </div>
 
-      {/* Conferência e comprovante */}
+      {/* 4. Quem conferiu e foto */}
       <div className="rounded-lg border border-violet-100 bg-violet-50/70 p-4">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-wide text-violet-800">
-          <span className="text-lg">🔎</span> Conferência
+          <span className="text-lg">✍️</span> 4. Conferido por
         </h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-bold text-gray-700">
-              👤 Quem conferiu (opcional)
-            </label>
+            <label className="mb-1 block text-sm font-bold text-gray-700">👤 Quem conferiu (opcional)</label>
             <SelectBusca
               opcoes={(usuarios || []).map((usuario) => ({ valor: usuario.id, rotulo: usuario.nome ?? "" }))}
               valor={conferidoPorId}
@@ -714,11 +487,8 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
               placeholder="Buscar pessoa"
             />
           </div>
-
           <div>
-            <label className="mb-1 block text-sm font-bold text-gray-700">
-              📸 Foto/comprovante (opcional)
-            </label>
+            <label className="mb-1 block text-sm font-bold text-gray-700">📸 Foto/comprovante (opcional)</label>
             <input
               type="file"
               accept="image/*"
@@ -726,57 +496,31 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
               disabled={enviandoComprovante}
               className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500"
             />
-            {enviandoComprovante && (
-              <p className="mt-1 text-xs text-gray-500">Enviando foto...</p>
-            )}
+            {enviandoComprovante && <p className="mt-1 text-xs text-gray-500">Enviando foto...</p>}
             {!enviandoComprovante && comprovanteUrl && (
               <div className="mt-2 flex items-center gap-3">
-                <img
-                  src={comprovanteUrl}
-                  alt="Comprovante"
-                  className="h-14 w-14 rounded-lg border border-gray-300 object-cover"
-                />
-                <span className="text-xs font-semibold text-emerald-700">
-                  ✅ Foto anexada
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setComprovanteUrl("")}
-                  className="text-xs font-bold text-red-600 hover:text-red-700"
-                >
+                <img src={comprovanteUrl} alt="Comprovante" className="h-14 w-14 rounded-lg border border-gray-300 object-cover" />
+                <span className="text-xs font-semibold text-emerald-700">✅ Foto anexada</span>
+                <button type="button" onClick={() => setComprovanteUrl("")} className="text-xs font-bold text-red-600 hover:text-red-700">
                   Remover
                 </button>
               </div>
             )}
           </div>
         </div>
+        <div className="mt-3">
+          <label className="mb-1 block text-sm font-bold text-gray-700">📝 Observações</label>
+          <textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} className="input-field min-h-22.5" rows={3} />
+        </div>
       </div>
 
-      <div>
-        <label className="mb-1 block text-sm font-bold text-gray-700">
-          📝 Observações
-        </label>
-        <textarea
-          value={observacoes}
-          onChange={(e) => setObservacoes(e.target.value)}
-          className="input-field min-h-22.5"
-          rows={3}
-        />
-      </div>
+      <p className="text-xs text-gray-500">
+        O total da loja no relatório é a soma das trocadoras. Máquinas geradoras de dinheiro (avulsas) aparecem separadas. Gastos variáveis
+        agora são lançados só na tela Gastos Variáveis.
+      </p>
 
-      <div className="rounded-lg border border-gray-200 bg-slate-50 p-3 text-xs text-gray-600">
-        <ul className="list-disc space-y-1 pl-4">
-          <li>Se marcar valor total da loja, não selecione máquina.</li>
-          <li>
-            O lançamento do dinheiro de cada máquina não soma no dinheiro total
-            da loja.
-          </li>
-          <li>O dinheiro das fichas não soma mais no valor inteiro da loja.</li>
-        </ul>
-      </div>
-
-      <button type="submit" className="btn-primary w-full">
-        🎁 Registrar
+      <button type="submit" className="btn-primary w-full" disabled={salvando || carregando || !conferencia}>
+        {salvando ? "Salvando…" : "🎁 Registrar fechamento"}
       </button>
     </form>
   );
