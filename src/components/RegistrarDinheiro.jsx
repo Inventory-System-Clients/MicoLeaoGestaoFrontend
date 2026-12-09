@@ -1,6 +1,6 @@
-﻿import { useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../services/api";
-import { aviso } from "../utils/alerts";
+import { aviso, confirmar } from "../utils/alerts";
 import { SelectBusca } from "./SelectBusca";
 import { enviarImagemParaCloudinary } from "../utils/cloudinary";
 import { rotuloPonto } from "../utils/lojas";
@@ -41,6 +41,190 @@ const dataBr = (dia) => (dia ? dia.split("-").reverse().join("/") : "—");
 const reais = (v) =>
   v === null || v === undefined ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+const dataHoraBr = (valor) =>
+  valor
+    ? new Date(valor).toLocaleString("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+    : null;
+const haQuanto = (valor) => {
+  if (!valor) return "";
+  const min = Math.round((Date.now() - new Date(valor).getTime()) / 60000);
+  if (min < 60) return `há ${Math.max(min, 1)} min`;
+  const h = Math.round(min / 60);
+  if (h < 48) return `há ${h} h`;
+  return `há ${Math.round(h / 24)} dias`;
+};
+const periodoBr = (f) => `${dataBr(diaBrasilia(f.inicio))} a ${dataBr(diaBrasilia(f.fim))}`;
+
+// Passo a passo para atualizar os dados do Vending Pago (o servidor não
+// entra no portal: quem atualiza é a pessoa, pelo favorito)
+const PASSOS_VENDPAGO = [
+  "Abra o portal VendTEF (portalvendtef.com.br) e entre com o seu login.",
+  "Com o VendTEF aberto, clique no favorito 📥 Trazer para o Mico Leão (a primeira vez, arraste o botão da tela Vending Pago para a barra de favoritos).",
+  "Espere uns 10 segundos: a tela Vending Pago abre e atualiza tudo. Depois volte aqui.",
+];
+const htmlPassosVendPago = () =>
+  `<ol style="text-align:left;margin:8px 0 0 18px;list-style:decimal;font-size:14px">${PASSOS_VENDPAGO.map((p) => `<li>${p}</li>`).join("")}</ol>`;
+
+function AvisoVendPago({ atualizadoEm }) {
+  const [aberto, setAberto] = useState(false);
+  const [agora] = useState(() => Date.now());
+  const velho = !atualizadoEm || agora - new Date(atualizadoEm).getTime() > 24 * 3600e3;
+  return (
+    <div className={`rounded-xl border p-3 text-sm ${velho ? "border-amber-300 bg-amber-50 text-amber-900" : "border-sky-200 bg-sky-50 text-sky-900"}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>
+          💳 Dados do Vending Pago atualizados{" "}
+          {atualizadoEm ? (
+            <b>
+              em {dataHoraBr(atualizadoEm)} ({haQuanto(atualizadoEm)})
+            </b>
+          ) : (
+            <b>— nunca foram trazidos para este terminal</b>
+          )}
+          {velho && ". Vendas depois disso não entram na conta."}
+        </span>
+        <button type="button" onClick={() => setAberto((v) => !v)} className="text-xs font-bold underline">
+          {aberto ? "Fechar" : "Como atualizar?"}
+        </button>
+      </div>
+      {aberto && (
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs">
+          {PASSOS_VENDPAGO.map((passo) => (
+            <li key={passo}>{passo}</li>
+          ))}
+          <li>
+            Ou abra a tela{" "}
+            <a href="/vending-pago" target="_blank" rel="noreferrer" className="font-semibold underline">
+              Vending Pago
+            </a>{" "}
+            para ver o passo a passo com o botão do favorito.
+          </li>
+        </ol>
+      )}
+    </div>
+  );
+}
+
+// Lista (fechada por padrão) das máquinas por shopping e loja, mostrando o
+// que já foi fechado no período e o que falta
+function FechamentosFeitos({ versao, aoEscolher }) {
+  const [aberto, setAberto] = useState(false);
+  const [deslocamento, setDeslocamento] = useState(0);
+  const [dados, setDados] = useState(null);
+  const [soFaltando, setSoFaltando] = useState(false);
+  const { inicio, fim } = intervaloMes(deslocamento);
+
+  useEffect(() => {
+    let ativo = true;
+    api
+      .get("/registro-dinheiro/fechamentos", { params: { inicio, fim } })
+      .then(({ data }) => ativo && setDados(data))
+      .catch(() => ativo && setDados(null));
+    return () => {
+      ativo = false;
+    };
+  }, [inicio, fim, versao]);
+
+  const maquinas = useMemo(() => dados?.maquinas || [], [dados]);
+  const fechadas = maquinas.filter((m) => m.fechamentos.length > 0).length;
+  const grupos = useMemo(() => {
+    const porShopping = new Map();
+    for (const m of maquinas) {
+      if (soFaltando && m.fechamentos.length) continue;
+      const sNome = m.shopping?.nome || "Sem shopping";
+      if (!porShopping.has(sNome)) porShopping.set(sNome, new Map());
+      const lojas = porShopping.get(sNome);
+      if (!lojas.has(m.loja.id)) lojas.set(m.loja.id, { loja: m.loja, maquinas: [] });
+      lojas.get(m.loja.id).maquinas.push(m);
+    }
+    const ultimo = (nome) => (nome === "Sem shopping" ? 1 : 0);
+    return [...porShopping.entries()].sort((a, b) => ultimo(a[0]) - ultimo(b[0]) || a[0].localeCompare(b[0], "pt-BR"));
+  }, [maquinas, soFaltando]);
+  const totalLojaAntigo = (lojaId) => (dados?.totaisDeLoja || []).filter((t) => t.lojaId === lojaId);
+
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white">
+      <button type="button" onClick={() => setAberto((v) => !v)} className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left">
+        <span className="text-sm font-bold text-gray-800">
+          📋 Fechamentos já feitos{" "}
+          <span className="font-normal text-gray-500">
+            · {nomeMes(deslocamento)}: {dados ? `${fechadas} de ${maquinas.length} máquinas fechadas` : "carregando…"}
+          </span>
+        </span>
+        <span className="whitespace-nowrap text-xs font-semibold text-gray-500">{aberto ? "Fechar ▴" : "Abrir ▾"}</span>
+      </button>
+      {aberto && (
+        <div className="space-y-3 border-t border-gray-200 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {[0, -1, -2].map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDeslocamento(d)}
+                className={`rounded-full px-3 py-1 font-semibold ${deslocamento === d ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
+              >
+                {nomeMes(d)}
+              </button>
+            ))}
+            <label className="ml-auto flex items-center gap-1 text-gray-600">
+              <input type="checkbox" checked={soFaltando} onChange={(e) => setSoFaltando(e.target.checked)} /> só as que faltam
+            </label>
+          </div>
+          {!grupos.length && <p className="text-sm text-gray-500">{soFaltando ? "Todas as máquinas já foram fechadas. 🎉" : "Nenhuma máquina."}</p>}
+          {grupos.map(([shopping, lojas]) => (
+            <div key={shopping}>
+              <div className="mb-1 text-xs font-black uppercase tracking-wide text-gray-400">{shopping}</div>
+              <div className="space-y-2">
+                {[...lojas.values()].map(({ loja, maquinas: lista }) => (
+                  <div key={loja.id} className="rounded-lg bg-gray-50 p-2">
+                    <div className="mb-1 text-sm font-semibold text-gray-800">
+                      {loja.nome}
+                      {totalLojaAntigo(loja.id).map((t) => (
+                        <span key={t.id} className="ml-2 rounded bg-gray-200 px-1.5 py-0.5 text-[11px] font-normal text-gray-600">
+                          total da loja (antigo) {periodoBr(t)}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="space-y-1">
+                      {lista.map((m) => (
+                        <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                          <span>
+                            {m.tipo === "TROCADORA" ? "⚡" : "🎮"} <b>{m.codigo}</b> <span className="text-xs text-gray-500">{m.nome}</span>
+                          </span>
+                          {m.fechamentos.length ? (
+                            <span className="flex flex-wrap gap-1">
+                              {m.fechamentos.map((f) => (
+                                <span key={f.id} className="rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-800">
+                                  ✅ {periodoBr(f)} · {reais(f.total)}
+                                  {f.diferenca !== null && Math.abs(f.diferenca) >= 0.01 && (
+                                    <span className="ml-1 text-red-700">({f.diferenca > 0 ? "+" : ""}{reais(f.diferenca)})</span>
+                                  )}
+                                </span>
+                              ))}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => aoEscolher(m)}
+                              className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800 hover:bg-amber-200"
+                            >
+                              ⏳ falta · fechar agora
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const FONTE = {
   BLYNK: { nome: "Blynk", icone: "⚡" },
   VENDPAGO: { nome: "Vending Pago", icone: "💳" },
@@ -65,6 +249,7 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
   const [comprovanteUrl, setComprovanteUrl] = useState("");
   const [enviandoComprovante, setEnviandoComprovante] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [versaoLista, setVersaoLista] = useState(0);
 
   useEffect(() => {
     api
@@ -103,6 +288,13 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
     const daLoja = (maquinas || []).filter((m) => m.lojaId === id && m.geradoraReceita && m.ativo !== false);
     setMaquinaSelecionada(daLoja.length === 1 ? daLoja[0].id : "");
   };
+
+  const escolherPelaLista = useCallback((m) => {
+    setShoppingSelecionado(m.shopping?.id || "");
+    setLojaSelecionada(m.loja.id);
+    setMaquinaSelecionada(m.id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
 
   // Início sugerido: dia seguinte ao último fechamento dessa máquina
   useEffect(() => {
@@ -227,6 +419,34 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
       aviso("Escolha os malotes", "Esta loja tem mais de uma trocadora: marque quais malotes são desta trocadora.");
       return;
     }
+    // Antes de salvar: avisa fechamento repetido e de quando são os dados do Vending Pago
+    const partes = [];
+    if (conferencia.jaFechado?.length) {
+      partes.push(
+        `<p style="text-align:left"><b>⚠️ Esta máquina já tem fechamento neste período:</b><br>${conferencia.jaFechado
+          .map((f) => `• ${periodoBr(f)} — ${reais(Number(f.valorDinheiro || 0) + Number(f.valorCartaoPix || 0))}`)
+          .join("<br>")}</p>`,
+      );
+    }
+    if (conferencia.fonte === "VENDPAGO" || (conferencia.maquina.tipo !== "TROCADORA" && !conferencia.fonte)) {
+      partes.push(
+        `<p style="text-align:left;margin-top:10px"><b>💳 Vending Pago:</b> ${
+          conferencia.atualizadoEm
+            ? `dados atualizados em <b>${dataHoraBr(conferencia.atualizadoEm)}</b> (${haQuanto(conferencia.atualizadoEm)}).`
+            : "os dados deste terminal nunca foram trazidos."
+        } Vendas depois disso não entram na conta.</p><p style="text-align:left;font-size:13px;margin-top:6px">Para atualizar antes de registrar:</p>${htmlPassosVendPago()}`,
+      );
+    }
+    if (partes.length) {
+      const seguir = await confirmar({
+        title: conferencia.jaFechado?.length ? "Fechamento repetido" : "Confira antes de registrar",
+        html: partes.join(""),
+        confirmButtonText: conferencia.jaFechado?.length ? "Lançar mesmo assim" : "Registrar",
+        cancelButtonText: "Voltar",
+        icon: conferencia.jaFechado?.length ? "warning" : "info",
+      });
+      if (!seguir) return;
+    }
     setSalvando(true);
     try {
       const salvo = await onSubmit({
@@ -245,7 +465,10 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
         gastosVariaveis: [],
         maloteIds: temMalotes ? malotesEscolhidos : [],
       });
-      if (salvo) limpar();
+      if (salvo) {
+        limpar();
+        setVersaoLista((v) => v + 1);
+      }
     } finally {
       setSalvando(false);
     }
@@ -253,6 +476,7 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      <FechamentosFeitos versao={versaoLista} aoEscolher={escolherPelaLista} />
       {/* 1. Onde */}
       <div className="rounded-lg border border-orange-100 bg-orange-50/60 p-4">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-wide text-orange-800">
@@ -460,6 +684,15 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
               </div>
             )}
 
+            {conferencia.jaFechado?.length > 0 && (
+              <div className="rounded-xl border border-orange-300 bg-orange-50 p-3 text-sm text-orange-900">
+                ⚠️ <b>Esta máquina já tem fechamento neste período:</b>{" "}
+                {conferencia.jaFechado.map((f) => periodoBr(f)).join(", ")}. Dá para lançar mesmo assim, o sistema vai pedir confirmação.
+              </div>
+            )}
+            {(conferencia.fonte === "VENDPAGO" || conferencia.maquina.tipo !== "TROCADORA") && (
+              <AvisoVendPago atualizadoEm={conferencia.atualizadoEm} />
+            )}
             {conferencia.avisos?.length > 0 && (
               <ul className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                 {conferencia.avisos.map((a) => (
