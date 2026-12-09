@@ -33,6 +33,9 @@ const centavosParaNumero = (digitos) => {
   return Number(digitos) / 100;
 };
 
+// Opção da máquina antiga que ainda não tem produto ligado (só o nome)
+const VALOR_NOME_ANTIGO = "__nome_antigo__";
+
 export function MaquinaForm() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -42,6 +45,7 @@ export function MaquinaForm() {
   const [formData, setFormData] = useState({
     codigo: "",
     nome: "",
+    produtoId: "",
     loja_id: "",
     tipo: "",
     statusOperacao: "EM_OPERACAO",
@@ -67,6 +71,13 @@ export function MaquinaForm() {
 
   const [lojas, setLojas] = useState([]);
   const [produtos, setProdutos] = useState([]);
+  // Produto da máquina pelo cadastro; máquina antiga sem produtoId: pelo nome
+  const produtoEscolhido =
+    produtos.find((p) => p.id === formData.produtoId) ||
+    (!formData.produtoId && formData.nome
+      ? produtos.find((p) => p.nome?.trim().toLowerCase() === formData.nome.trim().toLowerCase())
+      : null) ||
+    null;
   const [telemetrias, setTelemetrias] = useState([]);
   const [tiposMaquina, setTiposMaquina] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -145,6 +156,7 @@ export function MaquinaForm() {
       setFormData({
         codigo: response.data.codigo || "",
         nome: response.data.nome || "",
+        produtoId: response.data.produtoId || "",
         loja_id: lojaIdAtual,
         tipo: response.data.tipo || "",
         statusOperacao:
@@ -214,6 +226,7 @@ export function MaquinaForm() {
     // Não entrega prêmio: sem produto e sem jogadas por prêmio
     if (name === "semPremio" && checked) {
       novosDados.nome = "";
+      novosDados.produtoId = "";
       novosDados.jogadasBoasPorPelucia = "";
       novosDados.variosProdutos = false;
       novosDados.produtosDaMaquina = [];
@@ -221,7 +234,9 @@ export function MaquinaForm() {
     // Mais de um produto: começa com o produto que já estava escolhido
     if (name === "variosProdutos") {
       if (checked && !novosDados.produtosDaMaquina.length) {
-        const atual = produtos.find((p) => p.nome === novosDados.nome);
+        const atual =
+          produtos.find((p) => p.id === novosDados.produtoId) ||
+          produtos.find((p) => p.nome === novosDados.nome);
         novosDados.produtosDaMaquina = [
           { produtoId: atual ? atual.id : "", padrao: "" },
           { produtoId: "", padrao: "" },
@@ -229,12 +244,16 @@ export function MaquinaForm() {
       }
       if (!checked) {
         const primeiro = produtos.find((p) => p.id === novosDados.produtosDaMaquina[0]?.produtoId);
-        if (primeiro) novosDados.nome = primeiro.nome;
+        if (primeiro) {
+          novosDados.nome = primeiro.nome;
+          novosDados.produtoId = primeiro.id;
+        }
         novosDados.produtosDaMaquina = [];
       }
     }
     if (name === "categoriaGeradora" && value === "trocadora") {
       novosDados.nome = "Ficha";
+      novosDados.produtoId = "";
       novosDados.jogadasBoasPorPelucia = "";
       novosDados.valorJogada = "";
     }
@@ -375,6 +394,7 @@ export function MaquinaForm() {
       const data = {
         codigo: formData.codigo.trim(),
         nome: formData.nome.trim(),
+        produtoId: produtoEscolhido?.id || formData.produtoId || null,
         lojaId: formData.loja_id || null,
         tipo: formData.tipo?.trim() || null,
         statusOperacao: formData.statusOperacao || "EM_OPERACAO",
@@ -577,20 +597,26 @@ export function MaquinaForm() {
                     ) : (
                     <SelectBusca
                       opcoes={[
-                        ...(formData.nome &&
-                        !produtos.some((produto) => produto.nome === formData.nome)
-                          ? [{ valor: formData.nome, rotulo: formData.nome }]
-                          : []),
+                        // Máquina antiga ainda sem produto ligado: mostra o nome que tem
+                        ...(produtoEscolhido || !formData.nome
+                          ? []
+                          : [{ valor: VALOR_NOME_ANTIGO, rotulo: formData.nome, detalhe: "sem produto ligado: escolha" }]),
                         ...produtos.map((produto) => ({
-                          valor: produto.nome,
+                          valor: produto.id,
                           rotulo: produto.nome ?? "",
                           detalhe: produto.codigo || undefined,
                         })),
                       ]}
-                      valor={formData.nome}
-                      aoMudar={(valorEscolhido) =>
-                        handleChange({ target: { name: "nome", value: valorEscolhido, type: "text" } })
-                      }
+                      valor={produtoEscolhido ? produtoEscolhido.id : formData.nome ? VALOR_NOME_ANTIGO : ""}
+                      aoMudar={(valorEscolhido) => {
+                        if (valorEscolhido === VALOR_NOME_ANTIGO) return;
+                        const produto = produtos.find((p) => p.id === valorEscolhido);
+                        setFormData((atual) => ({
+                          ...atual,
+                          produtoId: produto ? produto.id : "",
+                          nome: produto ? produto.nome : "",
+                        }));
+                      }}
                       opcaoVazia="Selecione o produto"
                       placeholder="Buscar produto (nome ou SKU)"
                       required
