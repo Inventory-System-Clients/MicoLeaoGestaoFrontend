@@ -62,7 +62,8 @@ const w=window.open(M+"/vending-pago?receber=1","micoleao_vendpago");
 if(!w){alert("O navegador bloqueou a janela. Libere pop-ups para o VendTEF e clique de novo.");return;}
 const a=document.createElement("div");a.style.cssText="position:fixed;top:12px;right:12px;z-index:2147483647;background:#065f46;color:#fff;padding:12px 16px;border-radius:12px;font:600 14px system-ui,sans-serif;box-shadow:0 4px 16px #0004;max-width:320px";document.body.appendChild(a);
 const msg=t=>{a.textContent="Mico Leão: "+t;try{w.postMessage({tipo:"vendpago-progresso",texto:t},M)}catch(e){}};
-const j=async u=>{const r=await fetch(u,{credentials:"include"});const x=await r.json().catch(()=>null);if(!x||x.success===false)throw new Error("o VendTEF não respondeu ("+r.status+"). Entre de novo no portal.");return x;};
+const CAIU="seu login no VendTEF caiu. Entre de novo no portal e clique no atalho outra vez.";
+const j=async u=>{let r;try{r=await fetch(u,{credentials:"include"});}catch(e){throw new Error(CAIU);}if(r.redirected&&/auth|login/i.test(r.url))throw new Error(CAIU);const x=await r.json().catch(()=>null);if(!x)throw new Error(/auth|login/i.test(r.url)?CAIU:"o VendTEF não respondeu ("+r.status+"). Tente de novo em instantes.");if(x.success===false)throw new Error("o VendTEF recusou ("+r.status+"). Entre de novo no portal e tente outra vez.");return x;};
 try{msg("lendo terminais...");
 const l=await j("/resumo-terminais/listar?format=json&status=operating%2Cattention%2Ccritical%2CnotOperating&page=1&pageSize=500");
 const it=(l.data&&l.data.items)||[];const T=[];
@@ -72,7 +73,7 @@ msg("enviando...");const D={tipo:"vendpago-dados",terminais:T,faturamento:F};let
 const o=e=>{if(e.origin!==M||!e.data)return;if(e.data.tipo==="vendpago-pronto"&&!ok){ok=true;w.postMessage(D,M);}if(e.data.tipo==="vendpago-recebido"){msg("pronto! Veja a aba do Mico Leão.");removeEventListener("message",o);setTimeout(()=>a.remove(),6000);}};
 addEventListener("message",o);w.postMessage({tipo:"vendpago-ping"},M);
 setTimeout(()=>{if(!ok)msg("a aba do Mico Leão não respondeu. Entre no Mico Leão e clique no atalho de novo.");},45000);
-}catch(e){msg("erro: "+e.message);}})();`;
+}catch(e){a.style.background="#b91c1c";msg(e.message);}})();`;
   return `javascript:${encodeURIComponent(corpo.replace(/\n/g, ""))}`;
 };
 
@@ -483,7 +484,9 @@ export function VendingPago() {
   }, [dados, busca, filtroStatus, soSemMaquina, ordem]);
 
   const mesNome = nomeMes(dados?.mes);
-  const desatualizado = dados?.importacao && Date.now() - new Date(dados.importacao.em).getTime() > 60 * 60000;
+  const idadeMin = dados?.importacao ? (Date.now() - new Date(dados.importacao.em).getTime()) / 60000 : 0;
+  const desatualizado = idadeMin > 60;
+  const muitoVelho = idadeMin > 24 * 60;
   const semMaquina = dados?.terminais.filter((t) => !t.maquinaId).length || 0;
 
   return (
@@ -502,6 +505,13 @@ export function VendingPago() {
                 <p className="text-xs text-gray-500">
                   Trazidos por {dados.importacao.por || "—"}. Status e vendas são de quando o atalho foi clicado.
                 </p>
+                {desatualizado && (
+                  <p className={`mt-1 rounded-lg px-2 py-1 text-xs font-semibold ${muitoVelho ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>
+                    {muitoVelho
+                      ? "Os dados têm mais de 1 dia: os status (online, crítico) podem estar errados. Entre no VendTEF e clique no atalho."
+                      : "Faz mais de 1 hora: para ver o status de agora, entre no VendTEF e clique no atalho."}
+                  </p>
+                )}
               </>
             ) : (
               <p className="font-bold text-gray-800">Ainda não há dados do VendTEF. Veja como trazer ao lado.</p>
