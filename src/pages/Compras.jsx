@@ -895,7 +895,7 @@ export default function Compras() {
     if (!ed) return;
     const corpo = { observacao: ed.observacao };
     if (ed.status === "RECUSADA") corpo.resposta = ed.resposta;
-    if (ed.status === "PENDENTE") {
+    if (ed.status !== "ACEITA") {
       if (ed.itens.length === 0) {
         setError("A solicitação precisa de ao menos um item.");
         return;
@@ -3569,7 +3569,7 @@ export default function Compras() {
 
                         {solicitacaoEditando?.id === solicitacao.id ? (
                           <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-white p-3">
-                            {solicitacao.status === "PENDENTE" ? (
+                            {solicitacao.status !== "ACEITA" ? (
                               <div className="space-y-2">
                                 {solicitacaoEditando.itens.map((item, indice) => (
                                   <div key={item.id || indice} className="flex flex-wrap items-center gap-2">
@@ -3612,8 +3612,7 @@ export default function Compras() {
                               </div>
                             ) : (
                               <p className="text-xs text-gray-500">
-                                Solicitação já respondida: os itens não mudam mais
-                                {solicitacao.status === "ACEITA" ? " (mude no pedido de compra)" : ""}.
+                                Solicitação aceita: os itens mudam no pedido de compra.
                               </p>
                             )}
                             {solicitacao.status === "RECUSADA" && (

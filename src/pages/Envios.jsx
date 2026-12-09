@@ -91,6 +91,7 @@ export default function Envios() {
   // Editar/excluir envio: Admin/Dev (ou quem ganhou a permissão)
   const podeEditarEnvio = pode(usuario, "envios.editar");
   const podeExcluirEnvio = pode(usuario, "envios.excluir");
+  const podeCorrigirConferido = pode(usuario, "envios.corrigirLacreConferido");
   const [transportadoresAberto, setTransportadoresAberto] = useState(false);
   const location = useLocation();
   const prefill = location.state;
@@ -316,6 +317,7 @@ export default function Envios() {
                 aoErro={setErro}
                 podeEditar={podeEditarEnvio}
                 podeExcluir={podeExcluirEnvio}
+                podeCorrigirConferido={podeCorrigirConferido}
                 transportadores={transportadores}
               />
             ))
@@ -346,7 +348,7 @@ export default function Envios() {
 }
 
 // ---------- Uma linha (abre os detalhes) ----------
-function LinhaEnvio({ envio, aberto, aoAbrir, aoMudar, aoErro, podeEditar, podeExcluir, transportadores = [] }) {
+function LinhaEnvio({ envio, aberto, aoAbrir, aoMudar, aoErro, podeEditar, podeExcluir, podeCorrigirConferido, transportadores = [] }) {
   const s = situacaoDoEnvio(envio);
   const info = SITUACOES.find((x) => x.chave === s);
   const lacres = envio.lacres || [];
@@ -537,7 +539,7 @@ function LinhaEnvio({ envio, aberto, aoAbrir, aoMudar, aoErro, podeEditar, podeE
                     🔏 Nº do lacre {l.status === "CONFERIDO" && <span className="font-normal text-gray-400">(já conferido)</span>}
                     <input
                       value={edicao.numeros[l.id] ?? ""}
-                      disabled={l.status === "CONFERIDO"}
+                      disabled={l.status === "CONFERIDO" && !podeCorrigirConferido}
                       onChange={(e) => setEdicao((ed) => ({ ...ed, numeros: { ...ed.numeros, [l.id]: e.target.value } }))}
                       placeholder="Número do lacre"
                       className="input-field mt-1 py-1.5 text-sm disabled:bg-gray-100"

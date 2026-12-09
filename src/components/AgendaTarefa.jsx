@@ -471,6 +471,8 @@ export function ModalMudarDia({ tarefa, dataInicial, hoje, onFechar, onMovida })
 const TITULOS_ACAO = { feito: "✅ Marcar como feita", recusar: "Não vou fazer", editar: "✏️ Editar tarefa", cancelar: "Cancelar tarefa" };
 
 export function ModalAcaoAgenda({ acao, tarefa, onFechar, onFeito }) {
+  // Feita ou cancelada: só título e descrição mudam (Admin/Dev)
+  const fechada = ["FEITA", "CANCELADA"].includes(tarefa?.status);
   const [campos, setCampos] = useState({});
   const [usuarios, setUsuarios] = useState([]);
   const [salvando, setSalvando] = useState(false);
@@ -559,7 +561,11 @@ export function ModalAcaoAgenda({ acao, tarefa, onFechar, onFeito }) {
               Título
               <input className="input-field mt-1" required maxLength={200} value={campos.titulo || ""} onChange={(e) => mudar("titulo", e.target.value)} />
             </label>
-            <div className="block text-sm font-semibold text-gray-700">
+            {fechada ? (
+              <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">Tarefa já {tarefa.status === "FEITA" ? "feita" : "cancelada"}: só o título e os detalhes mudam.</p>
+            ) : (
+              <>
+              <div className="block text-sm font-semibold text-gray-700">
               Para quem
               <div className="mt-1">
                 <SeletorPessoas opcoes={usuarios} valor={campos.responsaveisIds || []} aoMudar={(ids) => mudar("responsaveisIds", ids)} placeholder="Adicionar pessoa..." />
@@ -581,6 +587,8 @@ export function ModalAcaoAgenda({ acao, tarefa, onFechar, onFeito }) {
             </div>
             {campos.data && campos.data !== tarefa.data && tarefa.avisoAoMover && (
               <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">⚠️ {tarefa.avisoAoMover}</p>
+            )}
+              </>
             )}
             <label className="block text-sm font-semibold text-gray-700">
               Detalhes

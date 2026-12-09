@@ -162,6 +162,7 @@ export function Malotes() {
         JSON.stringify([...(m.recolhimentoIds || [])].sort()) === JSON.stringify([...(m.contagemIds || [])].sort()),
       observacao: m.observacao || "",
       status: m.status,
+      noRegistro: Boolean(m.noRegistro),
     });
   };
 
@@ -550,6 +551,12 @@ export function Malotes() {
               </div>
               <div>
                 <label className="mb-1 block text-sm font-bold text-gray-700">Loja *</label>
+                {form.noRegistro ? (
+                  <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    Este malote já está num registro de dinheiro: a loja e o valor contado não mudam. Para mudar, exclua o
+                    registro de dinheiro antes.
+                  </p>
+                ) : (
                 <SelectBusca
                   opcoes={opcoes.lojas.map((l) => ({ valor: l.id, rotulo: l.nome, detalhe: l.tipo === "AVULSA" ? "avulsa" : undefined }))}
                   valor={form.lojaId}
@@ -558,6 +565,7 @@ export function Malotes() {
                   placeholder="🏪 Escolha a loja..."
                   required
                 />
+                )}
               </div>
             </div>
 
@@ -836,7 +844,7 @@ function CartaoMalote({ malote: m, ocupado, aoRecolher, aoContar, aoEditar, aoDe
               ✏️ Editar
             </button>
           )}
-          {m.podeEditar && (
+          {m.podeExcluir && (
             <button
               type="button"
               disabled={ocupado}

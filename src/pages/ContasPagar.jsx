@@ -13,6 +13,7 @@ import {
   StatsGrid,
 } from "../components/UIComponents";
 import { confirmar } from "../utils/alerts";
+import { pode } from "../utils/perfis";
 import { SelectBusca } from "../components/SelectBusca";
 import { CampoDinheiro } from "../components/CampoDinheiro";
 
@@ -60,6 +61,7 @@ const filtrosIniciais = {
 
 export default function ContasPagar() {
   const { usuario, loading: authLoading } = useAuth();
+  const podeDesfazerPagamento = pode(usuario, "contasPagar.desfazerPagamento");
 
   const [contas, setContas] = useState([]);
   const [fornecedores, setFornecedores] = useState([]);
@@ -145,6 +147,24 @@ export default function ContasPagar() {
       await carregarDados();
     } catch (err) {
       setError(err.response?.data?.error || "Erro ao marcar conta como paga");
+    }
+  };
+
+  const desfazerPagamento = async (conta) => {
+    const confirmado = await confirmar({
+      title: "Desfazer o pagamento?",
+      text: `${conta.descricao || "Conta"} volta para pendente. Depois dá para editar ou excluir.`,
+      confirmButtonText: "Desfazer pagamento",
+    });
+    if (!confirmado) return;
+
+    try {
+      setError("");
+      await api.patch(`/contas-pagar/${conta.id}/desfazer-pagamento`, {});
+      setSuccess("Pagamento desfeito: a conta voltou para pendente.");
+      await carregarDados();
+    } catch (err) {
+      setError(err.response?.data?.error || "Erro ao desfazer pagamento");
     }
   };
 
@@ -281,9 +301,21 @@ export default function ContasPagar() {
             )}
           </div>
         ) : (
-          <span className="text-xs text-gray-500">
-            Paga em {conta.pagoEm ? new Date(conta.pagoEm).toLocaleDateString("pt-BR") : "-"}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-gray-500">
+              Paga em {conta.pagoEm ? new Date(conta.pagoEm).toLocaleDateString("pt-BR") : "-"}
+            </span>
+            {podeDesfazerPagamento && (
+              <button
+                type="button"
+                className="rounded-lg border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                onClick={() => desfazerPagamento(conta)}
+                title="Volta a conta para pendente"
+              >
+                ↩ Desfazer pagamento
+              </button>
+            )}
+          </div>
         ),
     },
   ];
