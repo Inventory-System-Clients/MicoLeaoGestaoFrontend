@@ -19,6 +19,7 @@ import {
   situacaoCompraPeca,
 } from "../utils/manutencao";
 import { CampoDinheiro } from "../components/CampoDinheiro";
+import { hojeBrasilia } from "../utils/dataBrasilia";
 
 // Manutenção: qualquer um solicita; Cadastro/admin autoriza mandando para um
 // setor (perfil) ou uma pessoa (quando eles mesmos abrem, já vai). Quem aceitar fica com
@@ -670,7 +671,7 @@ Não dá para desfazer.`,
             const podeAceitar = m.status === "PENDENTE" && !ehAdmin && (acoesM.podeAceitar || ehParaMim(m, usuario) || veTodas);
             const comprasPendentes = (m.pecasNecessarias || []).filter((p) => p.situacao === "COMPRA_SOLICITADA");
             const aberto = Boolean(detalhesAbertos[m.id]);
-            const atrasada = m.prazo && !["CONCLUIDA", "FINALIZADA"].includes(m.status) && m.prazo < new Date().toISOString().slice(0, 10);
+            const atrasada = m.prazo && !["CONCLUIDA", "FINALIZADA"].includes(m.status) && m.prazo < hojeBrasilia();
             return (
               <div
                 key={m.id}
@@ -804,7 +805,7 @@ Não dá para desfazer.`,
                     </>
                   )}
                   {podeAceitar && (
-                    <button type="button" disabled={enviando} onClick={() => abrirModal("aceitar", m, { dataPrevista: m.prazo && m.prazo >= new Date().toISOString().slice(0, 10) ? m.prazo : "" })} className="btn-primary px-4 py-2 text-sm">
+                    <button type="button" disabled={enviando} onClick={() => abrirModal("aceitar", m, { dataPrevista: m.prazo && m.prazo >= hojeBrasilia() ? m.prazo : "" })} className="btn-primary px-4 py-2 text-sm">
                       ✋ Aceitar
                     </button>
                   )}
@@ -1073,7 +1074,7 @@ Não dá para desfazer.`,
                     <input
                       type="date"
                       value={modal.dados.dataPrevista || ""}
-                      min={new Date().toISOString().slice(0, 10)}
+                      min={hojeBrasilia()}
                       onChange={(e) => mudarModal("dataPrevista", e.target.value)}
                       className="input-field mt-1 w-full"
                       required={esperaPeca.length > 0}
@@ -1205,7 +1206,7 @@ Não dá para desfazer.`,
                         Dia que a peça deve chegar *
                         <input
                           type="date"
-                          min={new Date().toISOString().slice(0, 10)}
+                          min={hojeBrasilia()}
                           value={d.previsaoChegada || ""}
                           onChange={(e) => setModal((mm) => ({ ...mm, dados: { ...mm.dados, previsaoChegada: e.target.value, prazo: somarDias(e.target.value, 1) } }))}
                           className="input-field mt-1 w-full"

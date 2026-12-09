@@ -5,8 +5,9 @@ import { Footer } from "../components/Footer";
 import { PageHeader, AlertBox, Badge } from "../components/UIComponents";
 import { PageLoader } from "../components/Loading";
 import { SelectBusca } from "../components/SelectBusca";
+import { diaBrasilia, hojeBrasilia } from "../utils/dataBrasilia";
 
-const hojeISO = () => new Date().toISOString().slice(0, 10);
+const hojeISO = () => hojeBrasilia();
 
 const toNumber = (value) => {
   const number = Number(value);
@@ -36,7 +37,7 @@ const toDate = (value) => {
 
 const toISODate = (value) => {
   const date = toDate(value);
-  return date ? date.toISOString().slice(0, 10) : "";
+  return date ? diaBrasilia(date) : "";
 };
 
 const formatDateTime = (value) => {

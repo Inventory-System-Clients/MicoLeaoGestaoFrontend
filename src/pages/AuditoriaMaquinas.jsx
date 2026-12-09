@@ -8,6 +8,7 @@ import { AlertBox } from "../components/UIComponents";
 import { PageLoader } from "../components/Loading";
 import { filtrarLojasOperacionais } from "../utils/lojas";
 import { SelectBusca } from "../components/SelectBusca";
+import { somarDiasBrasilia } from "../utils/dataBrasilia";
 
 export function AuditoriaMaquinas() {
   const [loading, setLoading] = useState(true);
@@ -91,11 +92,8 @@ export function AuditoriaMaquinas() {
     if (auditoriaModo === "dia") return [auditoriaData];
 
     const datas = [];
-    const base = new Date(`${auditoriaData}T00:00:00`);
     for (let i = 0; i < 7; i += 1) {
-      const data = new Date(base);
-      data.setDate(base.getDate() + i);
-      datas.push(data.toISOString().slice(0, 10));
+      datas.push(somarDiasBrasilia(auditoriaData, i));
     }
     return datas;
   };

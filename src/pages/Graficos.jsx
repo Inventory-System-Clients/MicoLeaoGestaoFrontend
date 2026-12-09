@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { PageHeader } from "../components/UIComponents";
 import { PageLoader } from "../components/Loading";
+import { hojeBrasilia, somarDiasBrasilia } from "../utils/dataBrasilia";
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie,
   CartesianGrid, XAxis, YAxis, Tooltip, Legend,
@@ -177,11 +178,9 @@ export function Graficos() {
 
   // ─── Init ──────────────────────────────────────────────────────────────────
   useEffect(() => {
-    const hoje = new Date();
-    const seteDiasAtras = new Date();
-    seteDiasAtras.setDate(hoje.getDate() - 7);
-    setDataFim(hoje.toISOString().split("T")[0]);
-    setDataInicio(seteDiasAtras.toISOString().split("T")[0]);
+    const hoje = hojeBrasilia();
+    setDataFim(hoje);
+    setDataInicio(somarDiasBrasilia(hoje, -7));
 
     setLoading(true);
     api.get("/lojas")
@@ -530,7 +529,6 @@ export function Graficos() {
 
   const metricaLabel = { faturamento: "Faturamento", custo: "Custo Total", lucro: "Lucro Líquido" };
   const metricaCor   = { faturamento: "#10B981",     custo: "#EF4444",     lucro: "#3B82F6" };
-  const metricaCorArea = { faturamento: "#10B98120", custo: "#EF444420",  lucro: "#3B82F620" };
 
   const temDadosAnuais = dadosAnuaisVisiveis.length > 0;
   const lojaAnualNome = lojaSelecionada === TODAS_LOJAS_VALUE ? "Todas as Lojas"

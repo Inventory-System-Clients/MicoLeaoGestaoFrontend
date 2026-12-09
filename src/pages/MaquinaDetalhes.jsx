@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { hojeBrasilia } from "../utils/dataBrasilia";
 import { useNavigate, useParams } from "react-router-dom";
 import { Footer } from "../components/Footer";
 import { PageLoader } from "../components/Loading";
@@ -38,7 +39,7 @@ const tipoProblemaMapa = {
 
 const GALPAO_VALUE = "GALPAO";
 
-const hojeISO = () => new Date().toISOString().slice(0, 10);
+const hojeISO = () => hojeBrasilia();
 
 const numero = (valor) => Number(valor || 0);
 

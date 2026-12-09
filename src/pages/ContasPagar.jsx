@@ -15,6 +15,7 @@ import {
 import { confirmar } from "../utils/alerts";
 import { pode } from "../utils/perfis";
 import { SelectBusca } from "../components/SelectBusca";
+import { hojeBrasilia, somarDiasBrasilia } from "../utils/dataBrasilia";
 import { CampoDinheiro } from "../components/CampoDinheiro";
 
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -43,13 +44,7 @@ const contaAvulsaVazia = {
   observacao: "",
 };
 
-const hojeISO = () => {
-  const hoje = new Date();
-  const ano = hoje.getFullYear();
-  const mes = String(hoje.getMonth() + 1).padStart(2, "0");
-  const dia = String(hoje.getDate()).padStart(2, "0");
-  return `${ano}-${mes}-${dia}`;
-};
+const hojeISO = () => hojeBrasilia();
 
 const filtrosIniciais = {
   status: "PENDENTE",
@@ -102,9 +97,7 @@ export default function ContasPagar() {
 
   const stats = useMemo(() => {
     const hoje = hojeISO();
-    const em7dias = new Date();
-    em7dias.setDate(em7dias.getDate() + 7);
-    const em7diasISO = em7dias.toISOString().slice(0, 10);
+    const em7diasISO = somarDiasBrasilia(hoje, 7);
 
     const pendentes = contas.filter((conta) => conta.status === "PENDENTE");
     const pagas = contas.filter((conta) => conta.status === "PAGA");
