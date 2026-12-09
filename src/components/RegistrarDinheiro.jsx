@@ -6,12 +6,6 @@ import { enviarImagemParaCloudinary } from "../utils/cloudinary";
 import { rotuloPonto } from "../utils/lojas";
 import { CampoDinheiro } from "./CampoDinheiro";
 
-// Registrar Dinheiro (desde 09/12/2026): o fechamento é sempre de UMA máquina.
-// Shopping (opcional) → loja → máquina → período (dias inteiros, 00:00 a
-// 23:59 no horário de Brasília). A tela traz sozinha o dinheiro dos malotes
-// contados e compara com o dinheiro que a máquina marcou: trocadora pelo
-// Blynk, máquina geradora pelo Vending Pago. Cartão/Pix vêm da mesma fonte.
-
 const FUSO = "America/Sao_Paulo";
 const hojeBrasilia = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -229,26 +223,132 @@ const FONTE = {
   BLYNK: { nome: "Blynk", icone: "⚡" },
   VENDPAGO: { nome: "Vending Pago", icone: "💳" },
 };
+const numeroOuZero = (v) => Number(v || 0);
+const pegaDinheiro = (c) => c.fonte === "BLYNK" || c.fonte === "VENDPAGO" || c.maquina.tipo === "TROCADORA";
+const corDiferenca = (d) => (d === null ? "text-gray-400" : Math.abs(d) < 0.01 ? "text-emerald-700" : "text-red-700");
+const textoDiferenca = (d) => (d === null ? "—" : Math.abs(d) < 0.01 ? "Bate ✅" : `${d > 0 ? "+" : ""}${reais(d)}`);
 
-const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
+// Uma máquina da loja: malote x o que ela marcou, cartão/Pix e avisos
+function CartaoMaquina({ c, escolhida, aoEscolher, dinheiroMalote, qtdMalotes, manual, aoManual, aoRegistrar, ocupado }) {
+  const fonte = FONTE[c.fonte];
+  const temFonte = Boolean(c.fonte);
+  const diferenca = temFonte ? Number((dinheiroMalote - numeroOuZero(c.dinheiroMaquina)).toFixed(2)) : null;
+  const ehTrocadora = c.maquina.tipo === "TROCADORA";
+  return (
+    <div className={`rounded-xl border p-3 transition ${escolhida ? "border-emerald-300 bg-white shadow-sm" : "border-gray-200 bg-gray-50 opacity-75"}`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <label className="flex min-w-0 cursor-pointer items-start gap-2">
+          <input type="checkbox" className="mt-1" checked={escolhida} onChange={(e) => aoEscolher(e.target.checked)} />
+          <span className="min-w-0">
+            <span className="block font-bold text-gray-900">
+              {ehTrocadora ? "⚡ Trocadora" : "🎮 Máquina"} {c.maquina.codigo}
+              {c.maquina.nome ? <span className="font-normal text-gray-500"> · {c.maquina.nome}</span> : null}
+            </span>
+            <span className="block truncate text-xs text-gray-500">
+              {temFonte ? `${fonte.icone} ${fonte.nome}: ${c.origem}` : "sem Blynk/Vending Pago ligado"}
+              {c.ultimoFim ? ` · último fechamento até ${dataBr(diaBrasilia(c.ultimoFim))}` : " · nunca fechada"}
+            </span>
+          </span>
+        </label>
+        {escolhida && (
+          <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-sm font-extrabold ${diferenca === null ? "bg-gray-100" : Math.abs(diferenca) < 0.01 ? "bg-emerald-100" : "bg-red-50"} ${corDiferenca(diferenca)}`}>
+            {textoDiferenca(diferenca)}
+          </span>
+        )}
+      </div>
+
+      {escolhida && (
+        <div className="mt-3 space-y-2">
+          <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
+            <div className="rounded-lg bg-gray-50 p-2">
+              <div className="text-[11px] font-semibold uppercase text-gray-500">💰 Malote</div>
+              {qtdMalotes > 0 ? (
+                <>
+                  <div className="text-lg font-extrabold">{reais(dinheiroMalote)}</div>
+                  <div className="text-[11px] text-gray-500">{qtdMalotes} malote(s)</div>
+                </>
+              ) : (
+                <>
+                  <CampoDinheiro value={manual.dinheiro} aoMudar={(v) => aoManual({ dinheiro: v })} className="input-field mt-1 py-1 text-sm" />
+                  <div className="text-[11px] text-gray-500">sem malote: digite se contou</div>
+                </>
+              )}
+            </div>
+            <div className="rounded-lg bg-gray-50 p-2">
+              <div className="text-[11px] font-semibold uppercase text-gray-500">{fonte ? `${fonte.icone} Na máquina` : "Na máquina"}</div>
+              <div className="text-lg font-extrabold">{temFonte ? reais(c.dinheiroMaquina) : "—"}</div>
+              <div className="text-[11px] text-gray-500">dinheiro que ela marcou</div>
+            </div>
+            <div className="rounded-lg bg-gray-50 p-2">
+              <div className="text-[11px] font-semibold uppercase text-gray-500">💳 Cartão e Pix</div>
+              {temFonte ? (
+                <div className="text-lg font-extrabold">{reais(c.cartaoPix)}</div>
+              ) : (
+                <CampoDinheiro value={manual.cartao} aoMudar={(v) => aoManual({ cartao: v })} className="input-field mt-1 py-1 text-sm" />
+              )}
+              {c.detalheCartao && (
+                <div className="text-[11px] text-gray-500">
+                  Créd. {reais(c.detalheCartao.credito)} · Déb. {reais(c.detalheCartao.debito)} · Pix {reais(c.detalheCartao.pix)}
+                </div>
+              )}
+            </div>
+          </div>
+          {ehTrocadora && c.fichasTrocadora?.quantidade != null && (
+            <p className="text-xs text-gray-600">
+              🪙 Fichas que soltou: <b>{c.fichasTrocadora.exato ? "" : "≈ "}{c.fichasTrocadora.quantidade.toLocaleString("pt-BR")}</b>
+              {c.fichasTrocadora.exato ? " (fechamento do mês no Blynk)" : " (estimado pelo valor vendido)"}
+            </p>
+          )}
+          {c.jaFechado?.length > 0 && (
+            <p className="rounded-lg bg-orange-50 p-2 text-xs text-orange-900">
+              ⚠️ Já tem fechamento neste período: {c.jaFechado.map((f) => periodoBr(f)).join(", ")}. Dá para lançar mesmo assim.
+            </p>
+          )}
+          {(c.fonte === "VENDPAGO" || (!ehTrocadora && !c.fonte)) && <AvisoVendPago atualizadoEm={c.atualizadoEm} />}
+          {c.avisos?.length > 0 && (
+            <ul className="space-y-0.5 text-xs text-amber-800">
+              {c.avisos.map((a) => (
+                <li key={a}>⚠️ {a}</li>
+              ))}
+            </ul>
+          )}
+          <div className="flex justify-end">
+            <button type="button" onClick={aoRegistrar} disabled={ocupado} className="btn-secondary px-3 py-1.5 text-sm">
+              🎁 Registrar só a {c.maquina.codigo}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Registrar Dinheiro (desde 09/12/2026): escolhida a loja, aparecem todas as
+// máquinas que fecham dinheiro (trocadoras pelo Blynk, geradoras pelo
+// Vending Pago), os malotes contados de cada uma e, nas trocadoras, as
+// fichas soltas x lançadas no sistema. Fecha várias de uma vez: um registro
+// por máquina. Período em dias inteiros, 00:00 a 23:59 de Brasília.
+const RegistrarDinheiro = ({ lojas, usuarios, aoTerminar }) => {
   const [shoppings, setShoppings] = useState([]);
   const [shoppingSelecionado, setShoppingSelecionado] = useState("");
   const [lojaSelecionada, setLojaSelecionada] = useState("");
-  const [maquinaSelecionada, setMaquinaSelecionada] = useState("");
   const [dataInicio, setDataInicio] = useState(() => intervaloMes(0).inicio);
   const [dataFim, setDataFim] = useState(hojeBrasilia);
-  const [ultimoFim, setUltimoFim] = useState(null);
-  const [conferencia, setConferencia] = useState(null);
+  const [periodoSugerido, setPeriodoSugerido] = useState(false);
+  const [conf, setConf] = useState(null);
   const [carregando, setCarregando] = useState(false);
-  const [erroConferencia, setErroConferencia] = useState("");
-  const [malotesEscolhidos, setMalotesEscolhidos] = useState([]);
-  const [dinheiroSemMalote, setDinheiroSemMalote] = useState("");
-  const [cartaoManual, setCartaoManual] = useState("");
+  const [erroConf, setErroConf] = useState("");
+  const [recarregar, setRecarregar] = useState(0);
+  const [escolhidas, setEscolhidas] = useState([]);
+  const [donoMalote, setDonoMalote] = useState({});
+  const [manual, setManual] = useState({});
+  const [verOutras, setVerOutras] = useState(false);
   const [observacoes, setObservacoes] = useState("");
   const [conferidoPorId, setConferidoPorId] = useState("");
   const [comprovanteUrl, setComprovanteUrl] = useState("");
   const [enviandoComprovante, setEnviandoComprovante] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [resultado, setResultado] = useState(null);
   const [versaoLista, setVersaoLista] = useState(0);
 
   useEffect(() => {
@@ -262,111 +362,118 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
     () => (lojas || []).filter((l) => !shoppingSelecionado || l.shoppingId === shoppingSelecionado),
     [lojas, shoppingSelecionado],
   );
-  const maquinasDaLoja = useMemo(
-    () =>
-      (maquinas || [])
-        .filter((m) => m.lojaId === lojaSelecionada && m.geradoraReceita && m.ativo !== false)
-        .sort((a, b) =>
-          (a.categoriaGeradora === "TROCADORA" ? 0 : 1) - (b.categoriaGeradora === "TROCADORA" ? 0 : 1) ||
-          String(a.codigo).localeCompare(String(b.codigo), "pt-BR", { numeric: true }),
-        ),
-    [maquinas, lojaSelecionada],
-  );
 
   const escolherShopping = (id) => {
     setShoppingSelecionado(id);
     const loja = (lojas || []).find((l) => l.id === lojaSelecionada);
-    if (id && loja && loja.shoppingId !== id) {
-      setLojaSelecionada("");
-      setMaquinaSelecionada("");
-    }
+    if (id && loja && loja.shoppingId !== id) setLojaSelecionada("");
   };
-  const escolherLoja = (id) => {
-    setLojaSelecionada(id);
-    const loja = (lojas || []).find((l) => l.id === id);
-    if (loja?.shoppingId && !shoppingSelecionado) setShoppingSelecionado(loja.shoppingId);
-    const daLoja = (maquinas || []).filter((m) => m.lojaId === id && m.geradoraReceita && m.ativo !== false);
-    setMaquinaSelecionada(daLoja.length === 1 ? daLoja[0].id : "");
-  };
+  const escolherLoja = useCallback(
+    (id) => {
+      setLojaSelecionada(id);
+      setPeriodoSugerido(false);
+      setResultado(null);
+      const loja = (lojas || []).find((l) => l.id === id);
+      if (loja?.shoppingId) setShoppingSelecionado(loja.shoppingId);
+    },
+    [lojas],
+  );
+  const escolherPelaLista = useCallback(
+    (m) => {
+      escolherLoja(m.loja.id);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [escolherLoja],
+  );
 
-  const escolherPelaLista = useCallback((m) => {
-    setShoppingSelecionado(m.shopping?.id || "");
-    setLojaSelecionada(m.loja.id);
-    setMaquinaSelecionada(m.id);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, []);
-
-  // Início sugerido: dia seguinte ao último fechamento dessa máquina
+  // Conferência da loja inteira
   useEffect(() => {
-    if (!lojaSelecionada || !maquinaSelecionada) return undefined;
-    let ativo = true;
-    api
-      .get("/registro-dinheiro/ultimo-fechamento", { params: { lojaId: lojaSelecionada, maquinaId: maquinaSelecionada } })
-      .then(({ data }) => {
-        if (!ativo) return;
-        const fim = data?.ultimoFim ? diaBrasilia(data.ultimoFim) : null;
-        setUltimoFim(fim);
-        if (fim) {
-          const proximo = somarDias(fim, 1);
-          setDataInicio(proximo <= hojeBrasilia() ? proximo : hojeBrasilia());
-          setDataFim(hojeBrasilia());
-        }
-      })
-      .catch(() => ativo && setUltimoFim(null));
-    return () => {
-      ativo = false;
-    };
-  }, [lojaSelecionada, maquinaSelecionada]);
-
-  // Conferência automática: malotes + dinheiro e cartão/Pix da máquina
-  useEffect(() => {
-    if (!maquinaSelecionada || !dataInicio || !dataFim || dataInicio > dataFim) {
-      setConferencia(null);
+    if (!lojaSelecionada || !dataInicio || !dataFim || dataInicio > dataFim) {
+      setConf(null);
       return undefined;
     }
     let ativo = true;
     setCarregando(true);
-    setErroConferencia("");
+    setErroConf("");
     const t = setTimeout(() => {
       api
-        .get("/registro-dinheiro/conferencia", { params: { maquinaId: maquinaSelecionada, inicio: dataInicio, fim: dataFim } })
+        .get("/registro-dinheiro/conferencia-loja", { params: { lojaId: lojaSelecionada, inicio: dataInicio, fim: dataFim } })
         .then(({ data }) => {
           if (!ativo) return;
-          setConferencia(data);
-          // Trocadora sozinha na loja ou máquina avulsa: os malotes são dela.
-          // Loja com várias trocadoras: escolha quais malotes são desta.
-          const todosDela = data.maquina.tipo !== "TROCADORA" || data.trocadorasNaLoja <= 1;
-          setMalotesEscolhidos(todosDela ? data.malotes.map((m) => m.id) : []);
+          setConf(data);
+          const doDinheiro = data.maquinas.filter(pegaDinheiro);
+          setEscolhidas(data.maquinas.filter((c) => c.fonte).map((c) => c.maquina.id));
+          // Malote vai sozinho quando só uma máquina da loja pega dinheiro
+          const dono = doDinheiro.length === 1 ? doDinheiro[0].maquina.id : "";
+          setDonoMalote(Object.fromEntries(data.malotes.map((m) => [m.id, dono])));
+          setManual({});
         })
-        .catch((e) => ativo && (setConferencia(null), setErroConferencia(e?.response?.data?.error || "Não foi possível buscar os valores.")))
+        .catch((e) => ativo && (setConf(null), setErroConf(e?.response?.data?.error || "Não foi possível buscar os valores da loja.")))
         .finally(() => ativo && setCarregando(false));
     }, 250);
     return () => {
       ativo = false;
       clearTimeout(t);
     };
-  }, [maquinaSelecionada, dataInicio, dataFim]);
+  }, [lojaSelecionada, dataInicio, dataFim, recarregar]);
 
-  const malotes = conferencia?.malotes || [];
-  const temMalotes = malotes.length > 0;
-  const dinheiroContado = temMalotes
-    ? malotes.filter((m) => malotesEscolhidos.includes(m.id)).reduce((t, m) => t + Number(m.valorContado || 0), 0)
-    : Number(dinheiroSemMalote || 0);
-  const temFonte = Boolean(conferencia?.fonte);
-  const diferenca = temFonte ? Number((dinheiroContado - Number(conferencia.dinheiroMaquina || 0)).toFixed(2)) : null;
-  const bate = diferenca !== null && Math.abs(diferenca) < 0.01;
-  const cartaoPix = temFonte ? Number(conferencia.cartaoPix || 0) : Number(cartaoManual || 0);
-  const fonte = FONTE[conferencia?.fonte];
-  const maquinaAtual = maquinasDaLoja.find((m) => m.id === maquinaSelecionada);
+  // Período sugerido (uma vez por loja): dia seguinte ao último fechamento
+  // mais antigo entre as máquinas com Blynk/Vending Pago (se todas já têm)
+  const sugestaoUltimo = useMemo(() => {
+    const comFonte = (conf?.maquinas || []).filter((c) => c.fonte);
+    // Alguma nunca fechada: fica no período escolhido (Este mês)
+    if (!comFonte.length || comFonte.some((c) => !c.ultimoFim)) return null;
+    const fins = comFonte.map((c) => diaBrasilia(c.ultimoFim));
+    const proximo = somarDias(fins.sort()[0], 1);
+    return proximo <= hojeBrasilia() ? proximo : hojeBrasilia();
+  }, [conf]);
+  useEffect(() => {
+    if (!conf || periodoSugerido) return;
+    setPeriodoSugerido(true);
+    if (sugestaoUltimo && (sugestaoUltimo !== dataInicio || dataFim !== hojeBrasilia())) {
+      setDataInicio(sugestaoUltimo);
+      setDataFim(hojeBrasilia());
+    }
+  }, [conf, periodoSugerido, sugestaoUltimo, dataInicio, dataFim]);
+
+  const maquinasConf = useMemo(() => conf?.maquinas || [], [conf]);
+  const principais = maquinasConf.filter((c) => c.fonte || c.maquina.tipo === "TROCADORA");
+  const outras = maquinasConf.filter((c) => !c.fonte && c.maquina.tipo !== "TROCADORA");
+  const malotes = useMemo(() => conf?.malotes || [], [conf]);
+
+  const dinheiroMaloteDe = (id) =>
+    malotes.filter((m) => donoMalote[m.id] === id).reduce((t, m) => t + numeroOuZero(m.valorContado), 0);
+  const qtdMalotesDe = (id) => malotes.filter((m) => donoMalote[m.id] === id).length;
+  const dinheiroDe = (id) => (qtdMalotesDe(id) > 0 ? dinheiroMaloteDe(id) : numeroOuZero(manual[id]?.dinheiro));
+  const cartaoDe = (c) => (c.fonte ? numeroOuZero(c.cartaoPix) : numeroOuZero(manual[c.maquina.id]?.cartao));
+
+  const alternarMaquina = (id, marcar) => {
+    setEscolhidas((atual) => (marcar ? [...new Set([...atual, id])] : atual.filter((x) => x !== id)));
+    if (!marcar) setDonoMalote((d) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v === id ? "" : v])));
+  };
+  const mudarManual = (id, campo) => setManual((m) => ({ ...m, [id]: { ...(m[id] || {}), ...campo } }));
+
+  const selecionadas = maquinasConf.filter((c) => escolhidas.includes(c.maquina.id));
+  const resumo = selecionadas.reduce(
+    (t, c) => {
+      t.malote += dinheiroDe(c.maquina.id);
+      t.cartao += cartaoDe(c);
+      if (c.fonte) {
+        t.maquina += numeroOuZero(c.dinheiroMaquina);
+        t.comparavel += dinheiroDe(c.maquina.id);
+      }
+      return t;
+    },
+    { malote: 0, cartao: 0, maquina: 0, comparavel: 0 },
+  );
+  const diferencaLoja = selecionadas.some((c) => c.fonte) ? Number((resumo.comparavel - resumo.maquina).toFixed(2)) : null;
+  const malotesSemDono = malotes.filter((m) => !donoMalote[m.id]);
 
   const atalhos = [
     ["Este mês", () => intervaloMes(0)],
     [`Mês passado (${nomeMes(-1)})`, () => intervaloMes(-1)],
-    ...(ultimoFim ? [["Desde o último fechamento", () => ({ inicio: somarDias(ultimoFim, 1), fim: hojeBrasilia() })]] : []),
+    ...(sugestaoUltimo ? [["Desde o último fechamento", () => ({ inicio: sugestaoUltimo, fim: hojeBrasilia() })]] : []),
   ];
-
-  const alternarMalote = (id) =>
-    setMalotesEscolhidos((atual) => (atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id]));
 
   const handleSelecionarComprovante = async (e) => {
     const arquivo = e.target.files?.[0];
@@ -382,107 +489,124 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
     }
   };
 
-  const limpar = () => {
-    setMaquinaSelecionada("");
-    setConferencia(null);
-    setMalotesEscolhidos([]);
-    setDinheiroSemMalote("");
-    setCartaoManual("");
-    setObservacoes("");
-    setConferidoPorId("");
-    setComprovanteUrl("");
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    registrar(selecionadas);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!lojaSelecionada || !maquinaSelecionada) {
-      aviso("Falta escolher", "Escolha a loja e a máquina do fechamento.");
+  // Registra as máquinas da lista (uma só ou todas as marcadas): mostra
+  // todas de uma vez na confirmação e salva um fechamento por máquina
+  const registrar = async (lista) => {
+    const selecionadas = lista;
+    if (!lojaSelecionada || !conf) {
+      aviso("Falta escolher", "Escolha a loja e espere os valores carregarem.");
       return;
     }
-    if (!dataInicio || !dataFim || dataInicio > dataFim) {
-      aviso("Período inválido", "A data de início não pode ser depois da data fim.");
+    if (!dataInicio || !dataFim || dataInicio > dataFim || dataFim > hojeBrasilia()) {
+      aviso("Período inválido", "Confira as datas: o início não pode ser depois do fim, e o fim não pode ser no futuro.");
       return;
     }
-    if (dataFim > hojeBrasilia()) {
-      aviso("Período inválido", "A data fim não pode ser no futuro.");
+    if (!selecionadas.length) {
+      aviso("Nenhuma máquina", "Marque pelo menos uma máquina para fechar.");
       return;
     }
     if (enviandoComprovante) {
       aviso("Aguarde", "A foto ainda está sendo enviada.");
       return;
     }
-    if (!conferencia) {
-      aviso("Aguarde", "Ainda estou buscando os valores da máquina.");
-      return;
-    }
-    if (temMalotes && conferencia.maquina.tipo === "TROCADORA" && conferencia.trocadorasNaLoja > 1 && !malotesEscolhidos.length) {
-      aviso("Escolha os malotes", "Esta loja tem mais de uma trocadora: marque quais malotes são desta trocadora.");
-      return;
-    }
-    // Antes de salvar: avisa fechamento repetido e de quando são os dados do Vending Pago
-    const partes = [];
-    if (conferencia.jaFechado?.length) {
+
+    // Resumo + avisos (malote sem dono, repetidos, data do Vending Pago)
+    const linhas = selecionadas
+      .map((c) => {
+        const d = c.fonte ? Number((dinheiroDe(c.maquina.id) - numeroOuZero(c.dinheiroMaquina)).toFixed(2)) : null;
+        return `<tr><td style="text-align:left;padding:2px 6px"><b>${c.maquina.codigo}</b></td><td style="text-align:right;padding:2px 6px">${reais(
+          dinheiroDe(c.maquina.id),
+        )}</td><td style="text-align:right;padding:2px 6px">${c.fonte ? reais(c.dinheiroMaquina) : "—"}</td><td style="text-align:right;padding:2px 6px">${textoDiferenca(d)}</td></tr>`;
+      })
+      .join("");
+    const partes = [
+      `<table style="width:100%;font-size:13px"><tr style="color:#6b7280"><th style="text-align:left;padding:2px 6px">Máquina</th><th style="text-align:right;padding:2px 6px">Malote</th><th style="text-align:right;padding:2px 6px">Na máquina</th><th style="text-align:right;padding:2px 6px">Diferença</th></tr>${linhas}</table>`,
+    ];
+    if (malotesSemDono.length) {
       partes.push(
-        `<p style="text-align:left"><b>⚠️ Esta máquina já tem fechamento neste período:</b><br>${conferencia.jaFechado
-          .map((f) => `• ${periodoBr(f)} — ${reais(Number(f.valorDinheiro || 0) + Number(f.valorCartaoPix || 0))}`)
+        `<p style="text-align:left;margin-top:10px">🔒 <b>${malotesSemDono.length} malote(s) sem máquina</b> (${malotesSemDono
+          .map((m) => m.numeroLacre)
+          .join(", ")}) ficam livres para um próximo fechamento.</p>`,
+      );
+    }
+    const repetidas = selecionadas.filter((c) => c.jaFechado?.length);
+    if (repetidas.length) {
+      partes.push(
+        `<p style="text-align:left;margin-top:10px">⚠️ <b>Já têm fechamento neste período:</b><br>${repetidas
+          .map((c) => `• ${c.maquina.codigo}: ${c.jaFechado.map((f) => periodoBr(f)).join(", ")}`)
           .join("<br>")}</p>`,
       );
     }
-    if (conferencia.fonte === "VENDPAGO" || (conferencia.maquina.tipo !== "TROCADORA" && !conferencia.fonte)) {
+    const vendPago = selecionadas.filter((c) => c.fonte === "VENDPAGO" || (c.maquina.tipo !== "TROCADORA" && !c.fonte));
+    if (vendPago.length) {
       partes.push(
-        `<p style="text-align:left;margin-top:10px"><b>💳 Vending Pago:</b> ${
-          conferencia.atualizadoEm
-            ? `dados atualizados em <b>${dataHoraBr(conferencia.atualizadoEm)}</b> (${haQuanto(conferencia.atualizadoEm)}).`
-            : "os dados deste terminal nunca foram trazidos."
-        } Vendas depois disso não entram na conta.</p><p style="text-align:left;font-size:13px;margin-top:6px">Para atualizar antes de registrar:</p>${htmlPassosVendPago()}`,
+        `<p style="text-align:left;margin-top:10px">💳 <b>Vending Pago</b> — dados atualizados em:<br>${vendPago
+          .map((c) => `• ${c.maquina.codigo}: ${c.atualizadoEm ? `${dataHoraBr(c.atualizadoEm)} (${haQuanto(c.atualizadoEm)})` : "nunca trazidos"}`)
+          .join("<br>")}<br>Vendas depois disso não entram na conta.</p><p style="text-align:left;font-size:13px;margin-top:6px">Para atualizar antes de registrar:</p>${htmlPassosVendPago()}`,
       );
     }
-    if (partes.length) {
-      const seguir = await confirmar({
-        title: conferencia.jaFechado?.length ? "Fechamento repetido" : "Confira antes de registrar",
-        html: partes.join(""),
-        confirmButtonText: conferencia.jaFechado?.length ? "Lançar mesmo assim" : "Registrar",
-        cancelButtonText: "Voltar",
-        icon: conferencia.jaFechado?.length ? "warning" : "info",
-      });
-      if (!seguir) return;
-    }
+    const seguir = await confirmar({
+      title: `Fechar ${selecionadas.length} máquina(s) de ${conf.loja.nome}?`,
+      html: partes.join(""),
+      confirmButtonText: repetidas.length ? "Lançar mesmo assim" : "Registrar",
+      cancelButtonText: "Voltar",
+      icon: repetidas.length ? "warning" : "question",
+    });
+    if (!seguir) return;
+
     setSalvando(true);
-    try {
-      const salvo = await onSubmit({
-        loja: lojaSelecionada,
-        maquina: maquinaSelecionada,
-        registrarTotalLoja: false,
-        inicio: `${dataInicio}T00:00:00-03:00`,
-        fim: `${dataFim}T23:59:59-03:00`,
-        valorDinheiro: Number(dinheiroContado.toFixed(2)),
-        valorCartaoPix: Number(cartaoPix.toFixed(2)),
-        valorBlink: 0,
-        quantidadeFichasBlink: null,
-        observacoes: observacoes.trim() === "" ? null : observacoes.trim(),
-        conferidoPorId: conferidoPorId || null,
-        comprovanteUrl: comprovanteUrl.trim() === "" ? null : comprovanteUrl.trim(),
-        gastosVariaveis: [],
-        maloteIds: temMalotes ? malotesEscolhidos : [],
-      });
-      if (salvo) {
-        limpar();
-        setVersaoLista((v) => v + 1);
+    const salvas = new Set();
+    const feitos = [];
+    for (const c of selecionadas) {
+      const id = c.maquina.id;
+      try {
+        const { data } = await api.post("/registro-dinheiro", {
+          loja: lojaSelecionada,
+          maquina: id,
+          registrarTotalLoja: false,
+          inicio: `${dataInicio}T00:00:00-03:00`,
+          fim: `${dataFim}T23:59:59-03:00`,
+          valorDinheiro: Number(dinheiroDe(id).toFixed(2)),
+          valorCartaoPix: Number(cartaoDe(c).toFixed(2)),
+          valorBlink: 0,
+          quantidadeFichasBlink: null,
+          observacoes: observacoes.trim() === "" ? null : observacoes.trim(),
+          conferidoPorId: conferidoPorId || null,
+          comprovanteUrl: comprovanteUrl.trim() === "" ? null : comprovanteUrl.trim(),
+          gastosVariaveis: [],
+          maloteIds: malotes.filter((m) => donoMalote[m.id] === id).map((m) => m.id),
+        });
+        feitos.push({ codigo: c.maquina.codigo, ok: true, diferenca: c.fonte ? Number(data?.diferenca || 0) : null });
+        salvas.add(id);
+      } catch (err) {
+        feitos.push({ codigo: c.maquina.codigo, ok: false, erro: err?.response?.data?.error || "erro ao salvar" });
       }
-    } finally {
-      setSalvando(false);
     }
+    setSalvando(false);
+    setResultado(feitos);
+    setEscolhidas((atual) => atual.filter((x) => !salvas.has(x)));
+    setVersaoLista((v) => v + 1);
+    setRecarregar((v) => v + 1);
+    setObservacoes("");
+    setComprovanteUrl("");
+    if (aoTerminar) aoTerminar();
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <FechamentosFeitos versao={versaoLista} aoEscolher={escolherPelaLista} />
+
       {/* 1. Onde */}
       <div className="rounded-lg border border-orange-100 bg-orange-50/60 p-4">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-wide text-orange-800">
-          <span className="text-lg">🏬</span> 1. Shopping, loja e máquina
+          <span className="text-lg">🏬</span> 1. Shopping e loja
         </h3>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-bold text-gray-700">Shopping (opcional)</label>
             <SelectBusca
@@ -503,31 +627,10 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
               required
             />
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-bold text-gray-700">Máquina</label>
-            <SelectBusca
-              opcoes={maquinasDaLoja.map((m) => ({
-                valor: m.id,
-                rotulo: `${m.categoriaGeradora === "TROCADORA" ? "⚡ Trocadora" : "🎮 Máquina"} ${m.codigo}${m.nome ? ` · ${m.nome}` : ""}`,
-              }))}
-              valor={maquinaSelecionada}
-              aoMudar={setMaquinaSelecionada}
-              placeholder={lojaSelecionada ? "Selecione a máquina" : "Escolha a loja antes"}
-              disabled={!lojaSelecionada}
-              required
-            />
-            {lojaSelecionada && !maquinasDaLoja.length && (
-              <p className="mt-1 text-xs text-amber-700">Esta loja não tem trocadora nem máquina geradora de dinheiro cadastrada.</p>
-            )}
-          </div>
         </div>
-        {maquinaAtual && (
-          <p className="mt-2 text-xs text-gray-600">
-            {maquinaAtual.categoriaGeradora === "TROCADORA"
-              ? "⚡ Trocadora: dinheiro e cartão/Pix vêm do Blynk."
-              : "💳 Máquina geradora de dinheiro: dinheiro e cartão/Pix vêm do Vending Pago."}
-          </p>
-        )}
+        <p className="mt-2 text-xs text-gray-600">
+          Aparecem todas as trocadoras (⚡ Blynk) e máquinas que pegam dinheiro (💳 Vending Pago) da loja. Marque as que quer fechar.
+        </p>
       </div>
 
       {/* 2. Período */}
@@ -571,135 +674,171 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
           </div>
         </div>
         <p className="mt-2 text-xs text-gray-500">
-          Horário de Brasília. {ultimoFim ? `Último fechamento desta máquina terminou em ${dataBr(ultimoFim)}; o início já vem no dia seguinte.` : "Esta máquina ainda não tem fechamento."}
+          Horário de Brasília. {sugestaoUltimo ? `O início já vem no dia seguinte ao último fechamento (${dataBr(sugestaoUltimo)}).` : ""}
         </p>
       </div>
 
-      {/* 3. Conferência automática */}
+      {/* 3. Conferência da loja */}
       <div className="rounded-lg border border-emerald-100 bg-emerald-50/50 p-4">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-wide text-emerald-800">
           <span className="text-lg">🔎</span> 3. Conferência automática
         </h3>
-        {!maquinaSelecionada ? (
-          <p className="text-sm text-gray-500">Escolha a máquina para o sistema trazer o malote, o dinheiro da máquina e o cartão/Pix.</p>
-        ) : carregando && !conferencia ? (
-          <p className="animate-pulse text-sm text-gray-500">Buscando malotes e valores da máquina…</p>
-        ) : erroConferencia ? (
-          <p className="text-sm text-red-600">{erroConferencia}</p>
-        ) : conferencia ? (
+        {!lojaSelecionada ? (
+          <p className="text-sm text-gray-500">Escolha a loja: o sistema traz os malotes e o que cada máquina marcou.</p>
+        ) : carregando && !conf ? (
+          <p className="animate-pulse text-sm text-gray-500">Buscando malotes, Blynk e Vending Pago da loja…</p>
+        ) : erroConf ? (
+          <p className="text-sm text-red-600">{erroConf}</p>
+        ) : conf ? (
           <div className={`space-y-3 ${carregando ? "opacity-60" : ""}`}>
-            {/* Resultado */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-3">
-                <div className="text-xs font-semibold uppercase text-gray-500">💰 Dinheiro do malote</div>
-                <div className="truncate text-2xl font-extrabold text-gray-900">{reais(dinheiroContado)}</div>
-                <div className="text-xs text-gray-500">
-                  {temMalotes ? `${malotesEscolhidos.length} de ${malotes.length} malote(s) contado(s)` : "sem malote contado"}
-                </div>
+            {resultado && (
+              <div className="rounded-xl border border-emerald-300 bg-emerald-100 p-3 text-sm text-emerald-900">
+                <b>Fechamentos salvos:</b>{" "}
+                {resultado.map((r) => (
+                  <span key={r.codigo} className={`mr-2 ${r.ok ? "" : "text-red-700"}`}>
+                    {r.ok ? "✅" : "❌"} {r.codigo}
+                    {r.ok ? (r.diferenca !== null && Math.abs(r.diferenca) >= 0.01 ? ` (dif. ${reais(r.diferenca)})` : "") : ` — ${r.erro}`}
+                  </span>
+                ))}
               </div>
-              <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-3">
-                <div className="text-xs font-semibold uppercase text-gray-500">
-                  {fonte ? `${fonte.icone} Dinheiro na máquina (${fonte.nome})` : "Dinheiro na máquina"}
-                </div>
-                <div className="truncate text-2xl font-extrabold text-gray-900">{temFonte ? reais(conferencia.dinheiroMaquina) : "—"}</div>
-                <div className="truncate text-xs text-gray-500" title={conferencia.origem || ""}>
-                  {temFonte ? conferencia.origem : "sem fonte ligada"}
-                </div>
+            )}
+
+            {/* Resumo da loja */}
+            {selecionadas.length > 0 && (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  ["💰 Malotes", reais(resumo.malote)],
+                  ["🖥️ Nas máquinas", selecionadas.some((c) => c.fonte) ? reais(resumo.maquina) : "—"],
+                  ["⚖️ Diferença", textoDiferenca(diferencaLoja), corDiferenca(diferencaLoja)],
+                  ["💳 Cartão e Pix", reais(resumo.cartao)],
+                ].map(([titulo, valor, cor]) => (
+                  <div key={titulo} className="min-w-0 rounded-xl border border-gray-200 bg-white p-2">
+                    <div className="text-[11px] font-semibold uppercase text-gray-500">{titulo}</div>
+                    <div className={`truncate text-lg font-extrabold ${cor || "text-gray-900"}`}>{valor}</div>
+                  </div>
+                ))}
               </div>
+            )}
+
+            {/* Fichas: trocadoras x lançadas */}
+            {conf.fichas && (
               <div
-                className={`min-w-0 rounded-xl border p-3 ${
-                  diferenca === null ? "border-gray-200 bg-white" : bate ? "border-emerald-300 bg-emerald-100" : "border-red-300 bg-red-50"
+                className={`rounded-xl border p-3 text-sm ${
+                  conf.fichas.diferenca === null ? "border-gray-200 bg-white" : Math.abs(conf.fichas.diferenca) === 0 ? "border-emerald-300 bg-emerald-50" : "border-amber-300 bg-amber-50"
                 }`}
               >
-                <div className="text-xs font-semibold uppercase text-gray-500">⚖️ Diferença</div>
-                <div className={`truncate text-2xl font-extrabold ${diferenca === null ? "text-gray-400" : bate ? "text-emerald-700" : "text-red-700"}`}>
-                  {diferenca === null ? "—" : bate ? "Bate ✅" : `${diferenca > 0 ? "+" : ""}${reais(diferenca)}`}
+                <div className="font-bold text-gray-800">🪙 Fichas da loja no período</div>
+                <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1">
+                  <span>
+                    Trocadoras soltaram: <b>{conf.fichas.exato ? "" : "≈ "}{conf.fichas.trocadoras.toLocaleString("pt-BR")}</b>
+                  </span>
+                  <span>
+                    Lançadas no sistema (movimentações): <b>{conf.fichas.lancadas.toLocaleString("pt-BR")}</b>
+                  </span>
+                  <span>
+                    Diferença:{" "}
+                    <b className={conf.fichas.diferenca === 0 ? "text-emerald-700" : "text-red-700"}>
+                      {conf.fichas.diferenca === null
+                        ? "—"
+                        : conf.fichas.diferenca === 0
+                          ? "Bate ✅"
+                          : `${conf.fichas.diferenca > 0 ? "+" : ""}${conf.fichas.diferenca.toLocaleString("pt-BR")} fichas`}
+                    </b>
+                  </span>
                 </div>
-                <div className="text-xs text-gray-600">
-                  {diferenca === null
-                    ? "sem o dinheiro da máquina não dá para comparar"
-                    : bate
-                      ? "malote igual ao que a máquina marcou"
-                      : diferenca > 0
-                        ? "sobrou dinheiro no malote"
-                        : "faltou dinheiro no malote"}
-                </div>
+                <p className="mt-1 text-xs text-gray-500">
+                  {conf.fichas.exato
+                    ? "Fichas exatas: é o fechamento do mês passado gravado na trocadora."
+                    : "Fichas das trocadoras estimadas pelo valor vendido (com o bônus dos combos do mês passado). Para número exato, feche o mês passado inteiro."}
+                  {conf.fichas.diferenca !== null && conf.fichas.diferenca < 0 && " Menos fichas lançadas do que soltas: falta lançar coleta ou ficha ficou com o cliente."}
+                  {conf.fichas.semBlynk > 0 && ` ${conf.fichas.semBlynk} trocadora(s) sem Blynk ligado não entram na conta.`}
+                </p>
               </div>
-            </div>
+            )}
 
-            {/* Cartão e Pix */}
-            <div className="rounded-xl border border-gray-200 bg-white p-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="text-sm font-bold text-gray-700">💳 Cartão e Pix {fonte ? `(${fonte.nome})` : ""}</span>
-                {temFonte ? (
-                  <span className="text-xl font-extrabold text-gray-900">{reais(conferencia.cartaoPix)}</span>
-                ) : (
-                  <CampoDinheiro value={cartaoManual} aoMudar={setCartaoManual} className="input-field max-w-[10rem]" />
+            {/* Máquinas */}
+            {principais.length === 0 && (
+              <p className="text-sm text-amber-700">Esta loja não tem trocadora nem máquina ligada ao Vending Pago.</p>
+            )}
+            <div className="space-y-2">
+              {principais.map((c) => (
+                <CartaoMaquina
+                  key={c.maquina.id}
+                  c={c}
+                  escolhida={escolhidas.includes(c.maquina.id)}
+                  aoEscolher={(v) => alternarMaquina(c.maquina.id, v)}
+                  dinheiroMalote={dinheiroMaloteDe(c.maquina.id) || numeroOuZero(manual[c.maquina.id]?.dinheiro)}
+                  qtdMalotes={qtdMalotesDe(c.maquina.id)}
+                  manual={manual[c.maquina.id] || {}}
+                  aoManual={(campo) => mudarManual(c.maquina.id, campo)}
+                  aoRegistrar={() => registrar([c])}
+                  ocupado={salvando || carregando}
+                />
+              ))}
+            </div>
+            {outras.length > 0 && (
+              <div>
+                <button type="button" onClick={() => setVerOutras((v) => !v)} className="text-xs font-semibold text-gray-600 underline">
+                  {verOutras ? "Esconder" : "Mostrar"} outras {outras.length} máquina(s) da loja sem Blynk/Vending Pago
+                </button>
+                {verOutras && (
+                  <div className="mt-2 space-y-2">
+                    {outras.map((c) => (
+                      <CartaoMaquina
+                        key={c.maquina.id}
+                        c={c}
+                        escolhida={escolhidas.includes(c.maquina.id)}
+                        aoEscolher={(v) => alternarMaquina(c.maquina.id, v)}
+                        dinheiroMalote={dinheiroMaloteDe(c.maquina.id) || numeroOuZero(manual[c.maquina.id]?.dinheiro)}
+                        qtdMalotes={qtdMalotesDe(c.maquina.id)}
+                        manual={manual[c.maquina.id] || {}}
+                        aoManual={(campo) => mudarManual(c.maquina.id, campo)}
+                        aoRegistrar={() => registrar([c])}
+                        ocupado={salvando || carregando}
+                      />
+                    ))}
+                  </div>
                 )}
               </div>
-              {conferencia.detalheCartao && (
-                <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-gray-500">
-                  <span>Crédito {reais(conferencia.detalheCartao.credito)}</span>
-                  <span>Débito {reais(conferencia.detalheCartao.debito)}</span>
-                  <span>Pix {reais(conferencia.detalheCartao.pix)}</span>
-                  {conferencia.detalheCartao.outros > 0 && <span>Outros {reais(conferencia.detalheCartao.outros)}</span>}
-                </div>
-              )}
-              <div className="mt-2 border-t border-gray-100 pt-2 text-sm text-gray-700">
-                Total do fechamento: <b>{reais(dinheiroContado + cartaoPix)}</b>
-                <span className="text-xs text-gray-500"> (dinheiro do malote + cartão/Pix)</span>
-              </div>
-            </div>
+            )}
 
             {/* Malotes */}
-            {temMalotes ? (
-              <div className="rounded-xl border border-gray-200 bg-white p-3">
-                <div className="mb-2 text-sm font-bold text-gray-700">
-                  🔒 Malotes contados de {conferencia.loja?.nome}
-                  {conferencia.maquina.tipo === "TROCADORA" && conferencia.trocadorasNaLoja > 1 && (
-                    <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
-                      a loja tem {conferencia.trocadorasNaLoja} trocadoras: marque só os desta
-                    </span>
-                  )}
-                </div>
+            <div className="rounded-xl border border-gray-200 bg-white p-3">
+              <div className="mb-2 text-sm font-bold text-gray-700">🔒 Malotes contados de {conf.loja.nome}</div>
+              {malotes.length === 0 ? (
+                <p className="text-sm text-gray-500">Nenhum malote contado e livre nesta loja. Se contou dinheiro fora do malote, digite no cartão da máquina.</p>
+              ) : (
                 <div className="space-y-1">
                   {malotes.map((m) => (
-                    <label key={m.id} className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-gray-50">
-                      <span className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" checked={malotesEscolhidos.includes(m.id)} onChange={() => alternarMalote(m.id)} />
-                        Lacre <b>{m.numeroLacre}</b>
-                        <span className="text-xs text-gray-500">contado em {dataBr(m.dataContagem)}</span>
+                    <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-gray-50">
+                      <span className="text-sm">
+                        Lacre <b>{m.numeroLacre}</b> <span className="text-xs text-gray-500">contado em {dataBr(m.dataContagem)}</span>
                       </span>
-                      <span className="font-semibold tabular-nums">{reais(m.valorContado)}</span>
-                    </label>
+                      <span className="flex items-center gap-2">
+                        <span className="font-semibold tabular-nums">{reais(m.valorContado)}</span>
+                        <select
+                          className="select-field py-1 text-sm"
+                          value={donoMalote[m.id] || ""}
+                          onChange={(e) => setDonoMalote((d) => ({ ...d, [m.id]: e.target.value }))}
+                        >
+                          <option value="">— de qual máquina? —</option>
+                          {selecionadas.map((c) => (
+                            <option key={c.maquina.id} value={c.maquina.id}>
+                              {c.maquina.tipo === "TROCADORA" ? "⚡" : "🎮"} {c.maquina.codigo}
+                            </option>
+                          ))}
+                        </select>
+                      </span>
+                    </div>
                   ))}
                 </div>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-gray-200 bg-white p-3">
-                <p className="mb-2 text-sm text-gray-600">
-                  Nenhum malote contado e livre nesta loja. Se o dinheiro foi contado fora do malote, digite aqui:
+              )}
+              {malotesSemDono.length > 0 && malotes.length > 0 && (
+                <p className="mt-2 text-xs text-amber-700">
+                  {malotesSemDono.length} malote(s) sem máquina: escolha de qual trocadora/máquina é cada um.
                 </p>
-                <CampoDinheiro value={dinheiroSemMalote} aoMudar={setDinheiroSemMalote} className="input-field max-w-[12rem]" />
-              </div>
-            )}
-
-            {conferencia.jaFechado?.length > 0 && (
-              <div className="rounded-xl border border-orange-300 bg-orange-50 p-3 text-sm text-orange-900">
-                ⚠️ <b>Esta máquina já tem fechamento neste período:</b>{" "}
-                {conferencia.jaFechado.map((f) => periodoBr(f)).join(", ")}. Dá para lançar mesmo assim, o sistema vai pedir confirmação.
-              </div>
-            )}
-            {(conferencia.fonte === "VENDPAGO" || conferencia.maquina.tipo !== "TROCADORA") && (
-              <AvisoVendPago atualizadoEm={conferencia.atualizadoEm} />
-            )}
-            {conferencia.avisos?.length > 0 && (
-              <ul className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                {conferencia.avisos.map((a) => (
-                  <li key={a}>⚠️ {a}</li>
-                ))}
-              </ul>
-            )}
+              )}
+            </div>
           </div>
         ) : null}
       </div>
@@ -742,18 +881,18 @@ const RegistrarDinheiro = ({ lojas, maquinas, usuarios, onSubmit }) => {
           </div>
         </div>
         <div className="mt-3">
-          <label className="mb-1 block text-sm font-bold text-gray-700">📝 Observações</label>
+          <label className="mb-1 block text-sm font-bold text-gray-700">📝 Observações (vão em todos os fechamentos)</label>
           <textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} className="input-field min-h-22.5" rows={3} />
         </div>
       </div>
 
       <p className="text-xs text-gray-500">
-        O total da loja no relatório é a soma das trocadoras. Máquinas geradoras de dinheiro (avulsas) aparecem separadas. Gastos variáveis
-        agora são lançados só na tela Gastos Variáveis.
+        Cada máquina marcada vira um fechamento. O total da loja no relatório é a soma das trocadoras; máquinas geradoras de dinheiro (avulsas) aparecem
+        separadas. Gastos variáveis são lançados na tela Gastos Variáveis.
       </p>
 
-      <button type="submit" className="btn-primary w-full" disabled={salvando || carregando || !conferencia}>
-        {salvando ? "Salvando…" : "🎁 Registrar fechamento"}
+      <button type="submit" className="btn-primary w-full" disabled={salvando || carregando || !conf || !selecionadas.length}>
+        {salvando ? "Salvando…" : `🎁 Registrar todas as marcadas (${selecionadas.length})`}
       </button>
     </form>
   );

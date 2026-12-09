@@ -241,28 +241,6 @@ export function RegistroDinheiro() {
     return maquinas.filter((m) => m.lojaId === filtros.lojaId);
   }, [filtros.lojaId, maquinas]);
 
-  const handleSubmit = async (data) => {
-    try {
-      setError("");
-      setSuccess("");
-      const response = await api.post("/registro-dinheiro", data);
-      const diferenca = Number(response.data?.diferenca || 0);
-      setSuccess(
-        Math.abs(diferenca) >= 0.01
-          ? `Registro salvo, mas com divergência de R$ ${diferenca.toFixed(2)} em relação ao valor esperado pelo sistema.`
-          : "Registro de dinheiro salvo com sucesso, sem divergência!",
-      );
-      await carregarHistorico(filtrosAplicados);
-      if (Math.abs(diferenca) >= 0.01) {
-        window.location.reload();
-      }
-      return response.data;
-    } catch (err) {
-      setError(err?.response?.data?.error || "Erro ao registrar dinheiro.");
-      return null;
-    }
-  };
-
   if (loading) {
     return <PageLoader />;
   }
@@ -292,9 +270,8 @@ export function RegistroDinheiro() {
         <div className="card mb-6">
           <RegistrarDinheiro
             lojas={lojas}
-            maquinas={maquinas}
             usuarios={usuarios}
-            onSubmit={handleSubmit}
+            aoTerminar={() => carregarHistorico(filtrosAplicados)}
           />
         </div>
 
