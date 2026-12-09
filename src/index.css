@@ -200,6 +200,18 @@
 }
 
 @layer utilities {
+  /* Painel de detalhes da tela Blynk entrando pela direita */
+  @keyframes slideIn {
+    from {
+      transform: translateX(40px);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
   @keyframes blink-alert {
     0%,
     100% {

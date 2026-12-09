@@ -82,6 +82,8 @@ export function Navbar() {
         },
         { to: "/manutencao", label: "Manutenção", icon: "🛠️", alert: true },
         { to: "/conferencia-lacre", label: "Conferência de Lacre", icon: "🔏" },
+        // Trocadoras de ficha (Blynk): admin; liberável em Acessos (blynk.ver)
+        { to: "/blynk", label: "Blynk · Trocadoras", icon: "⚡", roles: ADMIN_ROLES },
       ],
     },
     {
