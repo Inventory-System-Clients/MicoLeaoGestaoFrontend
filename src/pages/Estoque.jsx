@@ -265,6 +265,7 @@ export function Estoque() {
   const [success, setSuccess] = useState("");
 
   const [movimentacaoLojaId, setMovimentacaoLojaId] = useState("");
+  const [movimentacaoOrigemId, setMovimentacaoOrigemId] = useState("");
   const [produtosMovimentacao, setProdutosMovimentacao] = useState([
     { produtoId: "", quantidade: "" },
   ]);
@@ -367,7 +368,12 @@ export function Estoque() {
   const garagem = useMemo(() => lojasVisiveis.find(ehGaragem), [lojasVisiveis]);
   // Movimentação usa sempre a lista completa (não depende do filtro/pesquisa da tela)
   const depositoPrincipal = useMemo(() => lojas.find(ehGaragem), [lojas]);
-  const lojasDestino = useMemo(() => lojas.filter((loja) => !ehGaragem(loja)), [lojas]);
+  // Origem: qualquer loja com estoque próprio (quem usa o de outra movimenta o da dona)
+  const lojasOrigem = useMemo(() => lojas.filter((loja) => !loja.estoqueLojaId), [lojas]);
+  const lojasDestino = useMemo(
+    () => lojas.filter((loja) => String(loja.id) !== String(movimentacaoOrigemId)),
+    [lojas, movimentacaoOrigemId],
+  );
   const lojasOperacionais = useMemo(
     () => lojasVisiveis.filter((loja) => !ehGaragem(loja)),
     [lojasVisiveis],
@@ -495,6 +501,10 @@ export function Estoque() {
   };
 
   const abrirMovimentacao = () => {
+    // Na aba de uma loja, a origem já vem com ela; senão, o Depósito Principal
+    const lojaDaAba = lojas.find((loja) => String(loja.id) === String(filtroLoja));
+    const origem = lojaDaAba ? lojaDaAba.estoqueLojaId || lojaDaAba.id : depositoPrincipal?.id || "";
+    setMovimentacaoOrigemId(origem ? String(origem) : "");
     setMovimentacaoLojaId("");
     setProdutosMovimentacao([{ produtoId: "", quantidade: "" }]);
     setModalMovimentacao(true);
@@ -531,13 +541,8 @@ export function Estoque() {
       (item) => item.produtoId && Number(item.quantidade) > 0,
     );
 
-    if (!depositoPrincipal?.id) {
-      setError("Cadastre uma loja chamada Depósito Principal.");
-      return;
-    }
-
-    if (!movimentacaoLojaId || itensValidos.length === 0) {
-      setError("Selecione a loja de destino e informe pelo menos um produto.");
+    if (!movimentacaoOrigemId || !movimentacaoLojaId || itensValidos.length === 0) {
+      setError("Selecione a origem, o destino e informe pelo menos um produto.");
       return;
     }
 
@@ -546,6 +551,7 @@ export function Estoque() {
       setError("");
 
       await api.post("/movimentacao-estoque-loja/transferir-do-deposito-principal", {
+        lojaOrigemId: movimentacaoOrigemId,
         lojaDestinoId: movimentacaoLojaId,
         produtos: itensValidos.map((item) => ({
           produtoId: item.produtoId,
@@ -943,7 +949,7 @@ export function Estoque() {
               <div>
                 <h2 className="text-xl font-black">🔄 Movimentação de estoque</h2>
                 <p className="text-sm text-green-50">
-                  Transfira produtos do Depósito Principal para uma loja.
+                  Transfira produtos entre o Depósito Principal, shoppings e lojas.
                 </p>
               </div>
               <button
@@ -958,14 +964,32 @@ export function Estoque() {
             </div>
 
             <div className="overflow-y-auto p-5">
-              <div className="mb-5 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-900">
-                <strong>Origem:</strong> {depositoPrincipal?.nome || "Depósito Principal não encontrado"}.
-              </div>
+              <label className="mb-4 block text-sm font-semibold text-gray-700">
+                Sai de (origem) *
+                <SelectBusca
+                  opcoes={lojasOrigem.map((loja) => ({
+                    valor: String(loja.id),
+                    rotulo: `${ehGaragem(loja) ? "🏭" : "🏪"} ${loja.nome ?? ""}`,
+                  }))}
+                  valor={movimentacaoOrigemId}
+                  aoMudar={(valorEscolhido) => {
+                    setMovimentacaoOrigemId(valorEscolhido);
+                    if (String(valorEscolhido) === String(movimentacaoLojaId)) setMovimentacaoLojaId("");
+                  }}
+                  opcaoVazia="Selecione a origem..."
+                  placeholder="Selecione a origem..."
+                  required
+                />
+              </label>
 
               <label className="text-sm font-semibold text-gray-700">
-                Loja de destino *
+                Vai para (destino) *
                 <SelectBusca
-                  opcoes={lojasDestino.map((loja) => ({ valor: loja.id, rotulo: `🏪 ${(loja.nome) ?? ""}` }))}
+                  opcoes={lojasDestino.map((loja) => ({
+                    valor: loja.id,
+                    rotulo: `${ehGaragem(loja) ? "🏭" : "🏪"} ${loja.nome ?? ""}`,
+                    detalhe: loja.estoqueLojaId ? "usa o estoque de outra loja" : undefined,
+                  }))}
                   valor={movimentacaoLojaId}
                   aoMudar={(valorEscolhido) => setMovimentacaoLojaId(valorEscolhido)}
                   opcaoVazia="Selecione a loja..."
