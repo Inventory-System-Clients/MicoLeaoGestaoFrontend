@@ -77,6 +77,25 @@ setTimeout(()=>{if(!ok)msg("a aba do Mico Leão não respondeu. Entre no Mico Le
   return `javascript:${encodeURIComponent(corpo.replace(/\n/g, ""))}`;
 };
 
+// Copia texto; se o navegador bloquear a API nova, usa o jeito antigo
+const copiarTexto = async (texto) => {
+  try {
+    await navigator.clipboard.writeText(texto);
+    return;
+  } catch {
+    /* tenta o jeito antigo */
+  }
+  const campo = document.createElement("textarea");
+  campo.value = texto;
+  campo.setAttribute("readonly", "");
+  campo.style.cssText = "position:fixed;top:-1000px;opacity:0";
+  document.body.appendChild(campo);
+  campo.select();
+  const ok = document.execCommand("copy");
+  campo.remove();
+  if (!ok) throw new Error("copiar bloqueado");
+};
+
 function Cartao({ titulo, valor, detalhe, destaque }) {
   return (
     <div className={`rounded-2xl border p-4 shadow-sm ${destaque ? "border-emerald-200 bg-gradient-to-br from-emerald-50 to-white" : "border-gray-200 bg-white"}`}>
@@ -138,7 +157,7 @@ function ComoAtualizar({ aberto, aoFechar }) {
   if (!aberto) return null;
   const copiar = async () => {
     try {
-      await navigator.clipboard.writeText(codigo);
+      await copiarTexto(codigo);
       setCopiado(true);
       setTimeout(() => setCopiado(false), 3000);
     } catch {
@@ -154,7 +173,7 @@ function ComoAtualizar({ aberto, aoFechar }) {
         </button>
       </div>
       <p className="mt-1 text-sm text-emerald-900">
-        O Mico Leão não guarda a senha da VendPago. Quem traz os dados é um atalho no seu navegador, usando o seu login no VendTEF.
+        O Mico Leão não entra no portal sozinho: quem traz os dados é um atalho no seu navegador, usando o seu login no VendTEF.
       </p>
       <ol className="mt-4 space-y-3 text-sm text-gray-800">
         <li>
@@ -188,6 +207,69 @@ function ComoAtualizar({ aberto, aoFechar }) {
           anterior, abre esta tela e atualiza tudo sozinho (leva uns 10 segundos).
         </li>
       </ol>
+    </div>
+  );
+}
+
+// Login do portal guardado no Render: copiar usuário e senha para entrar à
+// mão. A senha nunca aparece na tela; vem do servidor só no clique.
+function EntrarNoVendTEF() {
+  const [acesso, setAcesso] = useState(null);
+  const [copiado, setCopiado] = useState("");
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    api
+      .get("/vendpago/acesso")
+      .then(({ data }) => setAcesso(data))
+      .catch(() => setAcesso({ usuario: null, temSenha: false }));
+  }, []);
+
+  const copiar = async (qual) => {
+    setErro("");
+    try {
+      const texto = qual === "usuario" ? acesso.usuario : (await api.post("/vendpago/acesso/senha")).data.senha;
+      await copiarTexto(texto);
+      setCopiado(qual);
+      setTimeout(() => setCopiado(""), 3000);
+      // A senha não fica esquecida na área de transferência
+      if (qual === "senha") {
+        setTimeout(() => {
+          navigator.clipboard.writeText("").catch(() => {});
+        }, 60000);
+      }
+    } catch (e) {
+      setErro(e.response?.data?.error || "Não deu para copiar. Tente de novo.");
+    }
+  };
+
+  if (!acesso) return null;
+  if (!acesso.usuario && !acesso.temSenha) {
+    return (
+      <p className="text-xs text-gray-500">
+        Para ter os botões de copiar o login da VendPago aqui, coloque <code>VENDPAGO_USUARIO</code> e <code>VENDPAGO_SENHA</code> nas variáveis do
+        servidor (Render).
+      </p>
+    );
+  }
+  const botao = "rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50";
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="font-semibold text-gray-600">Entrar no VendTEF:</span>
+      {acesso.usuario && (
+        <button type="button" className={botao} onClick={() => copiar("usuario")} title={acesso.usuario}>
+          {copiado === "usuario" ? "✔ Usuário copiado" : `👤 Copiar usuário (${acesso.usuario})`}
+        </button>
+      )}
+      {acesso.temSenha && (
+        <button type="button" className={botao} onClick={() => copiar("senha")} title="A senha não aparece na tela">
+          {copiado === "senha" ? "✔ Senha copiada (some em 1 min)" : "🔑 Copiar senha"}
+        </button>
+      )}
+      <a href="https://www.portalvendtef.com.br" target="_blank" rel="noreferrer" className={`${botao} border-emerald-300 text-emerald-800`}>
+        Abrir o login ↗
+      </a>
+      {erro && <span className="text-red-600">{erro}</span>}
     </div>
   );
 }
@@ -528,6 +610,12 @@ export function VendingPago() {
             </a>
           </div>
         </div>
+
+        {pode(usuario, "vendpago.copiarAcesso", regraSoAdmin) && (
+          <div className="-mt-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
+            <EntrarNoVendTEF />
+          </div>
+        )}
 
         <ComoAtualizar aberto={mostrarComo || (!dados?.importacao && podeImportar && !recebendo)} aoFechar={() => setMostrarComo(false)} />
 
