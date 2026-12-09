@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { rotuloMaquina } from "../utils/maquinas";
 import api from "../services/api";
 import { Modal } from "./UIComponents";
 import { SelectBusca } from "./SelectBusca";
@@ -62,7 +63,7 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial, permitirRepetir
     () =>
       (opcoes?.maquinas || []).map((maquina) => ({
         valor: maquina.id,
-        rotulo: `${maquina.codigo}${maquina.nome ? ` · ${maquina.nome}` : ""}`,
+        rotulo: rotuloMaquina(maquina, " · "),
         detalhe: maquina.lojaId ? nomeDaLoja.get(maquina.lojaId) || "" : "Depósito",
       })),
     [opcoes, nomeDaLoja],

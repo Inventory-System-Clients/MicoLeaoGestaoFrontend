@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { rotuloMaquina } from "../utils/maquinas";
 import { hojeBrasilia } from "../utils/dataBrasilia";
 import { useNavigate, useParams } from "react-router-dom";
 import { Footer } from "../components/Footer";
@@ -384,7 +385,7 @@ export function MaquinaDetalhes() {
             </span>
             <span className="text-gray-400">/</span>
             <span className="font-semibold text-gray-700">
-              {maquina.codigo} - {maquina.nome}
+              {rotuloMaquina(maquina, " - ")}
             </span>
           </div>
         </section>
@@ -444,11 +445,11 @@ export function MaquinaDetalhes() {
               <p className="font-bold text-gray-900">{maquina.codigo}</p>
             </div>
             <div>
-              <p className="text-sm text-gray-600">Nome</p>
-              <p className="font-bold text-gray-900">{maquina.nome || "-"}</p>
+              <p className="text-sm text-gray-600">Tipo</p>
+              <p className="font-bold text-gray-900">{maquina.tipo || "-"}</p>
             </div>
             <div>
-              <p className="text-sm text-gray-600">Tipo</p>
+              <p className="text-sm text-gray-600">Produto</p>
               <p className="font-bold text-gray-900">
                 {produtoAtual ? (
                   <span>
@@ -456,7 +457,7 @@ export function MaquinaDetalhes() {
                     {produtoAtual.nome}
                   </span>
                 ) : (
-                  maquina.tipo || "-"
+                  maquina.nome || "-"
                 )}
               </p>
             </div>
@@ -732,7 +733,7 @@ export function MaquinaDetalhes() {
           <form onSubmit={handleSubmitTransferencia} className="space-y-4">
             <div className="rounded-lg bg-gray-50 p-3 text-sm">
               <p className="font-bold text-gray-900">
-                {maquina.codigo} — {maquina.nome}
+                {rotuloMaquina(maquina)}
               </p>
               <p className="text-gray-600">
                 Localização atual:{" "}

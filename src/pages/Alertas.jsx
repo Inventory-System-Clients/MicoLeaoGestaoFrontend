@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { rotuloMaquina } from "../utils/maquinas";
 import { Link } from "react-router-dom";
 import AlertAdmin from "../components/AlertAdmin";
 import { Footer } from "../components/Footer";
@@ -89,13 +90,16 @@ function LinhaInfo({ label, value }) {
 function ItemGenerico({ item, tipo }) {
   const maquinaId = obterMaquinaId(item);
   const lojaId = obterLojaId(item);
-  // Código primeiro: o nome da máquina costuma ser o do produto
-  const maquinaCodigo = item.maquina?.codigo || item.codigoMaquina || item.maquinaCodigo;
-  const maquinaNomeCadastro = item.maquina?.nome || item.maquinaNome;
-  const maquinaNome =
-    maquinaCodigo && maquinaNomeCadastro && maquinaCodigo !== maquinaNomeCadastro
-      ? `${maquinaCodigo} · ${maquinaNomeCadastro}`
-      : maquinaCodigo || maquinaNomeCadastro || "Máquina";
+  // "código · tipo" (o campo nome da máquina guarda o produto). Monta o
+  // objeto à parte: item.tipo é o tipo do alerta, não da máquina.
+  const maquinaNome = rotuloMaquina(
+    {
+      codigo: item.maquina?.codigo || item.codigoMaquina || item.maquinaCodigo,
+      tipo: item.maquina?.tipo || item.maquinaTipo,
+      nome: item.maquina?.nome || item.maquinaNome,
+    },
+    " · ",
+  );
   const lojaNome = item.loja?.nome || item.lojaNome || item.maquina?.loja || "";
   const produtoNome =
     item.produto?.nome || item.produtoNome || item.nomeProduto;

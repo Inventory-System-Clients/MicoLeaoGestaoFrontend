@@ -1,4 +1,5 @@
 import { useEstadoTela } from "../utils/lembrarTela";
+import { rotuloMaquina } from "../utils/maquinas";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
@@ -431,7 +432,7 @@ export function Movimentacoes() {
                       <option value="">Todas</option>
                       {maquinasDaLojaFiltro.map((maquina) => (
                         <option key={maquina.id} value={maquina.id}>
-                          {maquina.codigo} - {maquina.nome}
+                          {rotuloMaquina(maquina, " - ")}
                         </option>
                       ))}
                     </select>

@@ -795,7 +795,7 @@ export default function AlertAdmin() {
                                 irParaMaquina(alerta.maquinaId);
                               }}
                             >
-                              {alerta.maquinaNome || alerta.maquinaId}
+                              {alerta.maquinaTipo || alerta.maquinaNome || alerta.maquinaId}
                             </button>
                           </p>
                           <p className="text-xs text-yellow-700">

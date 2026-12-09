@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { rotuloMaquina } from "../utils/maquinas";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
@@ -94,7 +95,7 @@ export function RelatorioTransferenciasMaquinas() {
             className="text-primary hover:underline font-semibold"
             onClick={() => navigate(`/maquinas/${item.maquina?.id}`)}
           >
-            {item.maquina?.codigo} — {item.maquina?.nome || "-"}
+            {item.maquina ? rotuloMaquina(item.maquina) : "-"}
           </button>
         ),
       },

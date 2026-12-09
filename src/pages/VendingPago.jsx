@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { rotuloMaquina } from "../utils/maquinas";
 import { useSearchParams } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import api from "../services/api";
@@ -300,7 +301,7 @@ function CartaoTerminal({ t, aberto, aoAbrir, maquinas, podeVincular, aoLigar, m
 
   const opcoesMaquinas = maquinas.map((m) => ({
     valor: m.id,
-    rotulo: `${m.codigo} · ${m.nome || ""}`.trim(),
+    rotulo: rotuloMaquina(m, " · "),
     detalhe: [m.lojaNome, m.categoria === "TROCADORA" ? "trocadora" : null].filter(Boolean).join(" · ") || undefined,
   }));
 

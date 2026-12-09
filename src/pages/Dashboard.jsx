@@ -2846,7 +2846,7 @@ export function Dashboard() {
                       <div className="flex-1">
                         <div className="flex flex-wrap items-center gap-2 mb-2">
                           <span className="font-bold text-lg text-gray-900">
-                            🎮 {alerta.maquinaNome || "Máquina"}
+                            🎮 {alerta.maquinaTipo || alerta.maquinaNome || "Máquina"}
                           </span>
                           {alerta.lojaNome && (
                             <span

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { rotuloMaquina } from "../utils/maquinas";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
@@ -318,7 +319,7 @@ export function RegistroDinheiro() {
                   <option value="">Todas</option>
                   {maquinasDaLojaFiltro.map((maquina) => (
                     <option key={maquina.id} value={maquina.id}>
-                      {maquina.codigo} - {maquina.nome}
+                      {rotuloMaquina(maquina, " - ")}
                     </option>
                   ))}
                 </select>
