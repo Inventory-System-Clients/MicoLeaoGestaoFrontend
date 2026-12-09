@@ -6,7 +6,7 @@ import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { PageLoader } from "../components/Loading";
 import { AlertBox, Badge } from "../components/UIComponents";
-import { confirmar } from "../utils/alerts";
+import { confirmar, erro } from "../utils/alerts";
 import { pode } from "../utils/perfis";
 import { SelectBusca } from "../components/SelectBusca";
 import { CampoDinheiro } from "../components/CampoDinheiro";
@@ -329,7 +329,8 @@ export default function Pecas() {
       setSuccess(response.data?.message || "Peça removida com sucesso.");
       await carregarDados();
     } catch (err) {
-      setError(mensagemErro(err, "Erro ao excluir peça"));
+      // Popup: o aviso do topo da página não aparece para quem está lá embaixo na lista
+      erro("Não foi possível excluir", mensagemErro(err, "Erro ao excluir peça"));
     }
   };
 
