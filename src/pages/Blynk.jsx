@@ -409,7 +409,7 @@ function PainelDetalhes({ item, periodo, onFechar, podeReiniciar, aoReiniciar })
             <>
               <Lcd texto={item.estado?.lcd} grande />
               <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Kpi titulo="Hoje" icone="☀️" valor={reais(dia.total)} detalhe={`${inteiro(dia.qtdPix)} vendas no Pix`} />
+                <Kpi titulo="Hoje" icone="☀️" valor={reais(dia.total)} detalhe={item.precoFicha > 0 ? `≈ ${inteiro(dia.total / item.precoFicha)} fichas` : "faturamento do dia"} />
                 <Kpi titulo="No período" icone="📅" valor={reais(item.periodo?.total)} detalhe={`≈ ${inteiro(item.periodo?.fichasAprox)} fichas`} />
                 <Kpi titulo="Este mês" icone="🗓️" valor={reais(ag.mes?.total)} detalhe={`Ano: ${reais(ag.ano?.total)}`} />
                 <Kpi titulo="Ano passado" icone="⏮️" valor={reais(ag.anoPassado?.total)} detalhe="fechamento da placa" />
