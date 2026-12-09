@@ -61,7 +61,13 @@ if(!/portalvendtef\\.com\\.br$/.test(location.hostname)){alert("Abra o VendTEF (
 const w=window.open(M+"/vending-pago?receber=1","micoleao_vendpago");
 if(!w){alert("O navegador bloqueou a janela. Libere pop-ups para o VendTEF e clique de novo.");return;}
 const a=document.createElement("div");a.style.cssText="position:fixed;top:12px;right:12px;z-index:2147483647;background:#065f46;color:#fff;padding:12px 16px;border-radius:12px;font:600 14px system-ui,sans-serif;box-shadow:0 4px 16px #0004;max-width:320px";document.body.appendChild(a);
-const msg=t=>{a.textContent="Mico Leão: "+t;try{w.postMessage({tipo:"vendpago-progresso",texto:t},M)}catch(e){}};
+let pronto=false,ultimo=null,D=null,enviado=false;
+const manda=x=>{try{w.postMessage(x,M)}catch(e){}};
+const msg=(t,erro)=>{a.textContent="Mico Leão: "+t;if(erro)a.style.background="#b91c1c";ultimo={tipo:erro?"vendpago-erro":"vendpago-progresso",texto:t};if(pronto)manda(ultimo);};
+const tenta=()=>{if(pronto&&D&&!enviado){enviado=true;manda(D);}};
+addEventListener("message",e=>{if(e.origin!==M||!e.data)return;if(e.data.tipo==="vendpago-pronto"){pronto=true;if(ultimo)manda(ultimo);tenta();}if(e.data.tipo==="vendpago-recebido"){a.style.background="#065f46";a.textContent="Mico Leão: pronto! Veja a aba do Mico Leão.";setTimeout(()=>a.remove(),6000);}});
+const ping=setInterval(()=>{if(pronto||enviado)clearInterval(ping);else manda({tipo:"vendpago-ping"});},700);
+setTimeout(()=>{clearInterval(ping);if(!pronto)msg("a aba do Mico Leão não respondeu. Veja se ela abriu e se você está logado no Mico Leão, e clique no atalho de novo.",true);},60000);
 const CAIU="seu login no VendTEF caiu. Entre de novo no portal e clique no atalho outra vez.";
 const j=async u=>{let r;try{r=await fetch(u,{credentials:"include"});}catch(e){throw new Error(CAIU);}if(r.redirected&&/auth|login/i.test(r.url))throw new Error(CAIU);const x=await r.json().catch(()=>null);if(!x)throw new Error(/auth|login/i.test(r.url)?CAIU:"o VendTEF não respondeu ("+r.status+"). Tente de novo em instantes.");if(x.success===false)throw new Error("o VendTEF recusou ("+r.status+"). Entre de novo no portal e tente outra vez.");return x;};
 try{msg("lendo terminais...");
@@ -69,11 +75,8 @@ const l=await j("/resumo-terminais/listar?format=json&status=operating%2Cattenti
 const it=(l.data&&l.data.items)||[];const T=[];
 for(let i=0;i<it.length;i++){msg("terminal "+(i+1)+" de "+it.length+"...");try{const d=await j("/resumo-terminais/detalhe?format=json&tid="+it[i].tid);T.push(Object.assign({},it[i],d.data||{}));}catch(e){T.push(it[i]);}await new Promise(r=>setTimeout(r,250));}
 const F=[];const h=new Date();for(const k of [1,0]){const d=new Date(h.getFullYear(),h.getMonth()-k,1);const m=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");msg("faturamento de "+m+"...");const f=await j("/relatoriogeral/relatorioFaturamentoDiarioPorTerminalGeral/format/json/mes/"+m);F.push({mes:m,vendas:f.vendas||[]});}
-msg("enviando...");const D={tipo:"vendpago-dados",terminais:T,faturamento:F};let ok=false;
-const o=e=>{if(e.origin!==M||!e.data)return;if(e.data.tipo==="vendpago-pronto"&&!ok){ok=true;w.postMessage(D,M);}if(e.data.tipo==="vendpago-recebido"){msg("pronto! Veja a aba do Mico Leão.");removeEventListener("message",o);setTimeout(()=>a.remove(),6000);}};
-addEventListener("message",o);w.postMessage({tipo:"vendpago-ping"},M);
-setTimeout(()=>{if(!ok)msg("a aba do Mico Leão não respondeu. Entre no Mico Leão e clique no atalho de novo.");},45000);
-}catch(e){a.style.background="#b91c1c";msg(e.message);}})();`;
+D={tipo:"vendpago-dados",terminais:T,faturamento:F};msg(pronto?"enviando...":"esperando a aba do Mico Leão...");tenta();
+}catch(e){msg(e.message,true);}})();`;
   return `javascript:${encodeURIComponent(corpo.replace(/\n/g, ""))}`;
 };
 
@@ -502,6 +505,11 @@ export function VendingPago() {
       const { tipo } = evento.data;
       if (tipo === "vendpago-ping") return avisarPronto(evento.source);
       if (tipo === "vendpago-progresso") return setProgresso(`VendTEF: ${evento.data.texto}`);
+      if (tipo === "vendpago-erro") {
+        setProgresso("");
+        setErro(`VendTEF: ${evento.data.texto}`);
+        return undefined;
+      }
       if (tipo !== "vendpago-dados" || importando.current) return;
       if (!podeImportar) {
         setErro("Você não tem permissão para trazer os dados do VendTEF.");
@@ -527,7 +535,18 @@ export function VendingPago() {
     };
     window.addEventListener("message", ouvir);
     avisarPronto(window.opener);
-    return () => window.removeEventListener("message", ouvir);
+    // Nada chegou: o aviso do que houve fica na aba do VendTEF
+    const semResposta = setTimeout(() => {
+      setProgresso((atual) =>
+        atual === "Esperando os dados do VendTEF…"
+          ? "Esperando os dados do VendTEF… Se demorar, veja o aviso no canto da aba do VendTEF e clique no atalho de novo."
+          : atual,
+      );
+    }, 20000);
+    return () => {
+      clearTimeout(semResposta);
+      window.removeEventListener("message", ouvir);
+    };
   }, [recebendo, podeImportar, carregar, setParams]);
 
   const ligar = async (terminal, maquinaId) => {
