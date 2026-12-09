@@ -9,6 +9,7 @@ const mensagemDeErro = (erro, padrao) => erro?.response?.data?.error || padrao;
 // excluir só tipo que nenhuma máquina usa (o backend confere).
 export function TiposMaquina({ podeCriar, podeEditar, podeExcluir, onFechar, onMudou }) {
   const [tipos, setTipos] = useState(null);
+  const [foraDoCadastro, setForaDoCadastro] = useState([]);
   const [novo, setNovo] = useState({ nome: "", capacidadePadrao: "100" });
   const [editando, setEditando] = useState(null);
   const [erro, setErro] = useState("");
@@ -20,7 +21,11 @@ export function TiposMaquina({ podeCriar, podeEditar, podeExcluir, onFechar, onM
   useEffect(() => {
     api
       .get("/tipos-maquina", { params: { incluirInativos: "true", comUso: "true" } })
-      .then(({ data }) => setTipos(Array.isArray(data) ? data : []))
+      .then(({ data }) => {
+        const lista = Array.isArray(data) ? data : [];
+        setTipos(lista.filter((tipo) => !tipo.foraDoCadastro));
+        setForaDoCadastro(lista.filter((tipo) => tipo.foraDoCadastro));
+      })
       .catch((e) => setErro(mensagemDeErro(e, "Erro ao carregar os tipos de máquina.")));
   }, [recarregar]);
 
@@ -178,6 +183,36 @@ export function TiposMaquina({ podeCriar, podeEditar, podeExcluir, onFechar, onM
               </li>
             ))}
           </ul>
+        )}
+
+        {foraDoCadastro.length > 0 && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+            <p className="text-sm font-bold text-amber-900">⚠️ Fora do padrão</p>
+            <p className="mb-2 text-xs text-amber-800">
+              Tipos escritos em máquinas ativas que não são nenhum dos cadastrados acima. Corrija o tipo no cadastro da máquina
+              (busque pelo nome em Visão das Máquinas) ou cadastre o tipo.
+            </p>
+            <ul className="space-y-1 text-sm">
+              {foraDoCadastro.map((tipo) => (
+                <li key={tipo.id} className="flex flex-wrap items-center gap-x-3">
+                  <span className="flex-1">
+                    <b className="text-gray-900">{tipo.nome ? `"${tipo.nome}"` : "(sem tipo)"}</b>{" "}
+                    <span className="text-xs text-gray-600">· {tipo.maquinas} máquina{tipo.maquinas === 1 ? "" : "s"}</span>
+                  </span>
+                  {podeCriar && tipo.nome && (
+                    <button
+                      type="button"
+                      onClick={() => setNovo((n) => ({ ...n, nome: tipo.nome }))}
+                      className="text-xs font-semibold text-amber-800 hover:underline"
+                      title="Preenche o campo Novo tipo com esse nome"
+                    >
+                      ➕ Cadastrar este
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         <p className="text-xs text-gray-500">
           A capacidade padrão preenche sozinha o cadastro da máquina quando o tipo é escolhido. Renomear muda o tipo nas máquinas
