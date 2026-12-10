@@ -15,6 +15,8 @@ const AlertasContext = createContext(null);
 const INTERVALO_ATUALIZACAO_MS = 3 * 60 * 1000;
 
 const DEFINICAO_TIPOS = [
+  // 10/12/2026: trocadora (Blynk) ou máquina do Vending Pago offline
+  { id: "maquina-offline", label: "Máquina offline", icone: "📴", cor: "red" },
   {
     id: "movimentacao",
     label: "Movimentação (contador)",
@@ -160,6 +162,7 @@ export function AlertasProvider({ children }) {
         sugestoesCompraPendentesRes,
         divergenciaBlinkRes,
         divergenciaFichasBlinkRes,
+        offlineRes,
       ] = await Promise.all([
         api
           .get("/relatorios/alertas-estoque")
@@ -209,6 +212,9 @@ export function AlertasProvider({ children }) {
         api
           .get("/registro-dinheiro/alertas-fichas-blink")
           .catch(() => ({ data: [] })),
+        api
+          .get("/relatorios/alertas-offline")
+          .catch(() => ({ data: { alertas: [] } })),
       ]);
 
       const lojas = Array.isArray(lojasRes.data) ? lojasRes.data : [];
@@ -312,6 +318,7 @@ export function AlertasProvider({ children }) {
         : [];
 
       const resultados = [
+        { id: "maquina-offline", itens: extrairAlertas(offlineRes.data) },
         { id: "movimentacao", itens: movimentacaoItens },
         {
           id: "estoque-maquina",

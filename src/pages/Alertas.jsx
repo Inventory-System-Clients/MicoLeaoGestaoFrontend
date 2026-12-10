@@ -166,6 +166,14 @@ function ItemGenerico({ item, tipo }) {
             Ver manutenção →
           </Link>
         )}
+        {tipo.id === "maquina-offline" && (
+          <Link
+            to={item.origem === "BLYNK" ? "/blynk" : "/vending-pago"}
+            className="text-sm font-bold text-red-700 hover:text-red-900"
+          >
+            {item.origem === "BLYNK" ? "Ver trocadoras →" : "Ver Vending Pago →"}
+          </Link>
+        )}
         {tipo.id === "carrinho-transito" && (
           <Link
             to="/envios"

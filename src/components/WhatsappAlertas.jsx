@@ -340,15 +340,14 @@ export function WhatsappAlertas() {
           <button
             type="button"
             className="rounded-lg bg-gray-100 px-3 py-1 text-sm font-semibold text-gray-800 hover:bg-gray-200"
-            disabled={Boolean(ocupado) || !config.ativo}
+            disabled={Boolean(ocupado)}
             onClick={verificarAgora}
-            title={config.ativo ? "" : "Ligue os alertas para verificar"}
           >
             {ocupado === "verificar" ? "Verificando..." : "🔄 Verificar agora"}
           </button>
         </div>
         <p className="mb-3 text-xs text-gray-500">
-          O sistema confere sozinho a cada 2 minutos (com os alertas ligados).
+          O sistema confere sozinho a cada 2 minutos e mostra no sino de Alertas ("Máquina offline"), mesmo com o WhatsApp desligado.
           {alertas?.ultimaVerificacao && ` Última: ${dataHora(alertas.ultimaVerificacao.em)}.`}
           {alertas?.ultimaVerificacao?.erro && <span className="text-red-600"> {alertas.ultimaVerificacao.erro}</span>}
         </p>
