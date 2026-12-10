@@ -6,6 +6,7 @@ import { AlertBox } from "../components/UIComponents";
 import { useAuth } from "../contexts/AuthContext";
 import api from "../services/api";
 import { ConfiguracoesSistema } from "../components/ConfiguracoesSistema";
+import { WhatsappAlertas } from "../components/WhatsappAlertas";
 import { pode } from "../utils/perfis";
 
 const colunas = [
@@ -28,6 +29,8 @@ export function Desenvolvimento() {
   // 08/12/2026: a tela abre em Configurações; as sugestões ficam na outra aba
   const [aba, setAba] = useState("config");
   const veSugestoes = pode(usuario, "desenvolvimento.ver", true);
+  // 10/12/2026: WhatsApp dos alertas (Evolution API) — Admin/Dev
+  const veWhatsapp = pode(usuario, "whatsapp.configurar");
   // Editar/excluir sugestão: Admin/Dev (ou quem ganhou a permissão)
   const podeEditarExcluir = pode(usuario, "desenvolvimento.editarExcluir");
   const [editando, setEditando] = useState(null); // { id, titulo, descricao }
@@ -188,6 +191,7 @@ export function Desenvolvimento() {
         <div className="mb-6 flex gap-2">
           {[
             ["config", "⚙️ Configurações"],
+            ...(veWhatsapp ? [["whatsapp", "📲 WhatsApp"]] : []),
             ...(veSugestoes ? [["sugestoes", "💡 Sugestões"]] : []),
           ].map(([valor, rotulo]) => (
             <button
@@ -205,6 +209,8 @@ export function Desenvolvimento() {
 
         {aba === "config" ? (
           <ConfiguracoesSistema />
+        ) : aba === "whatsapp" ? (
+          <WhatsappAlertas />
         ) : (
         <>
 
