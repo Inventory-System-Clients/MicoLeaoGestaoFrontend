@@ -939,6 +939,8 @@ export function Dashboard() {
           diferenca: Number(fatMaq.diferenca || 0),
           percentualVariacao: fatMaq.percentualVariacao,
           diaComparacao: fatMaq.diaComparacao,
+          horaComparacao: fatMaq.horaComparacao,
+          ritmoPorVendas: fatMaq.ritmoDoDia?.fonte === "vendas",
           nomeMesAnterior: fatMaq.nomeMesAnterior,
           blynkFalhas: Number(fatMaq.blynk?.falhas || 0),
         };
@@ -2399,7 +2401,11 @@ export function Dashboard() {
                         <span>{textoPercentualComparativoLucro}</span>
                       </span>
                       <p className="text-xs opacity-90 mt-2">
-                        Até o dia {comparativoLucroMensal.diaComparacao}:
+                        Até o dia {comparativoLucroMensal.diaComparacao}
+                        {comparativoLucroMensal.horaComparacao
+                          ? ` às ${comparativoLucroMensal.horaComparacao}`
+                          : ""}
+                        :
                         faturamento atual R${" "}
                         {formatarMoeda(comparativoLucroMensal.valorMesAtual)} vs
                         R${" "}
@@ -2407,6 +2413,15 @@ export function Dashboard() {
                         em {mesAnteriorComparacao}
                         {comparativoLucroMensal.anteriorEstimado ? " (Blynk estimado pelo mês fechado)" : ""}.
                       </p>
+                      {comparativoLucroMensal.horaComparacao && (
+                        <p className="text-[11px] opacity-80 mt-1">
+                          Mês passado contado até a mesma hora (
+                          {comparativoLucroMensal.ritmoPorVendas
+                            ? "pelo horário das últimas vendas"
+                            : "horário de shopping, 10h às 22h, até juntar as últimas vendas"}
+                          ).
+                        </p>
+                      )}
                       <p className="text-xs opacity-90 mt-1">
                         Blynk R$ {formatarMoeda(comparativoLucroMensal.blynkMesAtual)} + Vending Pago R${" "}
                         {formatarMoeda(comparativoLucroMensal.vendPagoMesAtual)}
