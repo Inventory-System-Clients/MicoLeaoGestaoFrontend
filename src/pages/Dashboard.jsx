@@ -853,32 +853,15 @@ export function Dashboard() {
         };
 
         requisicoes.unshift(
+          // Faturamento Mensal = o que as máquinas marcaram (Blynk + Vending
+          // Pago), mês até hoje e o mesmo trecho do mês passado
           !veFaturamento ? semAcesso(null) : api
-            .get("/relatorios/dashboard", {
-              params: {
-                dataInicio: periodoComparacaoMensal.inicioMesAtual,
-                dataFim: periodoComparacaoMensal.fimMesAtual,
-                ...(shoppingFiltro ? { shoppingId: shoppingFiltro } : {}),
-              },
+            .get("/relatorios/faturamento-maquinas", {
+              params: shoppingFiltro ? { shoppingId: shoppingFiltro } : {},
             })
             .catch((err) => {
               console.error(
-                "Erro ao carregar faturamento do mês atual para comparação:",
-                err.message,
-              );
-              return { data: null };
-            }),
-          !veFaturamento ? semAcesso(null) : api
-            .get("/relatorios/dashboard", {
-              params: {
-                dataInicio: periodoComparacaoMensal.inicioMesAnterior,
-                dataFim: periodoComparacaoMensal.fimMesAnterior,
-                ...(shoppingFiltro ? { shoppingId: shoppingFiltro } : {}),
-              },
-            })
-            .catch((err) => {
-              console.error(
-                "Erro ao carregar faturamento do mês anterior para comparação:",
+                "Erro ao carregar faturamento das máquinas (Blynk + Vending Pago):",
                 err.message,
               );
               return { data: null };
@@ -917,8 +900,7 @@ export function Dashboard() {
 
       const resultados = await Promise.all(requisicoes);
 
-      let faturamentoMesAtualRes,
-        faturamentoMesAnteriorRes,
+      let faturamentoMaquinasRes,
         alertasRes,
         alertasBomDesempenhoRes,
         balancoRes,
@@ -932,8 +914,7 @@ export function Dashboard() {
 
       if (veDadosGestao) {
         [
-          faturamentoMesAtualRes,
-          faturamentoMesAnteriorRes,
+          faturamentoMaquinasRes,
           alertasRes,
           alertasBomDesempenhoRes,
           balancoRes,
@@ -948,26 +929,18 @@ export function Dashboard() {
           0,
         );
 
-        const faturamentoMesAtual = Number(
-          faturamentoMesAtualRes?.data?.totais?.faturamento || 0,
-        );
-        const faturamentoMesAnterior = Number(
-          faturamentoMesAnteriorRes?.data?.totais?.faturamento || 0,
-        );
-        const diferencaFaturamento =
-          faturamentoMesAtual - faturamentoMesAnterior;
-        const percentualVariacao =
-          Math.abs(faturamentoMesAnterior) > 0
-            ? (diferencaFaturamento / Math.abs(faturamentoMesAnterior)) * 100
-            : null;
-
-        comparativoLucroMensal = !veFaturamento ? null : {
-          valorMesAtual: faturamentoMesAtual,
-          valorMesAnterior: faturamentoMesAnterior,
-          diferenca: diferencaFaturamento,
-          percentualVariacao,
-          diaComparacao: periodoComparacaoMensal?.diaComparacao,
-          nomeMesAnterior: periodoComparacaoMensal?.nomeMesAnterior,
+        const fatMaq = faturamentoMaquinasRes?.data;
+        comparativoLucroMensal = !veFaturamento || !fatMaq ? null : {
+          valorMesAtual: Number(fatMaq.atual?.total || 0),
+          valorMesAnterior: Number(fatMaq.anterior?.total || 0),
+          blynkMesAtual: Number(fatMaq.atual?.blynk || 0),
+          vendPagoMesAtual: Number(fatMaq.atual?.vendPago || 0),
+          anteriorEstimado: !!fatMaq.anterior?.blynkEstimado,
+          diferenca: Number(fatMaq.diferenca || 0),
+          percentualVariacao: fatMaq.percentualVariacao,
+          diaComparacao: fatMaq.diaComparacao,
+          nomeMesAnterior: fatMaq.nomeMesAnterior,
+          blynkFalhas: Number(fatMaq.blynk?.falhas || 0),
         };
       } else {
         [lojasRes, maquinasRes, produtosRes] = resultados;
@@ -2408,7 +2381,7 @@ export function Dashboard() {
                   <p className="text-3xl font-bold">
                     R${" "}
                     {formatarMoeda(
-                      stats.balanco?.totais?.totalFaturamento || 0,
+                      comparativoLucroMensal?.valorMesAtual || 0,
                     )}
                   </p>
                   {comparativoLucroMensal ? (
@@ -2431,7 +2404,15 @@ export function Dashboard() {
                         {formatarMoeda(comparativoLucroMensal.valorMesAtual)} vs
                         R${" "}
                         {formatarMoeda(comparativoLucroMensal.valorMesAnterior)}{" "}
-                        em {mesAnteriorComparacao}.
+                        em {mesAnteriorComparacao}
+                        {comparativoLucroMensal.anteriorEstimado ? " (Blynk estimado pelo mês fechado)" : ""}.
+                      </p>
+                      <p className="text-xs opacity-90 mt-1">
+                        Blynk R$ {formatarMoeda(comparativoLucroMensal.blynkMesAtual)} + Vending Pago R${" "}
+                        {formatarMoeda(comparativoLucroMensal.vendPagoMesAtual)}
+                        {comparativoLucroMensal.blynkFalhas > 0
+                          ? ` · ${comparativoLucroMensal.blynkFalhas} trocadora(s) sem leitura`
+                          : ""}
                       </p>
                       <p
                         className={`text-xs font-semibold mt-1 ${classeTextoDiferencaLucro}`}
