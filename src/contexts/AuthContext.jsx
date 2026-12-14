@@ -185,6 +185,7 @@ export function AuthProvider({ children }) {
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("usuario");
+    sessionStorage.removeItem("ficarNoMicoLeao");
     delete api.defaults.headers.common["Authorization"];
     setUsuario(null);
   };

@@ -278,6 +278,18 @@ export function Navbar() {
               </div>
             </div>
 
+            {acessoATela(usuario, "/financeiro", ["ADMIN", "DESENVOLVEDOR"].includes(usuario?.role)) && (
+              <button
+                type="button"
+                onClick={() => navigate("/financeiro")}
+                title="Abrir o sistema Financeiro"
+                className="flex items-center gap-2 rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-3 py-2.5 text-sm font-bold text-emerald-100 shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-500/25 sm:px-4"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded bg-emerald-400 text-xs font-black text-slate-900">F</span>
+                <span className="hidden sm:inline">Financeiro</span>
+              </button>
+            )}
+
             {(podeVerAlertas || pode(usuario, "alertas.jogadas")) && (
               <button
                 type="button"

@@ -59,10 +59,30 @@ import { AnaliseEstoque } from "./pages/AnaliseEstoque";
 import { InicioPerfilRestrito } from "./pages/InicioPerfilRestrito";
 import { acessoATela, pode } from "./utils/perfis";
 import { LembrarPosicao } from "./utils/lembrarTela";
+import { FinanceiroApp } from "./financeiro/FinanceiroApp";
 import "./App.css";
+
+// Financeiro é um "site" à parte: todas as telas /financeiro/* valem pela
+// permissão da tela /financeiro (ação financeiro.ver).
+function FinanceiroRoute() {
+  const { signed, loading, isAdmin, usuario } = useAuth();
+  if (loading) return null;
+  if (!signed) return <Navigate to="/login" />;
+  if (!acessoATela(usuario, "/financeiro", isAdmin())) return <Navigate to="/" />;
+  return <FinanceiroApp />;
+}
 
 function HomeRoute() {
   const { usuario } = useAuth();
+  // Quem não tem o Dashboard e tem o Financeiro (ex.: perfil Financeiro) entra
+  // direto no financeiro. Depois de clicar em "Mico Leão" lá dentro, fica aqui.
+  if (
+    !acessoATela(usuario, "/", true) &&
+    acessoATela(usuario, "/financeiro", false) &&
+    !sessionStorage.getItem("ficarNoMicoLeao")
+  ) {
+    return <Navigate to="/financeiro" replace />;
+  }
   // Quem não tem o Dashboard e trabalha na rua sem gerenciar (não vê a agenda
   // de todos nem gerencia metas) cai direto no trabalho do dia, com o ponto
   // no topo: quem registra visita na movimentação (ex.: Consultor,
@@ -342,6 +362,7 @@ function App() {
               </PrivateRoute>
             }
           />
+          <Route path="/financeiro/*" element={<FinanceiroRoute />} />
           <Route
             path="/contas-a-pagar"
             element={
