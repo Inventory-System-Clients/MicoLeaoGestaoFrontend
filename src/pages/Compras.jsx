@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
@@ -838,6 +838,13 @@ export default function Compras() {
   // finalizar o pedido (com fornecedor/valor) é que a solicitação é
   // marcada como aceita no backend (criarCompra recebe o sugestaoCompraId).
   const handleUsarSolicitacaoNaCompra = (solicitacao) => {
+    // "Outros" (limpeza, escritório...) não entra no estoque: é compra simples no Financeiro
+    if ((solicitacao.itens || []).some((item) => item.tipoItem === "OUTRO")) {
+      setError(
+        'Essa solicitação tem item do tipo "Outros" (limpeza, escritório...): ela é aprovada como compra simples no Financeiro → Solicitações.',
+      );
+      return;
+    }
     setItensCompra((prev) => [
       ...prev,
       ...(solicitacao.itens || []).map((item) => ({
@@ -863,6 +870,20 @@ export default function Compras() {
       "Itens da solicitação carregados aqui embaixo — complete fornecedor e valor, e finalize o pedido normalmente.",
     );
   };
+
+  // Financeiro → Solicitações → "Pedido em Compras" abre aqui com ?solicitacao=<id>
+  const solicitacaoDaUrl = useRef(new URLSearchParams(window.location.search).get("solicitacao"));
+  useEffect(() => {
+    const id = solicitacaoDaUrl.current;
+    if (!id || !solicitacoesCompra.length) return;
+    solicitacaoDaUrl.current = null;
+    navigate("/compras", { replace: true });
+    const solicitacao = solicitacoesCompra.find((item) => item.id === id);
+    if (!solicitacao) setError("Essa solicitação não foi encontrada.");
+    else if (solicitacao.status !== "PENDENTE") setError("Essa solicitação já foi respondida.");
+    else handleUsarSolicitacaoNaCompra(solicitacao);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [solicitacoesCompra]);
 
   const handleRecusarSolicitacao = async (id) => {
     const resposta = motivoRecusaSolicitacao[id] || "";
@@ -3545,6 +3566,7 @@ export default function Compras() {
                           {(solicitacao.itens || []).map((item) => (
                             <p key={item.id} className="text-xs text-gray-700">
                               {item.quantidade} {item.unidade || "un"} —{" "}
+                              {item.tipoItem === "OUTRO" ? "🧽 " : ""}
                               {item.nomeItem}
                             </p>
                           ))}
@@ -3566,6 +3588,9 @@ export default function Compras() {
                               : ""}
                             {solicitacao.compraGerada
                               ? ` — Virou o pedido de compra em "Status de compra".`
+                              : ""}
+                            {solicitacao.contaPagarGeradaId
+                              ? " — Aprovada no Financeiro como compra simples (conta a pagar)."
                               : ""}
                           </p>
                         )}

@@ -93,6 +93,8 @@ export function Navbar() {
       label: "Financeiro",
       icon: "💰",
       itens: [
+        // Todos: pedir compra, reembolso, adiantamento ou mandar boleto
+        { to: "/solicitacoes", label: "Pedir ao Financeiro", icon: "📨" },
         // Todos: cada um vê os malotes que vai recolher/contar
         { to: "/malotes", label: "Malotes", icon: "👜" },
         { to: "/metas", label: "Metas por Loja", icon: "🎯", roles: ADMIN_ROLES },

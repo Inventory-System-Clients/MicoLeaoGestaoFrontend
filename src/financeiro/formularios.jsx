@@ -739,7 +739,7 @@ export function PainelTitulo({ tituloId, onFechar, onMudou, onEditar }) {
                 ["Vencimento", dataBr(t.vencimento)],
                 ["Emissão", dataBr(t.dataEmissao)],
                 ["Competência", dataBr(t.dataCompetencia)],
-                [t.tipo === "RECEBER" ? "Cliente" : "Fornecedor", t.fornecedor?.nome || "—"],
+                [t.tipo === "RECEBER" ? "Cliente" : "Fornecedor", t.fornecedor?.nome || (t.favorecido ? `${t.favorecido.nome} (funcionário)` : "—")],
                 ["Documento", t.numeroDocumento || "—"],
                 ["Categoria", t.categoria ? nomeCategoria(t.categoria) : t.rateios?.length ? "Rateado" : "—"],
                 ["Loja", t.loja?.nome || "—"],

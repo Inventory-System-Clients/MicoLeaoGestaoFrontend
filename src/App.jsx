@@ -60,6 +60,7 @@ import { InicioPerfilRestrito } from "./pages/InicioPerfilRestrito";
 import { acessoATela, pode } from "./utils/perfis";
 import { LembrarPosicao } from "./utils/lembrarTela";
 import { FinanceiroApp } from "./financeiro/FinanceiroApp";
+import { PedirFinanceiro } from "./pages/PedirFinanceiro";
 import "./App.css";
 
 // Financeiro é um "site" à parte: todas as telas /financeiro/* valem pela
@@ -363,6 +364,15 @@ function App() {
             }
           />
           <Route path="/financeiro/*" element={<FinanceiroRoute />} />
+          {/* Qualquer funcionário pede ao Financeiro (compra, reembolso, adiantamento, boleto) */}
+          <Route
+            path="/solicitacoes"
+            element={
+              <PrivateRoute>
+                <PedirFinanceiro />
+              </PrivateRoute>
+            }
+          />
           <Route
             path="/contas-a-pagar"
             element={

@@ -17,11 +17,14 @@ import { Sistema } from "./paginas/Sistema";
 import { Movimentos } from "./paginas/Movimentos";
 import { Cadastros } from "./paginas/Cadastros";
 import { Auditoria } from "./paginas/Auditoria";
+import { Solicitacoes } from "./paginas/Solicitacoes";
+import api from "../services/api";
 
 const MENU = [
   { grupo: "Visão geral" },
   { to: "/financeiro", fim: true, rotulo: "Painel", icone: "📊", tecla: "1" },
   { grupo: "Operação" },
+  { to: "/financeiro/solicitacoes", rotulo: "Solicitações", icone: "📨", tecla: "0", acao: "financeiro.solicitacoes", contador: true },
   { to: "/financeiro/pagar", rotulo: "Contas a pagar", icone: "💸", tecla: "2" },
   { to: "/financeiro/receber", rotulo: "Contas a receber", icone: "💰", tecla: "3" },
   { to: "/financeiro/contas", rotulo: "Bancos e extratos", icone: "🏦", tecla: "4" },
@@ -77,6 +80,25 @@ function Layout({ children }) {
   const navigate = useNavigate();
   const [menuAberto, setMenuAberto] = useState(false);
   const itens = menuDoUsuario(usuario);
+
+  // Solicitações esperando resposta (número no menu)
+  const [pendentes, setPendentes] = useState(0);
+  const podeSolicitacoes = pode(usuario, "financeiro.solicitacoes");
+  useEffect(() => {
+    if (!podeSolicitacoes) return undefined;
+    const contar = () =>
+      api
+        .get("/financeiro/solicitacoes/contagem")
+        .then((r) => setPendentes(r.data.pendentes || 0))
+        .catch(() => {});
+    contar();
+    const timer = setInterval(contar, 60000);
+    window.addEventListener("fin:solicitacoes", contar);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("fin:solicitacoes", contar);
+    };
+  }, [podeSolicitacoes]);
 
   // Alt+número troca de tela
   useEffect(() => {
@@ -134,7 +156,11 @@ function Layout({ children }) {
                       {m.rotulo}
                       {m.externo && <span className="text-[10px] text-white/40">↗</span>}
                     </span>
-                    {m.tecla && <span className={`text-[10px] ${isActive ? "text-white/80" : "text-white/30"}`}>Alt+{m.tecla}</span>}
+                    {m.contador && pendentes > 0 ? (
+                      <span className={`min-w-5 rounded-full px-1.5 text-center text-[11px] font-bold ${isActive ? "bg-white text-orange-700" : "fin-gradiente text-white"}`}>{pendentes}</span>
+                    ) : (
+                      m.tecla && <span className={`text-[10px] ${isActive ? "text-white/80" : "text-white/30"}`}>Alt+{m.tecla}</span>
+                    )}
                   </>
                 )}
               </NavLink>
@@ -208,6 +234,7 @@ function Conteudo() {
   return (
     <Routes>
       <Route index element={<Painel />} />
+      <Route path="solicitacoes" element={pr("financeiro.solicitacoes", <Solicitacoes />)} />
       <Route path="pagar" element={<Titulos tipo="PAGAR" />} />
       <Route path="receber" element={<Titulos tipo="RECEBER" />} />
       <Route path="contas" element={<Contas />} />

@@ -146,7 +146,7 @@ export function Titulos({ tipo }) {
         </span>
       ),
     },
-    { chave: "pessoa", rotulo: receber ? "Cliente" : "Fornecedor", valor: (t) => t.fornecedor?.nome || "" },
+    { chave: "pessoa", rotulo: receber ? "Cliente" : "Fornecedor", valor: (t) => t.fornecedor?.nome || t.favorecido?.nome || "" },
     { chave: "categoria", rotulo: "Categoria", valor: (t) => (t.categoria ? nomeCategoria(t.categoria) : "") },
     { chave: "loja", rotulo: "Loja", valor: (t) => t.loja?.nome || "" },
     { chave: "numeroDocumento", rotulo: "Documento" },
