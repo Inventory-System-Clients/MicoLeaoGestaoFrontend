@@ -43,6 +43,7 @@ const ManutencaoPage = lazy(() => import("./pages/ManutencaoPage"));
 const FabricacaoPelucia = lazy(() => import("./pages/FabricacaoPelucia"));
 const Pecas = lazy(() => import("./pages/Pecas"));
 const Envios = lazy(() => import("./pages/Envios"));
+const DepositoPrincipal = lazy(() => import("./pages/DepositoPrincipal"));
 const ConferenciaLacre = lazy(() => import("./pages/ConferenciaLacre"));
 const Compras = lazy(() => import("./pages/Compras"));
 const ContasPagar = lazy(() => import("./pages/ContasPagar"));
@@ -430,6 +431,21 @@ function App() {
                 ]}
               >
                 <FabricacaoPelucia />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/deposito-principal"
+            element={
+              <PrivateRoute
+                roles={[
+                  "ADMIN",
+                  "DESENVOLVEDOR",
+                  "FUNCIONARIO_CADASTRO",
+                  "FUNCIONARIO_ESTOQUE",
+                ]}
+              >
+                <DepositoPrincipal />
               </PrivateRoute>
             }
           />

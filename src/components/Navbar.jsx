@@ -124,6 +124,7 @@ export function Navbar() {
       label: "Estoque e Compras",
       icon: "📦",
       itens: [
+        { to: "/deposito-principal", label: "Depósito Principal", icon: "🏭", roles: ESTOQUE_ROLES },
         { to: "/estoque", label: "Estoque", icon: "📦", roles: ESTOQUE_ROLES },
         // Só consulta, das lojas do cadastro (quem não tem a tela de Estoque)
         { to: "/estoque-minhas-lojas", label: "Estoque das minhas lojas", icon: "🏪", roles: ["FUNCIONARIO"] },
