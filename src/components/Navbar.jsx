@@ -108,12 +108,7 @@ export function Navbar() {
           icon: "🧾",
           roles: ADMIN_ROLES,
         },
-        {
-          to: "/contas-a-pagar",
-          label: "Contas a Pagar",
-          icon: "💳",
-          roles: ADMIN_ROLES,
-        },
+        // Contas a Pagar saiu daqui (14/12/2026): fica no Financeiro
         {
           to: "/configuracao-moeda",
           label: "Configuração de Moeda",

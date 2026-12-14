@@ -3,7 +3,7 @@
 import { NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
-import { obterPerfil, pode } from "../utils/perfis";
+import { acessoATela, obterPerfil, pode } from "../utils/perfis";
 import { OpcoesProvider, Selecao, useOpcoes } from "./ui";
 import { Painel } from "./paginas/Painel";
 import { Titulos } from "./paginas/Titulos";
@@ -34,7 +34,26 @@ const MENU = [
   { grupo: "Controle" },
   { to: "/financeiro/cadastros", rotulo: "Cadastros", icone: "⚙", acao: "financeiro.cadastros" },
   { to: "/financeiro/auditoria", rotulo: "Auditoria e lixeira", icone: "⛨", acao: "financeiro.auditoria" },
+  // Telas do menu Financeiro do Mico Leão (abrem no sistema; mesmas regras de
+  // acesso do Navbar: roles = regra do perfil, ajustável em Acessos)
+  { grupo: "No Mico Leão" },
+  { to: "/malotes", rotulo: "Malotes", icone: "👜", externo: true },
+  { to: "/metas", rotulo: "Metas por Loja", icone: "🎯", externo: true, roles: ["ADMIN", "DESENVOLVEDOR"] },
+  { to: "/registrar-dinheiro", rotulo: "Registrar Dinheiro", icone: "💵", externo: true, roles: ["ADMIN", "DESENVOLVEDOR"] },
+  { to: "/gastos-variaveis", rotulo: "Gasto Variável", icone: "🧾", externo: true, roles: ["ADMIN", "DESENVOLVEDOR"] },
+  { to: "/configuracao-moeda", rotulo: "Configuração de Moeda", icone: "💱", externo: true, roles: ["ADMIN", "DESENVOLVEDOR"] },
 ];
+
+const itemVisivel = (usuario, m) =>
+  m.externo
+    ? acessoATela(usuario, m.to, !m.roles || m.roles.includes(usuario?.role))
+    : !m.acao || pode(usuario, m.acao);
+
+// Tira títulos de grupo que ficaram sem nenhum item
+const menuDoUsuario = (usuario) => {
+  const visiveis = MENU.filter((m) => m.grupo || itemVisivel(usuario, m));
+  return visiveis.filter((m, i) => !m.grupo || (visiveis[i + 1] && !visiveis[i + 1].grupo));
+};
 
 function SeletorEmpresa() {
   const { opcoes, empresaId, trocarEmpresa } = useOpcoes();
@@ -56,7 +75,7 @@ function Layout({ children }) {
   const { usuario, logout } = useAuth();
   const navigate = useNavigate();
   const [menuAberto, setMenuAberto] = useState(false);
-  const itens = MENU.filter((m) => m.grupo || !m.acao || pode(usuario, m.acao));
+  const itens = menuDoUsuario(usuario);
 
   // Alt+número troca de tela
   useEffect(() => {
@@ -95,7 +114,11 @@ function Layout({ children }) {
                 key={m.to}
                 to={m.to}
                 end={m.fim}
-                onClick={() => setMenuAberto(false)}
+                onClick={() => {
+                  setMenuAberto(false);
+                  // Tela do Mico Leão: não voltar sozinho para o financeiro
+                  if (m.externo) sessionStorage.setItem("ficarNoMicoLeao", "1");
+                }}
                 className={({ isActive }) =>
                   `flex items-center justify-between rounded-md px-2 py-1.5 ${isActive ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800 hover:text-white"}`
                 }
