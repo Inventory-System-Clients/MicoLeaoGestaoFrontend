@@ -1,0 +1,55 @@
+/* Tema do Financeiro com a cara do Mico Leão (14/12/2026).
+   As telas usam as cores "slate" do Tailwind; aqui, só dentro do .fin-tema,
+   o slate vira um neutro quente (puxado pro marrom/vermelho do Mico Leão),
+   o "sky" (informação) vira laranja da marca e os cantos ficam mais redondos. */
+.fin-tema {
+  --color-slate-50: #fdf8f5;
+  --color-slate-100: #f7efe9;
+  --color-slate-200: #ece1d9;
+  --color-slate-300: #dccdc2;
+  --color-slate-400: #ad9a8d;
+  --color-slate-500: #806e62;
+  --color-slate-600: #61514a;
+  --color-slate-700: #483b36;
+  --color-slate-800: #2d2321;
+  --color-slate-900: #1b1312;
+  --color-slate-950: #110b0a;
+
+  --color-sky-50: #fff4ee;
+  --color-sky-100: #ffe2d6;
+  --color-sky-200: #ffc9b3;
+  --color-sky-700: #c2410c;
+  --color-sky-800: #9a3412;
+  --color-sky-900: #7c2d12;
+
+  --radius-md: 0.6rem;
+  --radius-lg: 0.9rem;
+
+  background:
+    radial-gradient(1200px 500px at 100% -10%, rgba(244, 81, 30, 0.08), transparent 60%),
+    radial-gradient(900px 400px at -10% 110%, rgba(233, 45, 34, 0.05), transparent 60%),
+    #fff7f3;
+}
+
+/* Painéis brancos das telas: borda suave e sombra leve */
+.fin-tema .fin-painel {
+  background: #fff;
+  border: 1px solid rgba(244, 81, 30, 0.12);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(17, 11, 10, 0.04), 0 4px 16px -6px rgba(17, 11, 10, 0.08);
+}
+
+/* Menu lateral: preto → vinho, como a barra do Mico Leão */
+.fin-menu {
+  background: linear-gradient(180deg, #0b0807 0%, #171010 45%, #3b0d0a 100%);
+}
+.fin-ativo {
+  background: linear-gradient(90deg, #e92d22, #f4511e 55%, #ff8a3d);
+  box-shadow: 0 6px 18px -6px rgba(244, 81, 30, 0.65);
+}
+.fin-gradiente {
+  background: linear-gradient(90deg, #e92d22, #f4511e 55%, #ff8a3d);
+}
+.fin-tema ::-webkit-scrollbar { width: 10px; height: 10px; }
+.fin-tema ::-webkit-scrollbar-thumb { background: #dccdc2; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+.fin-menu ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); }

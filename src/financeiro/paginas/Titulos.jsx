@@ -194,7 +194,7 @@ export function Titulos({ tipo }) {
         {dados && <BotoesExportar montar={montar} />}
       </Cabecalho>
 
-      <div className="mb-3 rounded-lg border border-slate-200 bg-white p-3">
+      <div className="mb-3 fin-painel p-3">
         <div className="flex flex-wrap items-end gap-2">
           <div className="flex overflow-hidden rounded-md border border-slate-300">
             {STATUS.map(([v, nome]) => (
@@ -202,7 +202,7 @@ export function Titulos({ tipo }) {
                 key={v || "todos"}
                 type="button"
                 onClick={() => setF((x) => ({ ...x, status: v }))}
-                className={`px-3 py-1.5 text-sm ${f.status === v ? "bg-slate-900 text-white" : "bg-white text-slate-700 hover:bg-slate-50"}`}
+                className={`px-3 py-1.5 text-sm ${f.status === v ? "fin-gradiente text-white" : "bg-white text-slate-700 hover:bg-slate-50"}`}
               >
                 {nome}
               </button>

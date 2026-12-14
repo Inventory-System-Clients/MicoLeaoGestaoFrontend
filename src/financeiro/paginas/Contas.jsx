@@ -343,7 +343,7 @@ export function Contas() {
               className={`rounded-lg border p-2.5 text-left transition ${c.id === contaId ? "border-slate-900 bg-white ring-1 ring-slate-900" : "border-slate-200 bg-white hover:border-slate-400"}`}
             >
               <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.cor || "#64748b" }} />
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.cor || "#806e62" }} />
                 <span className="truncate">{c.nome}</span>
               </div>
               <div className={`text-lg font-semibold tabular-nums ${corValor(c.saldo)}`}>{c.saldo === null ? "—" : reais(c.saldo)}</div>
@@ -385,7 +385,7 @@ export function Contas() {
                   ["Saídas", extrato.saidas, "text-red-700"],
                   ["Saldo final", extrato.saldoFinal, corValor(extrato.saldoFinal)],
                 ].map(([n, v, c]) => (
-                  <div key={n} className="rounded-md border border-slate-200 bg-white px-3 py-2">
+                  <div key={n} className="fin-painel px-3 py-2">
                     <div className="text-[11px] uppercase text-slate-500">{n}</div>
                     <div className={`font-semibold tabular-nums ${c}`}>{reais(v)}</div>
                   </div>

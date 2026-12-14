@@ -68,7 +68,7 @@ export function Fluxo() {
       <Cabecalho titulo="Fluxo de caixa" subtitulo="Realizado = passou pelas contas · previsto = títulos em aberto (vencidos entram hoje) e o que o sistema ainda vai gerar">
         {d && <BotoesExportar montar={montar} />}
       </Cabecalho>
-      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white p-3">
+      <div className="mb-3 flex flex-wrap items-center gap-2 fin-painel p-3">
         <Periodo inicio={f.inicio} fim={f.fim} onChange={(inicio, fim) => setF((x) => ({ ...x, inicio, fim }))} />
         <Selecao value={f.agrupar} onChange={(e) => setF((x) => ({ ...x, agrupar: e.target.value }))} className="w-32">
           <option value="dia">Por dia</option>
@@ -94,23 +94,23 @@ export function Fluxo() {
               ["Resultado", tot(d.periodos, "saldoPeriodo")],
               ["Saldo final", d.saldoFinal],
             ].map(([n, v]) => (
-              <div key={n} className="rounded-md border border-slate-200 bg-white px-3 py-2">
+              <div key={n} className="fin-painel px-3 py-2">
                 <div className="text-[11px] uppercase text-slate-500">{n}</div>
                 <div className={`font-semibold tabular-nums ${corValor(v)}`}>{reais(v)}</div>
               </div>
             ))}
           </div>
-          <div className="mb-3 h-64 rounded-lg border border-slate-200 bg-white p-2">
+          <div className="mb-3 h-64 fin-painel p-2">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={d.periodos.map((p) => ({ ...p, saidasNeg: -(Number(p.saidas) || 0) }))} margin={{ left: 8, right: 8, top: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#ece1d9" />
                 <XAxis dataKey="periodo" tickFormatter={(v) => nomePeriodo(v, f.agrupar).replace(/\/\d{4}$/, "")} fontSize={11} />
                 <YAxis fontSize={11} width={70} tickFormatter={(v) => Number(v).toLocaleString("pt-BR", { notation: "compact" })} />
                 <Tooltip formatter={(v) => reais(Math.abs(v))} labelFormatter={(v) => nomePeriodo(v, f.agrupar)} />
                 <Legend />
                 <Bar isAnimationActive={false} dataKey="entradas" name="Entradas" fill="#34d399" />
                 <Bar isAnimationActive={false} dataKey="saidasNeg" name="Saídas" fill="#f87171" />
-                <Line isAnimationActive={false} dataKey="saldoAcumulado" name="Saldo acumulado" stroke="#0f172a" dot={false} strokeWidth={2} />
+                <Line isAnimationActive={false} dataKey="saldoAcumulado" name="Saldo acumulado" stroke="#1b1312" dot={false} strokeWidth={2} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -120,7 +120,7 @@ export function Fluxo() {
               ["categorias", "Por categoria"],
               ["itens", `Lançamentos (${d.itens.length})`],
             ].map(([v, n]) => (
-              <button key={v} type="button" onClick={() => setAba(v)} className={`rounded-md px-3 py-1.5 text-sm ${aba === v ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+              <button key={v} type="button" onClick={() => setAba(v)} className={`rounded-md px-3 py-1.5 text-sm ${aba === v ? "fin-gradiente text-white" : "text-slate-600 hover:bg-slate-100"}`}>
                 {n}
               </button>
             ))}

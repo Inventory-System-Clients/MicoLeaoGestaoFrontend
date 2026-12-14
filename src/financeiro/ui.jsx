@@ -113,8 +113,8 @@ export const nomeCategoria = (c) => (c ? `${c.codigo} · ${c.nome}` : "—");
 
 export function Botao({ variante = "secundario", className = "", children, ...props }) {
   const estilos = {
-    primario: "bg-slate-900 text-white hover:bg-slate-700",
-    secundario: "bg-white text-slate-800 border border-slate-300 hover:bg-slate-50",
+    primario: "fin-gradiente text-white shadow-sm shadow-orange-500/30 hover:brightness-110",
+    secundario: "bg-white text-slate-800 border border-slate-200 shadow-sm hover:border-orange-300 hover:text-orange-700",
     perigo: "bg-red-600 text-white hover:bg-red-700",
     sucesso: "bg-emerald-600 text-white hover:bg-emerald-700",
     fantasma: "text-slate-600 hover:bg-slate-100",
@@ -122,7 +122,7 @@ export function Botao({ variante = "secundario", className = "", children, ...pr
   return (
     <button
       type="button"
-      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${estilos[variante]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${estilos[variante]} ${className}`}
       {...props}
     >
       {children}
@@ -145,7 +145,7 @@ export function Campo({ rotulo, children, className = "", dica }) {
 }
 
 export const inputCls =
-  "w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-slate-600 focus:outline-none focus:ring-1 focus:ring-slate-600";
+  "w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 transition hover:border-slate-300 focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/15";
 
 // Largura própria (w-36, w-48...) substitui o w-full padrão
 const comLargura = (extra = "") => (/(^|\s)w-/.test(extra) ? `${inputCls.replace("w-full ", "")} ${extra}` : `${inputCls} ${extra}`);
@@ -203,10 +203,11 @@ export function Modal({ aberto, titulo, onFechar, children, largura = "max-w-2xl
   }, [aberto, onFechar]);
   if (!aberto) return null;
   return (
-    <div data-modal-aberto className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 pt-10" onMouseDown={(e) => e.target === e.currentTarget && onFechar?.()}>
-      <div className={`w-full ${largura} rounded-lg bg-white shadow-2xl`}>
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
-          <h2 className="text-base font-semibold text-slate-900">{titulo}</h2>
+    <div data-modal-aberto className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/60 p-4 pt-10 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onFechar?.()}>
+      <div className={`w-full ${largura} overflow-hidden rounded-2xl bg-white shadow-2xl`}>
+        <div className="fin-gradiente h-1" />
+        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
+          <h2 className="text-base font-bold text-slate-900">{titulo}</h2>
           <button type="button" onClick={onFechar} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Fechar">
             ✕
           </button>
@@ -227,7 +228,7 @@ export function Aviso({ tipo = "erro", children, onFechar }) {
     alerta: "border-amber-200 bg-amber-50 text-amber-900",
   }[tipo];
   return (
-    <div className={`mb-3 flex items-start justify-between gap-3 rounded-md border px-3 py-2 text-sm ${cls}`}>
+    <div className={`mb-3 flex items-start justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${cls}`}>
       <div>{children}</div>
       {onFechar && (
         <button type="button" onClick={onFechar} className="opacity-60 hover:opacity-100">
@@ -238,16 +239,20 @@ export function Aviso({ tipo = "erro", children, onFechar }) {
   );
 }
 
-export function Cartao({ titulo, valor, detalhe, cor = "text-slate-900", onClick }) {
+export function Cartao({ titulo, valor, detalhe, cor = "text-slate-900", onClick, icone }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className="rounded-lg border border-slate-200 bg-white p-3 text-left shadow-sm transition enabled:hover:border-slate-400 disabled:cursor-default"
+      className="fin-painel group relative overflow-hidden p-4 text-left transition enabled:hover:-translate-y-0.5 enabled:hover:shadow-lg disabled:cursor-default"
     >
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{titulo}</div>
-      <div className={`mt-1 text-xl font-semibold tabular-nums ${cor}`}>{valor}</div>
+      <span className="fin-gradiente absolute inset-x-0 top-0 h-1 opacity-80 transition group-hover:opacity-100" />
+      <div className="flex items-start justify-between gap-2">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{titulo}</div>
+        {icone && <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-base">{icone}</span>}
+      </div>
+      <div className={`mt-1 text-2xl font-bold tabular-nums tracking-tight ${cor}`}>{valor}</div>
       {detalhe && <div className="mt-0.5 text-xs text-slate-500">{detalhe}</div>}
     </button>
   );
@@ -255,10 +260,13 @@ export function Cartao({ titulo, valor, detalhe, cor = "text-slate-900", onClick
 
 export function Cabecalho({ titulo, subtitulo, children }) {
   return (
-    <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-xl font-semibold text-slate-900">{titulo}</h1>
-        {subtitulo && <p className="text-sm text-slate-500">{subtitulo}</p>}
+        <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-slate-900">
+          <span className="fin-gradiente h-6 w-1.5 rounded-full" />
+          {titulo}
+        </h1>
+        {subtitulo && <p className="mt-0.5 pl-3.5 text-sm text-slate-500">{subtitulo}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
@@ -424,7 +432,7 @@ export function Grade({ colunas, linhas, chaveLinha = (l) => l.id, selecionaveis
   const alinhar = (c) => c.alinhar || (c.tipo === "moeda" || c.tipo === "numero" ? "text-right" : "text-left");
 
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+    <div className="overflow-hidden fin-painel">
       <div ref={corpo} tabIndex={0} onKeyDown={teclas} className={`overflow-auto outline-none ${altura}`}>
         <table className="w-full border-collapse text-[13px]">
           <thead className="sticky top-0 z-10 bg-slate-100 text-[11px] uppercase tracking-wide text-slate-600">

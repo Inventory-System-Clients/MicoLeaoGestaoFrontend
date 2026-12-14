@@ -112,7 +112,7 @@ function ModalLancar({ item, onFechar, onSalvo }) {
           ["movimento", "Lançamento direto (tarifa, rendimento…)"],
           ["titulo", credito ? "Recebimento de um título" : "Pagamento de um título"],
         ].map(([v, n]) => (
-          <button key={v} type="button" onClick={() => setModo(v)} className={`flex-1 px-3 py-1.5 ${modo === v ? "bg-slate-900 text-white" : "bg-white hover:bg-slate-50"}`}>
+          <button key={v} type="button" onClick={() => setModo(v)} className={`flex-1 px-3 py-1.5 ${modo === v ? "fin-gradiente text-white" : "bg-white hover:bg-slate-50"}`}>
             {n}
           </button>
         ))}
@@ -272,7 +272,7 @@ export function Conciliacao() {
         {ok}
       </Aviso>
 
-      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white p-3">
+      <div className="mb-3 flex flex-wrap items-center gap-2 fin-painel p-3">
         <input ref={arquivo} type="file" accept=".ofx,.csv,.txt" className="hidden" onChange={importar} />
         <Botao variante="primario" onClick={() => arquivo.current?.click()} disabled={ocupado || !contaId}>
           ⬆ Importar extrato (OFX / CSV)
@@ -311,7 +311,7 @@ export function Conciliacao() {
             </div>
           )}
           <div className="grid gap-3 xl:grid-cols-2">
-            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <div className="overflow-hidden fin-painel">
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-100 px-3 py-2">
                 <h2 className="text-sm font-semibold text-slate-700">Extrato do banco</h2>
                 <Selecao value={filtro} onChange={(e) => setFiltro(e.target.value)} className="w-36 py-1">
@@ -361,7 +361,7 @@ export function Conciliacao() {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <div className="overflow-hidden fin-painel">
               <div className="border-b border-slate-200 bg-slate-100 px-3 py-2">
                 <h2 className="text-sm font-semibold text-slate-700">No sistema, ainda sem par no extrato</h2>
               </div>
@@ -407,7 +407,7 @@ export function Conciliacao() {
           </div>
 
           {d.importacoes.length > 0 && (
-            <details className="mt-3 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+            <details className="mt-3 fin-painel p-3 text-sm">
               <summary className="cursor-pointer font-medium text-slate-700">Importações anteriores</summary>
               <ul className="mt-2 space-y-1 text-slate-600">
                 {d.importacoes.map((i) => (

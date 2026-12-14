@@ -113,7 +113,7 @@ export function Auditoria() {
       </Aviso>
       {aba === "registro" ? (
         <>
-          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white p-3">
+          <div className="mb-3 flex flex-wrap items-center gap-2 fin-painel p-3">
             <Periodo inicio={f.de} fim={f.ate} onChange={(de, ate) => setF((x) => ({ ...x, de, ate }))} />
             <Selecao value={f.entidade} onChange={(e) => setF((x) => ({ ...x, entidade: e.target.value }))} className="w-48">
               <option value="">Tudo</option>

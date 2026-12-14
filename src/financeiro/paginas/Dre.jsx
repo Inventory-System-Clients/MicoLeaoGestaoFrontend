@@ -84,7 +84,7 @@ export function Dre() {
       <Cabecalho titulo="DRE gerencial" subtitulo="Regime de competência · clique numa categoria para ver os lançamentos">
         {d && <BotoesExportar montar={montar} />}
       </Cabecalho>
-      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white p-3">
+      <div className="mb-3 flex flex-wrap items-center gap-2 fin-painel p-3">
         <Periodo inicio={f.inicio} fim={f.fim} onChange={(inicio, fim) => setF((x) => ({ ...x, inicio, fim }))} />
         <Selecao value={f.colunas} onChange={(e) => setF((x) => ({ ...x, colunas: e.target.value }))} className="w-40">
           <option value="mes">Colunas por mês</option>
@@ -105,7 +105,7 @@ export function Dre() {
       {!d ? (
         <Carregando texto="Montando a DRE…" />
       ) : (
-        <div className="overflow-auto rounded-lg border border-slate-200 bg-white" style={{ maxHeight: "calc(100vh - 230px)" }}>
+        <div className="overflow-auto fin-painel" style={{ maxHeight: "calc(100vh - 230px)" }}>
           <table className="w-full border-collapse text-[13px]">
             <thead className="sticky top-0 z-10 bg-slate-100 text-[11px] uppercase tracking-wide text-slate-600">
               <tr>

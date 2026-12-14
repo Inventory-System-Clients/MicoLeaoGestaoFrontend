@@ -37,7 +37,7 @@ function CampoForm({ c, valor, mudar }) {
         <input type="checkbox" checked={Boolean(valor)} onChange={(e) => mudar(e.target.checked)} /> {c.texto || "Sim"}
       </label>
     );
-  if (c.tipo === "cor") return <input type="color" value={valor || "#64748b"} onChange={(e) => mudar(e.target.value)} className="h-9 w-16 rounded border border-slate-300" />;
+  if (c.tipo === "cor") return <input type="color" value={valor || "#806e62"} onChange={(e) => mudar(e.target.value)} className="h-9 w-16 rounded border border-slate-300" />;
   if (c.tipo === "area") return <textarea value={valor || ""} onChange={(e) => mudar(e.target.value)} rows={2} className={inputCls} />;
   if (c.tipo === "select")
     return (
@@ -207,7 +207,7 @@ function Configuracoes() {
       <Aviso tipo="ok" onFechar={() => setOk("")}>
         {ok}
       </Aviso>
-      <section className="rounded-lg border border-slate-200 bg-white p-4">
+      <section className="fin-painel p-4">
         <h3 className="mb-3 text-sm font-semibold text-slate-800">Contas padrão</h3>
         <div className="grid grid-cols-2 gap-3">
           <Campo rotulo="Pagamentos saem de" dica="Usada quando alguém marca uma conta como paga fora do financeiro (tela antiga, agenda do dia).">
@@ -232,7 +232,7 @@ function Configuracoes() {
           </Campo>
         </div>
       </section>
-      <section className="rounded-lg border border-slate-200 bg-white p-4">
+      <section className="fin-painel p-4">
         <h3 className="mb-1 text-sm font-semibold text-slate-800">O que vem do sistema Mico Leão</h3>
         <p className="mb-3 text-xs text-slate-500">Ligado = entra na DRE e no fluxo de caixa automaticamente. Desligue o que vocês preferirem lançar à mão no financeiro (para não contar duas vezes).</p>
         <div className="grid gap-1.5 sm:grid-cols-2">
@@ -303,9 +303,9 @@ export function Cadastros() {
           nomeArquivo="contas"
           ajuda="Bancos, caixa/cofre, maquininhas e cartões. O saldo parte do saldo inicial na data informada."
           ordenar={ordemNome}
-          novo={() => ({ empresaId: empresas[0]?.[0] || "", nome: "", tipo: "CORRENTE", saldoInicial: 0, dataSaldoInicial: hoje(), ativo: true, cor: "#0f766e" })}
+          novo={() => ({ empresaId: empresas[0]?.[0] || "", nome: "", tipo: "CORRENTE", saldoInicial: 0, dataSaldoInicial: hoje(), ativo: true, cor: "#f4511e" })}
           colunas={[
-            { chave: "nome", rotulo: "Nome", render: (r) => <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: r.cor || "#64748b" }} />{r.nome}</span>, exportar: (r) => r.nome },
+            { chave: "nome", rotulo: "Nome", render: (r) => <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: r.cor || "#806e62" }} />{r.nome}</span>, exportar: (r) => r.nome },
             { chave: "tipo", rotulo: "Tipo", valor: (r) => NOMES_TIPO_CONTA[r.tipo] || r.tipo },
             { chave: "banco", rotulo: "Banco", valor: (r) => [r.bancoCodigo, r.bancoNome].filter(Boolean).join(" ") },
             { chave: "agcc", rotulo: "Agência / conta", valor: (r) => [r.agencia, r.conta].filter(Boolean).join(" / ") },

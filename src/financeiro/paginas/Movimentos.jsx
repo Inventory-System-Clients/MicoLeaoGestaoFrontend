@@ -59,7 +59,7 @@ export function Movimentos() {
       <Cabecalho titulo="Razão de movimentos" subtitulo="Tudo que passou pelas contas · duplo clique num pagamento abre o título">
         {d && <BotoesExportar montar={montar} />}
       </Cabecalho>
-      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white p-3">
+      <div className="mb-3 flex flex-wrap items-center gap-2 fin-painel p-3">
         <Periodo inicio={f.inicio} fim={f.fim} onChange={(inicio, fim) => setF((x) => ({ ...x, inicio, fim }))} />
         <SeletorConta value={f.contaId} onChange={set("contaId")} vazio="Todas as contas" className="w-44" />
         <Selecao value={f.tipo} onChange={(e) => set("tipo")(e.target.value)} className="w-32">

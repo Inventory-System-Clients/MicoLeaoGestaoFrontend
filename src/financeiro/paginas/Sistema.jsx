@@ -109,7 +109,7 @@ export function Sistema() {
         )}
         {d && <BotoesExportar montar={montar} />}
       </Cabecalho>
-      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white p-3">
+      <div className="mb-3 flex flex-wrap items-center gap-2 fin-painel p-3">
         <Periodo inicio={f.inicio} fim={f.fim} onChange={(inicio, fim) => setF((x) => ({ ...x, inicio, fim }))} />
         <SeletorLoja value={f.lojaId} onChange={(v) => setF((x) => ({ ...x, lojaId: v }))} vazio="Todas as lojas" className="w-44" />
         <label className="flex items-center gap-1.5 text-sm text-slate-700">

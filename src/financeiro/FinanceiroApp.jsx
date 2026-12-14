@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { acessoATela, obterPerfil, pode } from "../utils/perfis";
 import { OpcoesProvider, Selecao, useOpcoes } from "./ui";
+import "./tema.css";
 import { Painel } from "./paginas/Painel";
 import { Titulos } from "./paginas/Titulos";
 import { Contas } from "./paginas/Contas";
@@ -19,21 +20,21 @@ import { Auditoria } from "./paginas/Auditoria";
 
 const MENU = [
   { grupo: "Visão geral" },
-  { to: "/financeiro", fim: true, rotulo: "Painel", icone: "◧", tecla: "1" },
+  { to: "/financeiro", fim: true, rotulo: "Painel", icone: "📊", tecla: "1" },
   { grupo: "Operação" },
-  { to: "/financeiro/pagar", rotulo: "Contas a pagar", icone: "↑", tecla: "2" },
-  { to: "/financeiro/receber", rotulo: "Contas a receber", icone: "↓", tecla: "3" },
-  { to: "/financeiro/contas", rotulo: "Bancos e extratos", icone: "▤", tecla: "4" },
-  { to: "/financeiro/conciliacao", rotulo: "Conciliação bancária", icone: "⇄", tecla: "5", acao: "financeiro.conciliar" },
-  { to: "/financeiro/sistema", rotulo: "Do sistema Mico Leão", icone: "⟲", tecla: "6" },
+  { to: "/financeiro/pagar", rotulo: "Contas a pagar", icone: "💸", tecla: "2" },
+  { to: "/financeiro/receber", rotulo: "Contas a receber", icone: "💰", tecla: "3" },
+  { to: "/financeiro/contas", rotulo: "Bancos e extratos", icone: "🏦", tecla: "4" },
+  { to: "/financeiro/conciliacao", rotulo: "Conciliação bancária", icone: "🔄", tecla: "5", acao: "financeiro.conciliar" },
+  { to: "/financeiro/sistema", rotulo: "Do sistema Mico Leão", icone: "📥", tecla: "6" },
   { grupo: "Relatórios" },
-  { to: "/financeiro/fluxo", rotulo: "Fluxo de caixa", icone: "≋", tecla: "7", acao: "financeiro.relatorios" },
-  { to: "/financeiro/dre", rotulo: "DRE gerencial", icone: "∑", tecla: "8", acao: "financeiro.relatorios" },
-  { to: "/financeiro/vencimentos", rotulo: "Vencimentos (aging)", icone: "⌛", tecla: "9", acao: "financeiro.relatorios" },
-  { to: "/financeiro/movimentos", rotulo: "Razão de movimentos", icone: "☰", acao: "financeiro.relatorios" },
+  { to: "/financeiro/fluxo", rotulo: "Fluxo de caixa", icone: "📈", tecla: "7", acao: "financeiro.relatorios" },
+  { to: "/financeiro/dre", rotulo: "DRE gerencial", icone: "🧮", tecla: "8", acao: "financeiro.relatorios" },
+  { to: "/financeiro/vencimentos", rotulo: "Vencimentos (aging)", icone: "⏳", tecla: "9", acao: "financeiro.relatorios" },
+  { to: "/financeiro/movimentos", rotulo: "Razão de movimentos", icone: "📒", acao: "financeiro.relatorios" },
   { grupo: "Controle" },
-  { to: "/financeiro/cadastros", rotulo: "Cadastros", icone: "⚙", acao: "financeiro.cadastros" },
-  { to: "/financeiro/auditoria", rotulo: "Auditoria e lixeira", icone: "⛨", acao: "financeiro.auditoria" },
+  { to: "/financeiro/cadastros", rotulo: "Cadastros", icone: "⚙️", acao: "financeiro.cadastros" },
+  { to: "/financeiro/auditoria", rotulo: "Auditoria e lixeira", icone: "🛡️", acao: "financeiro.auditoria" },
   // Telas do menu Financeiro do Mico Leão (abrem no sistema; mesmas regras de
   // acesso do Navbar: roles = regra do perfil, ajustável em Acessos)
   { grupo: "No Mico Leão" },
@@ -60,7 +61,7 @@ function SeletorEmpresa() {
   const empresas = (opcoes?.empresas || []).filter((e) => e.ativo);
   if (empresas.length < 2) return null;
   return (
-    <Selecao value={empresaId} onChange={(e) => trocarEmpresa(e.target.value)} className="w-56 border-slate-600 bg-slate-800 text-white">
+    <Selecao value={empresaId} onChange={(e) => trocarEmpresa(e.target.value)} className="w-56">
       <option value="">Todas as empresas (consolidado)</option>
       {empresas.map((e) => (
         <option key={e.id} value={e.id}>
@@ -91,22 +92,25 @@ function Layout({ children }) {
     return () => window.removeEventListener("keydown", tecla);
   }, [navigate, usuario]);
 
+  const inicial = (usuario?.nome || "?").trim().charAt(0).toUpperCase();
+
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+    <div className="fin-tema flex min-h-screen text-slate-900">
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-60 shrink-0 transform bg-slate-900 text-slate-200 transition lg:static lg:translate-x-0 ${menuAberto ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fin-menu fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 transform flex-col text-white shadow-2xl transition lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${menuAberto ? "translate-x-0" : "-translate-x-full"}`}
       >
-        <div className="flex h-14 items-center gap-2 border-b border-slate-800 px-4">
-          <span className="flex h-8 w-8 items-center justify-center rounded bg-emerald-500 font-bold text-slate-900">F</span>
+        <div className="flex items-center gap-3 px-4 pb-4 pt-5">
+          <img src="/LogoMicoLeao.png" alt="Mico Leão" className="h-12 w-12 shrink-0 object-contain drop-shadow" onError={(e) => (e.currentTarget.style.display = "none")} />
           <div className="leading-tight">
-            <div className="text-sm font-semibold text-white">Financeiro</div>
-            <div className="text-[11px] text-slate-400">Mico Leão</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-orange-300/80">Mico Leão</div>
+            <div className="text-lg font-extrabold tracking-tight">Financeiro</div>
           </div>
         </div>
-        <nav className="overflow-y-auto px-2 py-3 text-sm" style={{ maxHeight: "calc(100vh - 56px)" }}>
+        <div className="fin-gradiente mx-4 h-0.5 rounded-full opacity-70" />
+        <nav className="flex-1 overflow-y-auto px-3 py-3 text-sm">
           {itens.map((m, i) =>
             m.grupo ? (
-              <div key={`g${i}`} className="mt-3 px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 first:mt-0">
+              <div key={`g${i}`} className="mt-4 px-2 pb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-orange-200/50 first:mt-1">
                 {m.grupo}
               </div>
             ) : (
@@ -120,47 +124,55 @@ function Layout({ children }) {
                   if (m.externo) sessionStorage.setItem("ficarNoMicoLeao", "1");
                 }}
                 className={({ isActive }) =>
-                  `flex items-center justify-between rounded-md px-2 py-1.5 ${isActive ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800 hover:text-white"}`
+                  `group mb-0.5 flex items-center justify-between rounded-xl px-2.5 py-2 font-medium transition ${isActive ? "fin-ativo text-white" : "text-white/75 hover:bg-white/10 hover:text-white"}`
                 }
               >
-                <span className="flex items-center gap-2">
-                  <span className="w-4 text-center text-slate-400">{m.icone}</span>
-                  {m.rotulo}
-                </span>
-                {m.tecla && <span className="text-[10px] text-slate-500">Alt+{m.tecla}</span>}
+                {({ isActive }) => (
+                  <>
+                    <span className="flex items-center gap-2.5">
+                      <span className={`flex h-7 w-7 items-center justify-center rounded-lg text-[15px] ${isActive ? "bg-white/20" : "bg-white/5 group-hover:bg-white/10"}`}>{m.icone}</span>
+                      {m.rotulo}
+                      {m.externo && <span className="text-[10px] text-white/40">↗</span>}
+                    </span>
+                    {m.tecla && <span className={`text-[10px] ${isActive ? "text-white/80" : "text-white/30"}`}>Alt+{m.tecla}</span>}
+                  </>
+                )}
               </NavLink>
             ),
           )}
         </nav>
+        <div className="border-t border-white/10 px-4 py-3 text-[11px] text-white/40">Alt + número troca de tela</div>
       </aside>
-      {menuAberto && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setMenuAberto(false)} />}
+      {menuAberto && <div className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setMenuAberto(false)} />}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-800 bg-slate-900 px-4 text-white">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-orange-100 bg-white/80 px-4 backdrop-blur-md lg:px-6">
           <div className="flex items-center gap-2">
-            <button type="button" className="rounded p-1.5 hover:bg-slate-800 lg:hidden" onClick={() => setMenuAberto(true)} aria-label="Menu">
+            <button type="button" className="rounded-lg p-2 text-slate-700 hover:bg-orange-50 lg:hidden" onClick={() => setMenuAberto(true)} aria-label="Menu">
               ☰
             </button>
-            {(
-              <button
-                type="button"
-                onClick={() => {
-                  sessionStorage.setItem("ficarNoMicoLeao", "1");
-                  navigate("/");
-                }}
-                className="flex items-center gap-2 rounded-md border border-orange-400/60 bg-orange-500/10 px-3 py-1.5 text-sm font-semibold text-orange-200 hover:bg-orange-500/20"
-                title="Voltar para o sistema Mico Leão"
-              >
-                <img src="/LogoMicoLeao.png" alt="" className="h-6 w-6 object-contain" onError={(e) => (e.currentTarget.style.display = "none")} />
-                Mico Leão
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.setItem("ficarNoMicoLeao", "1");
+                navigate("/");
+              }}
+              className="flex items-center gap-2 rounded-xl border border-orange-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-400 hover:shadow-md"
+              title="Voltar para o sistema Mico Leão"
+            >
+              <span className="text-orange-600">←</span>
+              <img src="/LogoMicoLeao.png" alt="" className="h-6 w-6 object-contain" onError={(e) => (e.currentTarget.style.display = "none")} />
+              Voltar ao Mico Leão
+            </button>
           </div>
           <div className="flex items-center gap-3">
             <SeletorEmpresa />
-            <div className="hidden text-right text-xs leading-tight sm:block">
-              <div className="font-semibold">{usuario?.nome}</div>
-              <div className="text-slate-400">{obterPerfil(usuario?.role).nome}</div>
+            <div className="hidden items-center gap-2 sm:flex">
+              <span className="fin-gradiente flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white shadow-md shadow-orange-500/30">{inicial}</span>
+              <div className="text-xs leading-tight">
+                <div className="font-semibold text-slate-900">{usuario?.nome}</div>
+                <div className="text-slate-500">{obterPerfil(usuario?.role).nome}</div>
+              </div>
             </div>
             <button
               type="button"
@@ -169,13 +181,13 @@ function Layout({ children }) {
                 logout();
                 navigate("/login");
               }}
-              className="rounded-md px-2 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-red-50 hover:text-red-700"
             >
               Sair
             </button>
           </div>
         </header>
-        <main className="min-w-0 flex-1 p-4 lg:p-5">{children}</main>
+        <main className="min-w-0 flex-1 p-4 lg:p-6">{children}</main>
       </div>
     </div>
   );
