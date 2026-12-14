@@ -5,6 +5,7 @@ import { SelectBusca } from "./SelectBusca";
 import { enviarImagemParaCloudinary } from "../utils/cloudinary";
 import { rotuloPonto } from "../utils/lojas";
 import { CampoDinheiro } from "./CampoDinheiro";
+import { rotuloMalote } from "../utils/malote";
 
 const FUSO = "America/Sao_Paulo";
 const hojeBrasilia = () =>
@@ -530,7 +531,7 @@ const RegistrarDinheiro = ({ lojas, usuarios, aoTerminar }) => {
     if (malotesSemDono.length) {
       partes.push(
         `<p style="text-align:left;margin-top:10px">🔒 <b>${malotesSemDono.length} malote(s) sem máquina</b> (${malotesSemDono
-          .map((m) => m.numeroLacre)
+          .map((m) => rotuloMalote(m))
           .join(", ")}) ficam livres para um próximo fechamento.</p>`,
       );
     }
@@ -812,7 +813,7 @@ const RegistrarDinheiro = ({ lojas, usuarios, aoTerminar }) => {
                   {malotes.map((m) => (
                     <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-gray-50">
                       <span className="text-sm">
-                        Lacre <b>{m.numeroLacre}</b> <span className="text-xs text-gray-500">contado em {dataBr(m.dataContagem)}</span>
+                        {m.numeroMalote ? <>Malote <b>{m.numeroMalote}</b> · lacre </> : "Lacre "}<b>{m.numeroLacre}</b> <span className="text-xs text-gray-500">contado em {dataBr(m.dataContagem)}</span>
                       </span>
                       <span className="flex items-center gap-2">
                         <span className="font-semibold tabular-nums">{reais(m.valorContado)}</span>

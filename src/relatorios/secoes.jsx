@@ -608,7 +608,7 @@ export const SECOES = [
     ],
     notas: () => ["O dinheiro dos malotes já entra pelo registro de dinheiro (Financeiro) — aqui é só o acompanhamento."],
     tabelas: (d) => [
-      { titulo: "Malotes", icone: "👜", aberta: true, colunas: [{ label: "Criado em", key: "dia", tipo: "data" }, { label: "Lacre", key: "lacre" }, C.loja, { label: "Situação", key: "status" }, { label: "Recolhido em", key: "recolhidoEm", tipo: "data" }, { label: "Recolhido por", key: "recolhidoPor" }, { label: "Contado em", key: "contadoEm", tipo: "data" }, { label: "Valor contado", key: "valorContado", tipo: "moeda" }], linhas: d.malotes, totais: somar(d.malotes, ["valorContado"]) },
+      { titulo: "Malotes", icone: "👜", aberta: true, colunas: [{ label: "Criado em", key: "dia", tipo: "data" }, { label: "Malote", key: "malote" }, { label: "Lacre", key: "lacre" }, C.loja, { label: "Situação", key: "status" }, { label: "Recolhido em", key: "recolhidoEm", tipo: "data" }, { label: "Recolhido por", key: "recolhidoPor" }, { label: "Contado em", key: "contadoEm", tipo: "data" }, { label: "Valor contado", key: "valorContado", tipo: "moeda" }], linhas: d.malotes, totais: somar(d.malotes, ["valorContado"]) },
       { titulo: "Malotes por situação", icone: "🚦", colunas: [{ label: "Situação", key: "status" }, C.qtd("Malotes"), { label: "Valor contado", key: "valorContado", tipo: "moeda" }], linhas: d.malotesPorStatus },
       { titulo: "Tarefas por pessoa", icone: "👤", colunas: [{ label: "Pessoa", key: "pessoa" }, C.qtd("Tarefas"), { label: "Feitas", key: "feitas", tipo: "numero" }], linhas: d.tarefasPorPessoa },
       { titulo: "Tarefas por situação", icone: "🚦", colunas: [{ label: "Situação", key: "status" }, C.qtd("Tarefas")], linhas: d.tarefasPorStatus },

@@ -128,7 +128,11 @@ function DetalhesVisita({ tarefa, podeMexer, aoAgir, ocupado }) {
             {detalhes.malotes.map((malote) => (
               <li key={malote.tarefaId} className="flex items-center justify-between gap-2 rounded-lg bg-white px-2 py-1 ring-1 ring-amber-200">
                 <span className="text-xs">
-                  Lacre <b>{malote.numeroLacre}</b>
+                  {malote.numeroMalote ? (
+                    <>Malote <b>{malote.numeroMalote}</b> · lacre <b>{malote.numeroLacre}</b></>
+                  ) : (
+                    <>Lacre <b>{malote.numeroLacre}</b></>
+                  )}
                   {malote.data < tarefa.data ? <span className="text-rose-600"> · era para {dataBr(malote.data)}</span> : null}
                 </span>
                 {malote.podeRecolher && (

@@ -11,6 +11,7 @@ import { CampoDinheiro } from "../components/CampoDinheiro";
 import { Paginacao, usePaginacao } from "../components/Paginacao";
 import { confirmar } from "../utils/alerts";
 import { dataBr, dataHoraBr, reais, mensagemDeErro } from "../utils/tarefas";
+import { rotuloMalote } from "../utils/malote";
 
 // Malotes de dinheiro (Financeiro > Malotes). Cada malote é um lacre de uma
 // loja, com dia e pessoas pra recolher e dia e pessoas pra contar. Quem foi
@@ -43,6 +44,8 @@ const etiquetaDia = (data, feito) => {
 const FORM_VAZIO = {
   numerosLacre: [],
   lacreDigitando: "",
+  numeroMalote: "",
+  numerosMalote: {}, // vários lacres: { LACRE: "12" }
   lojaId: "",
   dataRecolhimento: hojeBrasilia(),
   recolhimentoIds: [],
@@ -106,7 +109,10 @@ export function Malotes() {
         (m) =>
           (!filtroStatus || m.status === filtroStatus) &&
           (!filtroLoja || m.lojaId === filtroLoja) &&
-          (!termo || m.numeroLacre.includes(termo) || (m.lojaNome || "").toUpperCase().includes(termo)),
+          (!termo ||
+            m.numeroLacre.includes(termo) ||
+            String(m.numeroMalote || "").toUpperCase().includes(termo) ||
+            (m.lojaNome || "").toUpperCase().includes(termo)),
       ),
     [malotes, filtroStatus, filtroLoja, termo],
   );
@@ -153,6 +159,8 @@ export function Malotes() {
       id: m.id,
       numerosLacre: [m.numeroLacre],
       lacreDigitando: "",
+      numeroMalote: m.numeroMalote || "",
+      numerosMalote: {},
       lojaId: m.lojaId,
       dataRecolhimento: m.dataRecolhimento,
       recolhimentoIds: m.recolhimentoIds || [],
@@ -199,6 +207,13 @@ export function Malotes() {
         .forEach((n) => (form.id ? lacres.splice(0, lacres.length, n) : lacres.push(n)));
     }
     if (!lacres.length) return setErroForm("Informe o número do lacre.");
+    // Número do malote: um por lacre (o 1º lacre usa o campo único)
+    const numerosMalote = Object.fromEntries(
+      lacres.map((n, i) => [n, String(form.numerosMalote[n] ?? (i === 0 ? form.numeroMalote : "")).trim().toUpperCase()]),
+    );
+    if (!form.id && lacres.some((n) => !numerosMalote[n])) {
+      return setErroForm(lacres.length > 1 ? "Informe o número do malote de cada lacre." : "Informe o número do malote.");
+    }
     if (!form.lojaId) return setErroForm("Escolha a loja.");
     if (!form.recolhimentoIds.length) return setErroForm("Escolha quem vai recolher.");
     const contagemIds = form.mesmasPessoas ? form.recolhimentoIds : form.contagemIds;
@@ -216,13 +231,17 @@ export function Malotes() {
       setSalvando(true);
       setErroForm("");
       if (form.id) {
-        const { data } = await api.put(`/malotes/${form.id}`, { ...corpo, numeroLacre: lacres[0] });
+        const { data } = await api.put(`/malotes/${form.id}`, {
+          ...corpo,
+          numeroLacre: lacres[0],
+          numeroMalote: form.numeroMalote.trim().toUpperCase(),
+        });
         atualizarNaLista(data);
-        setSucesso(`Malote ${data.numeroLacre} atualizado.`);
+        setSucesso(`Malote ${rotuloMalote(data)} atualizado.`);
       } else {
-        const { data } = await api.post("/malotes", { ...corpo, numerosLacre: lacres });
+        const { data } = await api.post("/malotes", { ...corpo, numerosLacre: lacres, numerosMalote });
         setMalotes((lista) => [...data, ...lista]);
-        setSucesso(data.length === 1 ? `Malote ${data[0].numeroLacre} cadastrado.` : `${data.length} malotes cadastrados.`);
+        setSucesso(data.length === 1 ? `Malote ${rotuloMalote(data[0])} cadastrado.` : `${data.length} malotes cadastrados.`);
       }
       setForm(null);
     } catch (e) {
@@ -251,11 +270,11 @@ export function Malotes() {
 
   const recolher = async (m) => {
     const ok = await confirmar({
-      title: `Recolher malote ${m.numeroLacre}?`,
+      title: `Recolher malote ${rotuloMalote(m)}?`,
       text: `${m.lojaNome} — confirme que o malote está com você.`,
       confirmButtonText: "Recolhido",
     });
-    if (ok) executar(m, () => api.patch(`/malotes/${m.id}/recolher`), (d) => `Malote ${d.numeroLacre} recolhido.`);
+    if (ok) executar(m, () => api.patch(`/malotes/${m.id}/recolher`), (d) => `Malote ${rotuloMalote(d)} recolhido.`);
   };
 
   const confirmarContagem = async (evento) => {
@@ -264,25 +283,25 @@ export function Malotes() {
     const deu = await executar(
       contando.malote,
       () => api.patch(`/malotes/${contando.malote.id}/contar`, { valorContado: contando.valor, observacao: contando.observacao }),
-      (d) => `Malote ${d.numeroLacre} contado: ${reais(d.valorContado)}.`,
+      (d) => `Malote ${rotuloMalote(d)} contado: ${reais(d.valorContado)}.`,
     );
     if (deu) setContando(null);
   };
 
   const desfazer = async (m) => {
     const volta = m.status === "CONTADO" ? "a contagem (o valor contado é apagado)" : "o recolhimento";
-    const ok = await confirmar({ title: `Desfazer ${volta}?`, text: `Malote ${m.numeroLacre} · ${m.lojaNome}`, confirmButtonText: "Desfazer" });
-    if (ok) executar(m, () => api.patch(`/malotes/${m.id}/desfazer`), (d) => `Malote ${d.numeroLacre}: voltou para "${STATUS[d.status].nome}".`);
+    const ok = await confirmar({ title: `Desfazer ${volta}?`, text: `Malote ${rotuloMalote(m)} · ${m.lojaNome}`, confirmButtonText: "Desfazer" });
+    if (ok) executar(m, () => api.patch(`/malotes/${m.id}/desfazer`), (d) => `Malote ${rotuloMalote(d)}: voltou para "${STATUS[d.status].nome}".`);
   };
 
   const excluir = async (m) => {
-    const ok = await confirmar({ title: `Excluir malote ${m.numeroLacre}?`, text: m.lojaNome, confirmButtonText: "Excluir" });
+    const ok = await confirmar({ title: `Excluir malote ${rotuloMalote(m)}?`, text: m.lojaNome, confirmButtonText: "Excluir" });
     if (!ok) return;
     try {
       setOcupadoId(m.id);
       await api.delete(`/malotes/${m.id}`);
       setMalotes((lista) => lista.filter((x) => x.id !== m.id));
-      setSucesso(`Malote ${m.numeroLacre} excluído.`);
+      setSucesso(`Malote ${rotuloMalote(m)} excluído.`);
     } catch (e) {
       setErro(mensagemDeErro(e, "Não foi possível excluir o malote."));
     } finally {
@@ -363,7 +382,7 @@ export function Malotes() {
                     <div className="min-w-0">
                       <p className="font-bold text-gray-900">
                         {acao === "recolher" ? "🚚 Recolher" : "🧮 Contar"} malote{" "}
-                        <span className="font-mono">{m.numeroLacre}</span> · {m.lojaNome}
+                        <span className="font-mono">{rotuloMalote(m)}</span> · {m.lojaNome}
                       </p>
                       <p className="text-sm text-gray-600">
                         {diaSemana(data)}, {dataBr(data)}
@@ -402,7 +421,7 @@ export function Malotes() {
                 type="text"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                placeholder="🔍 Buscar por número do lacre ou loja..."
+                placeholder="🔍 Buscar por nº do malote, lacre ou loja..."
                 className="input-field w-full pr-10"
               />
               {busca && (
@@ -531,6 +550,36 @@ export function Malotes() {
                     ? "O número que está no lacre do malote."
                     : "Vários malotes da mesma loja? Adicione um lacre de cada vez (ou cole vários)."}
                 </p>
+                {form.numerosLacre.length <= 1 ? (
+                  <label className="mt-3 block text-sm font-bold text-gray-700">
+                    Número do malote {form.id ? "" : "*"}
+                    <input
+                      type="text"
+                      value={form.numeroMalote}
+                      onChange={(e) => mudarForm("numeroMalote", e.target.value)}
+                      placeholder="Ex: 12"
+                      maxLength={50}
+                      className="input-field mt-1 w-full font-mono uppercase"
+                    />
+                  </label>
+                ) : (
+                  <div className="mt-3 space-y-1">
+                    <p className="text-sm font-bold text-gray-700">Número do malote de cada lacre *</p>
+                    {form.numerosLacre.map((n, i) => (
+                      <label key={n} className="flex items-center gap-2 text-sm">
+                        <span className="w-28 shrink-0 font-mono font-bold">🔒 {n}</span>
+                        <input
+                          type="text"
+                          value={form.numerosMalote[n] ?? (i === 0 ? form.numeroMalote : "")}
+                          onChange={(e) => mudarForm("numerosMalote", { ...form.numerosMalote, [n]: e.target.value })}
+                          placeholder="Nº do malote"
+                          maxLength={50}
+                          className="input-field w-full py-1 font-mono uppercase"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                )}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {form.numerosLacre.map((n) => (
                     <span key={n} className="inline-flex items-center gap-1 rounded-full bg-zinc-800 px-3 py-1 font-mono text-sm font-bold text-white">
@@ -667,8 +716,11 @@ export function Malotes() {
         {contando && (
           <form onSubmit={confirmarContagem} className="space-y-4 text-left">
             <div className="rounded-lg bg-zinc-900 p-4 text-white">
-              <p className="text-xs uppercase tracking-wide text-zinc-400">Lacre</p>
-              <p className="font-mono text-2xl font-black">🔒 {contando.malote.numeroLacre}</p>
+              <p className="text-xs uppercase tracking-wide text-zinc-400">{contando.malote.numeroMalote ? "Malote" : "Lacre"}</p>
+              <p className="font-mono text-2xl font-black">
+                {contando.malote.numeroMalote ? `👜 ${contando.malote.numeroMalote}` : `🔒 ${contando.malote.numeroLacre}`}
+              </p>
+              {contando.malote.numeroMalote && <p className="font-mono text-sm text-zinc-300">🔒 Lacre {contando.malote.numeroLacre}</p>}
               <p className="mt-1 text-sm text-zinc-300">🏪 {contando.malote.lojaNome}</p>
             </div>
             <label className="block text-sm font-bold text-gray-700">
@@ -735,8 +787,9 @@ function CartaoMalote({ malote: m, ocupado, aoRecolher, aoContar, aoEditar, aoDe
     <article className="flex flex-col overflow-hidden rounded-xl border border-orange-100 bg-white shadow-sm transition hover:shadow-md">
       <div className="flex items-start justify-between gap-3 bg-gradient-to-r from-zinc-900 to-zinc-700 p-4 text-white">
         <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-wide text-zinc-400">Lacre</p>
-          <p className="truncate font-mono text-2xl font-black">🔒 {m.numeroLacre}</p>
+          <p className="text-[11px] uppercase tracking-wide text-zinc-400">{m.numeroMalote ? "Malote" : "Lacre"}</p>
+          <p className="truncate font-mono text-2xl font-black">{m.numeroMalote ? `👜 ${m.numeroMalote}` : `🔒 ${m.numeroLacre}`}</p>
+          {m.numeroMalote && <p className="truncate font-mono text-sm text-zinc-300">🔒 Lacre {m.numeroLacre}</p>}
           <p className="truncate text-sm text-zinc-300">🏪 {m.lojaNome}</p>
         </div>
         <span className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-bold ${status.cor}`}>

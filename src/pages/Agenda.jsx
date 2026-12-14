@@ -22,6 +22,7 @@ import { BlocoCarro, ModalRepeticoes, ModalRotasAntigas } from "../components/Ag
 import { useAuth } from "../contexts/AuthContext";
 import { pode, obterPerfil, usePerfis } from "../utils/perfis";
 import { ICONE_TIPO, dataBr, hojeBrasilia, mensagemDeErro } from "../utils/tarefas";
+import { rotuloMalote } from "../utils/malote";
 
 // Agenda do dia (página de Rotas, desde 07/12/2026 — ver PLANO_AGENDA_DO_DIA.md).
 // Não se monta mais rota: cada pessoa tem as tarefas de cada dia (visitas às
@@ -169,7 +170,7 @@ export function Agenda() {
       case "reabrir":
         return rodar(() => api.patch(`/agenda/visitas/${tarefa.id}/reabrir`, {}), "A visita voltou a ficar aberta.");
       case "recolherMalote":
-        return rodar(() => api.post(`/tarefas/${extra.tarefaId}/feito`, {}), `Malote ${extra.numeroLacre} recolhido. 👜`);
+        return rodar(() => api.post(`/tarefas/${extra.tarefaId}/feito`, {}), `Malote ${rotuloMalote(extra)} recolhido. 👜`);
       case "praHoje":
         return levarParaDia(tarefa, hoje);
       default:

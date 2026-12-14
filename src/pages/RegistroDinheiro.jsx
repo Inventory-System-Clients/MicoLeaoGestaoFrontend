@@ -10,6 +10,7 @@ import { PageLoader } from "../components/Loading";
 import RegistrarDinheiro from "../components/RegistrarDinheiro";
 import { filtrarLojasOperacionais, rotuloPonto } from "../utils/lojas";
 import { SelectBusca } from "../components/SelectBusca";
+import { rotuloMalote } from "../utils/malote";
 
 const formatCurrency = (value) =>
   Number(value || 0).toLocaleString("pt-BR", {
@@ -151,7 +152,7 @@ export function RegistroDinheiro() {
       if (previa.malotes?.length) {
         linhas.push(
           `• Malotes voltam para "Contado" e ficam livres para outro registro: ${previa.malotes
-            .map((m) => `${m.numeroLacre} (R$ ${formatCurrency(m.valor)})`)
+            .map((m) => `${rotuloMalote(m)} (R$ ${formatCurrency(m.valor)})`)
             .join(", ")}.`,
         );
       }
