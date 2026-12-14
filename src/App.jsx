@@ -1,67 +1,79 @@
-import Veiculos from "./pages/Veiculos";
-import Alertas from "./pages/Alertas";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { AlertasProvider } from "./contexts/AlertasContext";
 import { PrivateRoute } from "./components/PrivateRoute";
 import { Login } from "./pages/Login";
-import { Dashboard } from "./pages/Dashboard";
-import { Usuarios } from "./pages/Usuarios";
-import Perfis from "./pages/Perfis";
-import { UsuarioForm } from "./pages/UsuarioForm";
-import { Shoppings } from "./pages/Shoppings";
-import { LojaForm } from "./pages/LojaForm";
-import { ProjetosLoja } from "./pages/ProjetosLoja";
-import { ProjetoLojaForm } from "./pages/ProjetoLojaForm";
-import { Campanhas } from "./pages/Campanhas";
-import { CampanhaForm } from "./pages/CampanhaForm";
-import { CampanhaDetalhe } from "./pages/CampanhaDetalhe";
-import { LojaDetalhes } from "./pages/LojaDetalhes";
-import { VisaoLojas } from "./pages/VisaoLojas";
-import { VisaoMaquinas } from "./pages/VisaoMaquinas";
-import { MaquinaForm } from "./pages/MaquinaForm";
-import { MaquinaDetalhes } from "./pages/MaquinaDetalhes";
-import { Produtos } from "./pages/Produtos";
-import { ProdutoForm } from "./pages/ProdutoForm";
-import { Estoque } from "./pages/Estoque";
-import { Movimentacoes } from "./pages/Movimentacoes";
-import { Agenda } from "./pages/Agenda";
-import EstoqueMinhasLojas from "./pages/EstoqueMinhasLojas";
 // import { AuditoriaMaquinas } from "./pages/AuditoriaMaquinas"; // desativada por enquanto
-import { Treinamentos } from "./pages/Treinamentos";
-import { Desenvolvimento } from "./pages/Desenvolvimento";
-import { ModoSeguranca } from "./pages/ModoSeguranca";
-import ManutencaoPage from "./pages/ManutencaoPage";
-import FabricacaoPelucia from "./pages/FabricacaoPelucia";
-import Pecas from "./pages/Pecas";
-import Envios from "./pages/Envios";
-import ConferenciaLacre from "./pages/ConferenciaLacre";
-import Compras from "./pages/Compras";
-import ContasPagar from "./pages/ContasPagar";
-import ConfiguracaoMoeda from "./pages/ConfiguracaoMoeda";
-import { Graficos } from "./pages/Graficos";
-import { Relatorios } from "./pages/Relatorios";
-import { RelatorioTransferenciasMaquinas } from "./pages/RelatorioTransferenciasMaquinas";
-import { MeuPonto } from "./pages/MeuPonto";
 import { BarraRolagemFixa } from "./components/BarraRolagemFixa";
-import { ControlePonto } from "./pages/ControlePonto";
-import { Metas } from "./pages/Metas";
-import { NovaMovimentacao } from "./pages/NovaMovimentacao";
-import { Tarefas } from "./pages/Tarefas";
-import { Malotes } from "./pages/Malotes";
-import { Blynk } from "./pages/Blynk";
-import { VendingPago } from "./pages/VendingPago";
-import { Calendario } from "./pages/Calendario";
-import { GastosVariaveis } from "./pages/GastosVariaveis";
-import { RegistroDinheiro } from "./pages/RegistroDinheiro";
-import { StyleGuide } from "./pages/StyleGuide";
-import { AnaliseEstoque } from "./pages/AnaliseEstoque";
-import { InicioPerfilRestrito } from "./pages/InicioPerfilRestrito";
 import { acessoATela, pode } from "./utils/perfis";
 import { LembrarPosicao } from "./utils/lembrarTela";
-import { FinanceiroApp } from "./financeiro/FinanceiroApp";
-import { PedirFinanceiro } from "./pages/PedirFinanceiro";
 import "./App.css";
+import { lazy, Suspense } from "react";
+
+// Cada tela é baixada só quando abre (antes o app inteiro, ~2,3 MB, vinha no
+// login, inclusive gráficos, mapa e financeiro)
+const Veiculos = lazy(() => import("./pages/Veiculos"));
+const Alertas = lazy(() => import("./pages/Alertas"));
+const Dashboard = lazy(() => import("./pages/Dashboard").then((m) => ({ default: m.Dashboard })));
+const Usuarios = lazy(() => import("./pages/Usuarios").then((m) => ({ default: m.Usuarios })));
+const Perfis = lazy(() => import("./pages/Perfis"));
+const UsuarioForm = lazy(() => import("./pages/UsuarioForm").then((m) => ({ default: m.UsuarioForm })));
+const Shoppings = lazy(() => import("./pages/Shoppings").then((m) => ({ default: m.Shoppings })));
+const LojaForm = lazy(() => import("./pages/LojaForm").then((m) => ({ default: m.LojaForm })));
+const ProjetosLoja = lazy(() => import("./pages/ProjetosLoja").then((m) => ({ default: m.ProjetosLoja })));
+const ProjetoLojaForm = lazy(() => import("./pages/ProjetoLojaForm").then((m) => ({ default: m.ProjetoLojaForm })));
+const Campanhas = lazy(() => import("./pages/Campanhas").then((m) => ({ default: m.Campanhas })));
+const CampanhaForm = lazy(() => import("./pages/CampanhaForm").then((m) => ({ default: m.CampanhaForm })));
+const CampanhaDetalhe = lazy(() => import("./pages/CampanhaDetalhe").then((m) => ({ default: m.CampanhaDetalhe })));
+const LojaDetalhes = lazy(() => import("./pages/LojaDetalhes").then((m) => ({ default: m.LojaDetalhes })));
+const VisaoLojas = lazy(() => import("./pages/VisaoLojas").then((m) => ({ default: m.VisaoLojas })));
+const VisaoMaquinas = lazy(() => import("./pages/VisaoMaquinas").then((m) => ({ default: m.VisaoMaquinas })));
+const MaquinaForm = lazy(() => import("./pages/MaquinaForm").then((m) => ({ default: m.MaquinaForm })));
+const MaquinaDetalhes = lazy(() => import("./pages/MaquinaDetalhes").then((m) => ({ default: m.MaquinaDetalhes })));
+const Produtos = lazy(() => import("./pages/Produtos").then((m) => ({ default: m.Produtos })));
+const ProdutoForm = lazy(() => import("./pages/ProdutoForm").then((m) => ({ default: m.ProdutoForm })));
+const Estoque = lazy(() => import("./pages/Estoque").then((m) => ({ default: m.Estoque })));
+const Movimentacoes = lazy(() => import("./pages/Movimentacoes").then((m) => ({ default: m.Movimentacoes })));
+const Agenda = lazy(() => import("./pages/Agenda").then((m) => ({ default: m.Agenda })));
+const EstoqueMinhasLojas = lazy(() => import("./pages/EstoqueMinhasLojas"));
+const Treinamentos = lazy(() => import("./pages/Treinamentos").then((m) => ({ default: m.Treinamentos })));
+const Desenvolvimento = lazy(() => import("./pages/Desenvolvimento").then((m) => ({ default: m.Desenvolvimento })));
+const ModoSeguranca = lazy(() => import("./pages/ModoSeguranca").then((m) => ({ default: m.ModoSeguranca })));
+const ManutencaoPage = lazy(() => import("./pages/ManutencaoPage"));
+const FabricacaoPelucia = lazy(() => import("./pages/FabricacaoPelucia"));
+const Pecas = lazy(() => import("./pages/Pecas"));
+const Envios = lazy(() => import("./pages/Envios"));
+const ConferenciaLacre = lazy(() => import("./pages/ConferenciaLacre"));
+const Compras = lazy(() => import("./pages/Compras"));
+const ContasPagar = lazy(() => import("./pages/ContasPagar"));
+const ConfiguracaoMoeda = lazy(() => import("./pages/ConfiguracaoMoeda"));
+const Graficos = lazy(() => import("./pages/Graficos").then((m) => ({ default: m.Graficos })));
+const Relatorios = lazy(() => import("./pages/Relatorios").then((m) => ({ default: m.Relatorios })));
+const RelatorioTransferenciasMaquinas = lazy(() => import("./pages/RelatorioTransferenciasMaquinas").then((m) => ({ default: m.RelatorioTransferenciasMaquinas })));
+const MeuPonto = lazy(() => import("./pages/MeuPonto").then((m) => ({ default: m.MeuPonto })));
+const ControlePonto = lazy(() => import("./pages/ControlePonto").then((m) => ({ default: m.ControlePonto })));
+const Metas = lazy(() => import("./pages/Metas").then((m) => ({ default: m.Metas })));
+const NovaMovimentacao = lazy(() => import("./pages/NovaMovimentacao").then((m) => ({ default: m.NovaMovimentacao })));
+const Tarefas = lazy(() => import("./pages/Tarefas").then((m) => ({ default: m.Tarefas })));
+const Malotes = lazy(() => import("./pages/Malotes").then((m) => ({ default: m.Malotes })));
+const Blynk = lazy(() => import("./pages/Blynk").then((m) => ({ default: m.Blynk })));
+const VendingPago = lazy(() => import("./pages/VendingPago").then((m) => ({ default: m.VendingPago })));
+const Calendario = lazy(() => import("./pages/Calendario").then((m) => ({ default: m.Calendario })));
+const GastosVariaveis = lazy(() => import("./pages/GastosVariaveis").then((m) => ({ default: m.GastosVariaveis })));
+const RegistroDinheiro = lazy(() => import("./pages/RegistroDinheiro").then((m) => ({ default: m.RegistroDinheiro })));
+const StyleGuide = lazy(() => import("./pages/StyleGuide").then((m) => ({ default: m.StyleGuide })));
+const AnaliseEstoque = lazy(() => import("./pages/AnaliseEstoque").then((m) => ({ default: m.AnaliseEstoque })));
+const InicioPerfilRestrito = lazy(() => import("./pages/InicioPerfilRestrito").then((m) => ({ default: m.InicioPerfilRestrito })));
+const FinanceiroApp = lazy(() => import("./financeiro/FinanceiroApp").then((m) => ({ default: m.FinanceiroApp })));
+const PedirFinanceiro = lazy(() => import("./pages/PedirFinanceiro").then((m) => ({ default: m.PedirFinanceiro })));
+
+function CarregandoTela() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center">
+      <div className="spinner" aria-label="Carregando" />
+    </div>
+  );
+}
 
 // Financeiro é um "site" à parte: todas as telas /financeiro/* valem pela
 // permissão da tela /financeiro (ação financeiro.ver).
@@ -114,6 +126,7 @@ function App() {
         <BrowserRouter>
           <LembrarPosicao />
           <BarraRolagemFixa />
+          <Suspense fallback={<CarregandoTela />}>
           <Routes>
           <Route
             path="/veiculos"
@@ -661,6 +674,7 @@ function App() {
           />
           <Route path="*" element={<Navigate to="/" />} />
           </Routes>
+          </Suspense>
         </BrowserRouter>
       </AlertasProvider>
     </AuthProvider>

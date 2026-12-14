@@ -6,6 +6,7 @@ import { PageLoader } from "../components/Loading";
 import { Navbar } from "../components/Navbar";
 import { AlertBox, Badge, PageHeader } from "../components/UIComponents";
 import api from "../services/api";
+import { estoquePorLoja as buscarEstoquePorLoja, estoquePorMaquina as buscarEstoquePorMaquina } from "../utils/estoqueEmLote";
 import { SelectBusca } from "../components/SelectBusca";
 import { normalizarTexto, produtoBate } from "../utils/busca";
 
@@ -284,31 +285,11 @@ export function Estoque() {
       const lojasData = lojasRes.data || [];
       const maquinasData = maquinasRes.data || [];
 
-      const [estoques, estoquesMaquinas] = await Promise.all([
-        Promise.all(
-          lojasData.map(async (loja) => {
-            try {
-              const response = await api.get(`/estoque-lojas/${loja.id}`);
-              return [loja.id, response.data || []];
-            } catch {
-              return [loja.id, []];
-            }
-          }),
-        ),
-        Promise.all(
-          maquinasData.map(async (maquina) => {
-            try {
-              const response = await api.get(`/maquinas/${maquina.id}/estoque`);
-              return [maquina.id, response.data || {}];
-            } catch {
-              return [maquina.id, {}];
-            }
-          }),
-        ),
+      // Duas chamadas em vez de uma por loja e uma por máquina
+      const [estoquePorLoja, estoquePorMaquina] = await Promise.all([
+        buscarEstoquePorLoja().catch(() => ({})),
+        buscarEstoquePorMaquina({ ids: maquinasData.map((m) => m.id).join(",") }).catch(() => ({})),
       ]);
-
-      const estoquePorLoja = Object.fromEntries(estoques);
-      const estoquePorMaquina = Object.fromEntries(estoquesMaquinas);
 
       setLojas(
         lojasData.map((loja) => {

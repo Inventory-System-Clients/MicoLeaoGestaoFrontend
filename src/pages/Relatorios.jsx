@@ -2,7 +2,7 @@
 // lojas, máquinas, movimentações, prêmios, estoque, manutenção, compras,
 // ponto e operação — com os mesmos filtros, indicadores no topo, tabelas que
 // abrem e exportação em Excel/PDF (uma tabela ou tudo de uma vez).
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
@@ -75,7 +75,12 @@ export function Relatorios() {
   const opcoes = useOpcoes(BASE);
   const secaoId = SECOES.some((s) => s.id === params.get("secao")) ? params.get("secao") : "resumo";
   const secao = SECOES.find((s) => s.id === secaoId);
-  const resposta = useSecao(BASE, secaoId, filtros);
+  // "Carregar todas" vale para a seção e os filtros de agora
+  const chaveConsulta = `${secaoId}|${JSON.stringify(filtros)}`;
+  const [completoDe, setCompletoDe] = useState("");
+  const completo = completoDe === chaveConsulta;
+  const consulta = useMemo(() => (completo ? { ...filtros, completo: "1" } : filtros), [completo, filtros]);
+  const resposta = useSecao(BASE, secaoId, consulta);
   const { carregando, erro, recarregar } = resposta;
   // Trocando de seção, os dados antigos ainda são da seção anterior
   const dados = resposta.dados?.secao === secaoId ? resposta.dados : null;
@@ -88,18 +93,33 @@ export function Relatorios() {
     setParams(p, { replace: true });
   };
 
+  const temCorte = Object.keys(dados?.cortes || {}).length > 0;
+  // Excel/PDF sempre com todas as linhas
+  const dadosCompletos = async () => (temCorte ? buscarSecao(BASE, secaoId, { ...filtros, completo: "1" }) : dados);
+
   const montarSecao = async () => ({
     titulo: `Relatório — ${secao.nome}`,
     nomeArquivo: `relatorio-${secao.id}-${filtros.inicio}-a-${filtros.fim}`,
-    abas: nomesUnicos(abasDaSecao(secao, dados, filtrosTexto)),
+    abas: nomesUnicos(abasDaSecao(secao, await dadosCompletos(), filtrosTexto)),
   });
+
+  // Tabela cuja lista veio cortada do servidor: aviso, total certo e exportação completa
+  const extrasDaTabela = (t) => {
+    const chave = Object.keys(dados?.cortes || {}).find((k) => dados[k] === t.linhas);
+    if (!chave) return {};
+    return {
+      corte: dados.cortes[chave],
+      carregarTudo: () => setCompletoDe(chaveConsulta),
+      montarCompleto: async () => secao.tabelas(await dadosCompletos()).find((x) => x.titulo === t.titulo)?.linhas || t.linhas,
+    };
+  };
 
   const montarTudo = async () => {
     const abas = [];
     for (const [i, s] of SECOES.entries()) {
       setProgresso(`${i + 1}/${SECOES.length} ${s.nome}`);
       try {
-        const d = await buscarSecao(BASE, s.id, filtros);
+        const d = await buscarSecao(BASE, s.id, { ...filtros, completo: "1" });
         abas.push(...abasDaSecao(s, d, filtrosTexto));
       } catch {
         abas.push({ nome: `${s.nome} (erro)`, titulo: s.nome, colunas: [{ label: "Aviso", key: "aviso" }], linhas: [{ aviso: "Não foi possível carregar esta seção." }] });
@@ -208,7 +228,7 @@ export function Relatorios() {
             )}
 
             {secao.tabelas(dados).map((t) => (
-              <Tabela key={`${secaoId}-${t.titulo}`} {...t} filtrosTexto={filtrosTexto} />
+              <Tabela key={`${secaoId}-${t.titulo}-${completo}`} {...t} {...extrasDaTabela(t)} filtrosTexto={filtrosTexto} />
             ))}
             <p className="mt-2 text-right text-xs text-slate-400">Gerado em {new Date(dados.geradoEm).toLocaleString("pt-BR")}</p>
           </div>

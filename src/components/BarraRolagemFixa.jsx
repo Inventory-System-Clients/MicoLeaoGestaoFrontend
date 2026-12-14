@@ -77,7 +77,10 @@ export function BarraRolagemFixa() {
     barra.addEventListener("scroll", aoRolarBarra);
     const observador = new MutationObserver(agendar);
     observador.observe(document.body, { childList: true, subtree: true });
-    const relogio = setInterval(agendar, 1000);
+    // Rede de segurança para mudanças de tamanho que não disparam evento; parada com a aba escondida
+    const relogio = setInterval(() => {
+      if (!document.hidden) agendar();
+    }, 2000);
     agendar();
     return () => {
       document.removeEventListener("scroll", aoRolar, true);

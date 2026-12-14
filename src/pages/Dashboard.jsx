@@ -313,9 +313,7 @@ export function Dashboard() {
   const [lojaSelecionada, setLojaSelecionada] = useState(null);
   const [maquinaSelecionada, setMaquinaSelecionada] = useState(null);
   // Estoque por máquina na lista: { [maquinaId]: number }
-  const [estoqueMaquinas, setEstoqueMaquinas] = useState({});
   // Produto atual por máquina na lista: { [maquinaId]: produto | null }
-  const [produtoAtualMaquinas, setProdutoAtualMaquinas] = useState({});
   const [loadingMaquina, setLoadingMaquina] = useState(false);
   const [dataInicio, setDataInicio] = useState("");
   const [dataFim, setDataFim] = useState("");
@@ -951,19 +949,6 @@ export function Dashboard() {
         balancoRes = { data: null };
       }
 
-      console.log("Lojas carregadas:", lojasRes.data);
-      console.log("Máquinas carregadas:", maquinasRes.data);
-      console.log("Produtos carregados:", produtosRes.data);
-      if (veFaturamento) {
-        console.log("Balanço Mensal:", balancoRes.data);
-        console.log("Estrutura completa de totais:", balancoRes.data?.totais);
-        console.log("Total de Fichas:", balancoRes.data?.totais?.totalFichas);
-        console.log(
-          "Total de Faturamento:",
-          balancoRes.data?.totais?.totalFaturamento,
-        );
-      }
-
       setAlertasMaquinasPag({
         pagina: alertasRes.data?.pagina || 1,
         totalPaginas: alertasRes.data?.totalPaginas || 1,
@@ -1054,7 +1039,7 @@ export function Dashboard() {
 
     try {
       setLoadingManutencoesPendentes(true);
-      const response = await api.get("/manutencoes");
+      const response = await api.get("/manutencoes", { params: { abertas: 1 } });
       const lista = Array.isArray(response.data) ? response.data : [];
       // Só o que ainda é pra fazer (pendentes que chegaram + aceitas por ele)
       setManutencoesPendentes(
@@ -1095,85 +1080,46 @@ export function Dashboard() {
     }
   };
 
+  // Estoque baixo das lojas: uma chamada só (antes uma por loja; e a resposta
+  // { alertas } era lida como lista, então nunca aparecia nada)
   const carregarAlertasEstoqueLoja = async (lojasData) => {
     try {
-      // Buscar alertas de todas as lojas
-      const alertasPromises = lojasData.map((loja) =>
-        api
-          .get(`/estoque-lojas/${loja.id}/alertas`)
-          .then((res) => ({
-            lojaId: loja.id,
-            lojaNome: loja.nome,
-            alertas: res.data || [],
-          }))
-          .catch((err) => {
-            console.error(
-              `Erro ao carregar alertas da loja ${loja.nome}:`,
-              err.message,
-            );
-            return { lojaId: loja.id, lojaNome: loja.nome, alertas: [] };
-          }),
+      const lojaPorId = new Map(lojasData.map((loja) => [loja.id, loja]));
+      const { data } = await api.get("/estoque-lojas/todas/alertas");
+      const lista = Array.isArray(data?.alertas) ? data.alertas : Array.isArray(data) ? data : [];
+      setAlertasEstoqueLoja(
+        lista
+          .filter((alerta) => lojaPorId.has(alerta.loja?.id))
+          .map((alerta) => ({ ...alerta, lojaNome: lojaPorId.get(alerta.loja.id).nome })),
       );
-
-      const alertasTodasLojas = await Promise.all(alertasPromises);
-
-      // Agrupar todos os alertas
-      const todosAlertas = alertasTodasLojas.flatMap((lojaAlertas) => {
-        // Garantir que alertas seja um array
-        const alertasArray = Array.isArray(lojaAlertas.alertas)
-          ? lojaAlertas.alertas
-          : [];
-
-        return alertasArray.map((alerta) => ({
-          ...alerta,
-          lojaNome: lojaAlertas.lojaNome,
-        }));
-      });
-
-      setAlertasEstoqueLoja(todosAlertas);
-      console.log("Alertas de estoque de lojas:", todosAlertas);
     } catch (error) {
       console.error("Erro ao carregar alertas de estoque de lojas:", error);
       setAlertasEstoqueLoja([]);
     }
   };
 
+  // Estoque de todas as lojas numa chamada só (antes uma por loja)
   const carregarEstoqueDasLojas = async () => {
     try {
       setLoadingEstoque(true);
-
-      // 1. Buscar todas as lojas
-      const lojasRes = await api.get("/lojas");
+      const [lojasRes, estoqueRes] = await Promise.all([api.get("/lojas"), api.get("/estoque-lojas/todas")]);
       const lojas = lojasRes.data || [];
-
-      // 2. Para cada loja, buscar seu estoque
-      const lojasComEstoquePromises = lojas.map(async (loja) => {
-        try {
-          const estoqueRes = await api.get(`/estoque-lojas/${loja.id}`);
-          const estoque = estoqueRes.data || [];
-
+      const porLoja = new Map();
+      for (const item of Array.isArray(estoqueRes.data) ? estoqueRes.data : []) {
+        if (!porLoja.has(item.lojaId)) porLoja.set(item.lojaId, []);
+        porLoja.get(item.lojaId).push(item);
+      }
+      setLojasComEstoque(
+        lojas.map((loja) => {
+          const estoque = porLoja.get(loja.id) || [];
           return {
             ...loja,
-            estoque: estoque,
+            estoque,
             totalProdutos: estoque.length,
-            totalUnidades: estoque.reduce(
-              (sum, item) => sum + item.quantidade,
-              0,
-            ),
+            totalUnidades: estoque.reduce((sum, item) => sum + item.quantidade, 0),
           };
-        } catch (error) {
-          console.error(`Erro ao carregar estoque da loja ${loja.id}:`, error);
-          return {
-            ...loja,
-            estoque: [],
-            totalProdutos: 0,
-            totalUnidades: 0,
-          };
-        }
-      });
-
-      const resultado = await Promise.all(lojasComEstoquePromises);
-      setLojasComEstoque(resultado);
+        }),
+      );
     } catch (error) {
       console.error("Erro ao carregar estoque das lojas:", error);
       setLojasComEstoque([]);
@@ -2068,93 +2014,17 @@ export function Dashboard() {
   // Máquinas da loja selecionada
   const maquinasDaLoja = lojaSelecionada
     ? (() => {
-        const result = maquinas.filter((m) => m.lojaId === lojaSelecionada.id);
-        console.log("Máquinas da loja selecionada:", result);
-        return result;
+        return maquinas.filter((m) => m.lojaId === lojaSelecionada.id);
       })()
     : [];
 
-  // Busca estoques das máquinas da loja selecionada
-  useEffect(() => {
-    if (!lojaSelecionada || maquinasDaLoja.length === 0) {
-      setEstoqueMaquinas({});
-      setProdutoAtualMaquinas({});
-      return;
-    }
-
-    setEstoqueMaquinas({});
-    setProdutoAtualMaquinas({});
-
-    let ativo = true;
-
-    const carregarResumoMaquinas = async () => {
-      try {
-        const produtosRes = await api.get("/produtos");
-        const produtos = Array.isArray(produtosRes.data)
-          ? produtosRes.data
-          : [];
-
-        await Promise.all(
-          maquinasDaLoja.map(async (maquina) => {
-            try {
-              const [estoqueRes, movRes] = await Promise.all([
-                api.get(`/maquinas/${maquina.id}/estoque`),
-                api.get(`/movimentacoes?maquinaId=${maquina.id}`),
-              ]);
-
-              if (!ativo) return;
-
-              setEstoqueMaquinas((prev) => ({
-                ...prev,
-                [maquina.id]: estoqueRes.data.estoqueAtual ?? 0,
-              }));
-
-              const movimentacoesMaquina = Array.isArray(movRes.data)
-                ? [...movRes.data].sort(
-                    (a, b) =>
-                      new Date(b.dataColeta || b.createdAt) -
-                      new Date(a.dataColeta || a.createdAt),
-                  )
-                : [];
-
-              const produtoId =
-                movimentacoesMaquina[0]?.detalhesProdutos?.[0]?.produtoId;
-              const ultimoProduto = produtoId
-                ? produtos.find((produto) => produto.id === produtoId) || null
-                : null;
-
-              setProdutoAtualMaquinas((prev) => ({
-                ...prev,
-                [maquina.id]: ultimoProduto,
-              }));
-            } catch {
-              if (!ativo) return;
-              setProdutoAtualMaquinas((prev) => ({
-                ...prev,
-                [maquina.id]: null,
-              }));
-            }
-          }),
-        );
-      } catch {
-        if (!ativo) return;
-      }
-    };
-
-    carregarResumoMaquinas();
-
-    return () => {
-      ativo = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lojaSelecionada]);
+  // (Removido 15/12/2026: buscava estoque e movimentações de cada máquina da
+  // loja escolhida, uma a uma, e o resultado não era mostrado em lugar nenhum.)
 
   if (stats.loading) {
     return <PageLoader />;
   }
 
-  console.log("Estado stats no render:", stats);
-  console.log("Fichas no render:", stats.balanco?.totais?.totalFichas);
 
   const formatarMoeda = (valor) =>
     Number(valor || 0).toLocaleString("pt-BR", {

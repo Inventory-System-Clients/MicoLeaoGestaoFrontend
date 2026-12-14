@@ -2,9 +2,35 @@ import {
   createContext,
   useCallback,
   useContext,
+  useMemo,
+  useRef,
   useState,
   useEffect,
 } from "react";
+
+// Contadores do topo: a cada 60 s, e só com a aba visível
+const INTERVALO_CONTADORES_MS = 60000;
+const repetirComAbaVisivel = (buscar) => {
+  buscar();
+  let ultima = Date.now();
+  const rodar = () => {
+    ultima = Date.now();
+    buscar();
+  };
+  const id = setInterval(() => {
+    if (!document.hidden) rodar();
+  }, INTERVALO_CONTADORES_MS);
+  const aoVoltar = () => {
+    if (!document.hidden && Date.now() - ultima >= INTERVALO_CONTADORES_MS) rodar();
+  };
+  document.addEventListener("visibilitychange", aoVoltar);
+  return () => {
+    clearInterval(id);
+    document.removeEventListener("visibilitychange", aoVoltar);
+  };
+};
+// Mesma lista de avisos (pelos ids): não troca o estado (evita redesenhar o app)
+const mesmaLista = (a, b) => a.length === b.length && a.every((x, i) => x?.id === b[i]?.id && x?.situacaoPecas === b[i]?.situacaoPecas);
 import api from "../services/api";
 import { acessoATela, carregarPerfis, pode } from "../utils/perfis";
 import { contarParaFazer, pecasChegaramParaMim } from "../utils/manutencao";
@@ -88,10 +114,7 @@ export function AuthProvider({ children }) {
       }
     };
 
-    buscar();
-    const intervalId = setInterval(buscar, 30000);
-
-    return () => clearInterval(intervalId);
+    return repetirComAbaVisivel(buscar);
   }, [veAlertas]);
 
   // Manutenções pendentes atribuídas ao próprio funcionário (responsável ou
@@ -105,39 +128,40 @@ export function AuthProvider({ children }) {
     )
       return;
     try {
-      const response = await api.get("/manutencoes");
+      const response = await api.get("/manutencoes", { params: { abertas: 1 } });
       const dados = response.data;
       setMinhasManutencoesPendentesCount(contarParaFazer(dados, usuario));
-      setAvisosPecaChegou(pecasChegaramParaMim(dados, usuario));
+      const avisos = pecasChegaramParaMim(dados, usuario);
+      setAvisosPecaChegou((atual) => (mesmaLista(atual, avisos) ? atual : avisos));
     } catch {
       // Silencioso: não bloqueia a navegação por falha ao buscar manutenções.
     }
   }, [usuario, veAlertas]);
 
+  const usuarioRef = useRef(usuario);
   useEffect(() => {
-    if (
-      !usuario ||
-      veAlertas ||
-      !acessoATela(usuario, "/manutencao", true)
-    )
-      return;
+    usuarioRef.current = usuario;
+  }, [usuario]);
+  const podeManutencao = Boolean(usuario) && acessoATela(usuario, "/manutencao", true);
+  useEffect(() => {
+    if (!usuarioId || veAlertas || !podeManutencao) return;
 
     const buscar = async () => {
       try {
-        const response = await api.get("/manutencoes");
+        const response = await api.get("/manutencoes", { params: { abertas: 1 } });
         const dados = response.data;
-        setMinhasManutencoesPendentesCount(contarParaFazer(dados, usuario));
-        setAvisosPecaChegou(pecasChegaramParaMim(dados, usuario));
+        const atualUsuario = usuarioRef.current;
+        setMinhasManutencoesPendentesCount(contarParaFazer(dados, atualUsuario));
+        const avisos = pecasChegaramParaMim(dados, atualUsuario);
+        setAvisosPecaChegou((atual) => (mesmaLista(atual, avisos) ? atual : avisos));
       } catch {
         // Silencioso: não bloqueia a navegação por falha ao buscar manutenções.
       }
     };
 
-    buscar();
-    const intervalId = setInterval(buscar, 30000);
-
-    return () => clearInterval(intervalId);
-  }, [usuario, veAlertas]);
+    return repetirComAbaVisivel(buscar);
+    // Depende do id (o usuário é gravado duas vezes ao abrir o app)
+  }, [usuarioId, podeManutencao, veAlertas]);
 
   const login = async (email, senha) => {
     try {
@@ -194,28 +218,34 @@ export function AuthProvider({ children }) {
   // Funcionário de Cadastro NÃO deve acessar (usuários, gráficos,
   // relatórios). Onde o Cadastro deve entrar, as rotas usam `roles={[...]}`
   // explicitamente em vez de `adminOnly`.
-  const isAdmin = () => ["ADMIN", "DESENVOLVEDOR"].includes(usuario?.role);
+  const papel = usuario?.role;
+  const isAdmin = useCallback(() => ["ADMIN", "DESENVOLVEDOR"].includes(papel), [papel]);
 
-  const hasRole = (...roles) => roles.includes(usuario?.role);
+  const hasRole = useCallback((...roles) => roles.includes(papel), [papel]);
+
+  // Mesmo objeto enquanto nada muda: quem usa useAuth não redesenha à toa
+  const valor = useMemo(
+    () => ({
+      usuario,
+      loading,
+      login,
+      registrar,
+      logout,
+      isAdmin,
+      hasRole,
+      signed: !!usuario,
+      alertasManutencaoCount: veAlertas ? alertasManutencaoCount : 0,
+      atualizarAlertasManutencaoCount,
+      minhasManutencoesPendentesCount: !veAlertas ? minhasManutencoesPendentesCount : 0,
+      atualizarMinhasManutencoesPendentesCount,
+      avisosPecaChegou: usuario ? avisosPecaChegou : [],
+    }),
+    // login/registrar/logout só usam setters estáveis
+    [usuario, loading, isAdmin, hasRole, veAlertas, alertasManutencaoCount, atualizarAlertasManutencaoCount, minhasManutencoesPendentesCount, atualizarMinhasManutencoesPendentesCount, avisosPecaChegou],
+  );
 
   return (
-    <AuthContext.Provider
-      value={{
-        usuario,
-        loading,
-        login,
-        registrar,
-        logout,
-        isAdmin,
-        hasRole,
-        signed: !!usuario,
-        alertasManutencaoCount: veAlertas ? alertasManutencaoCount : 0,
-        atualizarAlertasManutencaoCount,
-        minhasManutencoesPendentesCount: !veAlertas ? minhasManutencoesPendentesCount : 0,
-        atualizarMinhasManutencoesPendentesCount,
-        avisosPecaChegou: usuario ? avisosPecaChegou : [],
-      }}
-    >
+    <AuthContext.Provider value={valor}>
       {children}
     </AuthContext.Provider>
   );

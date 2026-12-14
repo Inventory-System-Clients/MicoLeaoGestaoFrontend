@@ -24,35 +24,28 @@ function IAgarraAssistenteConteudo() {
   const [lojas, setLojas] = useState([]);
   const [maquinas, setMaquinas] = useState([]);
 
-  useEffect(() => {
-    let ativo = true;
-
-    const carregarContexto = async () => {
-      try {
-        const [lojasRes, maquinasRes] = await Promise.all([
-          api.get("/lojas").catch(() => ({ data: [] })),
-          api.get("/maquinas").catch(() => ({ data: [] })),
-        ]);
-
-        if (!ativo) return;
+  // Lojas e máquinas só quando a pessoa usa o assistente (ele aparece em
+  // quase toda tela; antes buscava as duas listas ao abrir cada tela)
+  const contextoPedido = useRef(false);
+  const garantirContexto = useCallback(() => {
+    if (contextoPedido.current) return;
+    contextoPedido.current = true;
+    Promise.all([api.get("/lojas").catch(() => ({ data: [] })), api.get("/maquinas").catch(() => ({ data: [] }))]).then(
+      ([lojasRes, maquinasRes]) => {
         setLojas(filtrarLojasOperacionais(lojasRes.data || []));
         setMaquinas(maquinasRes.data || []);
-      } catch {
-        if (!ativo) return;
-        setLojas([]);
-        setMaquinas([]);
-      }
-    };
+      },
+    );
+  }, []);
 
-    carregarContexto();
-
-    return () => {
-      ativo = false;
+  useEffect(
+    () => () => {
       if (recognitionRef.current) {
         recognitionRef.current.abort();
       }
-    };
-  }, []);
+    },
+    [],
+  );
 
   const normalizarTexto = useCallback((valor) =>
     String(valor || "")
@@ -310,6 +303,7 @@ function IAgarraAssistenteConteudo() {
   );
 
   const iniciarEscuta = useCallback(() => {
+    garantirContexto();
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -366,7 +360,7 @@ function IAgarraAssistenteConteudo() {
 
     recognitionRef.current = recognition;
     recognition.start();
-  }, [enviarComando]);
+  }, [enviarComando, garantirContexto]);
 
   const textoBotao = {
     idle: assistenteNome,

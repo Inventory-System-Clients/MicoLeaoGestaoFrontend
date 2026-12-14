@@ -132,7 +132,7 @@ export function VisaoMaquinas() {
         const [maquinasRes, lojasRes, manutencoesRes] = await Promise.all([
           api.get("/maquinas?incluirInativas=true"),
           api.get("/lojas"),
-          api.get("/manutencoes").catch(() => ({ data: [] })),
+          api.get("/manutencoes", { params: { abertas: 1 } }).catch(() => ({ data: [] })),
         ]);
 
         const maquinas = maquinasRes.data || [];

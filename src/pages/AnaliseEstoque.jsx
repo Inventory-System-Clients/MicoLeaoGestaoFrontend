@@ -241,14 +241,8 @@ export function AnaliseEstoque() {
   };
 
   const carregarLogsAtividade = async (lojaId) => {
-    const endpoints = [
-      `/logs-atividade?lojaId=${lojaId}`,
-      `/logs-atividade?loja_id=${lojaId}`,
-      `/auditoria?lojaId=${lojaId}`,
-      `/atividade?lojaId=${lojaId}`,
-      `/logs?lojaId=${lojaId}`,
-      `/estoque-lojas/${lojaId}/logs`,
-    ];
+    // Só o endpoint que existe (antes tentava 6 em sequência, a maioria 404)
+    const endpoints = [`/logs-atividade?lojaId=${lojaId}`];
 
     for (const endpoint of endpoints) {
       try {
@@ -270,10 +264,7 @@ export function AnaliseEstoque() {
       setLoadingDetalhes(true);
       const [estoqueRes, movRes, logsRes] = await Promise.all([
         api.get(`/estoque-lojas/${lojaId}`),
-        api.get(`/movimentacoes?lojaId=${lojaId}`).catch(async () => {
-          const todasMovimentacoes = await api.get("/movimentacoes");
-          return { data: todasMovimentacoes.data || [] };
-        }),
+        api.get(`/movimentacoes?lojaId=${lojaId}`).catch(() => ({ data: [] })),
         carregarLogsAtividade(lojaId),
       ]);
 

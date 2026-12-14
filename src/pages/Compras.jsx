@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
+import { estoquePorLoja as buscarEstoquePorLoja, estoquePorMaquina as buscarEstoquePorMaquina } from "../utils/estoqueEmLote";
 import { useAuth } from "../contexts/AuthContext";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
@@ -393,22 +394,13 @@ export default function Compras() {
         Array.isArray(lojasRes.data) ? lojasRes.data : [],
       );
       const maquinasAtivas = Array.isArray(maquinasRes.data) ? maquinasRes.data : [];
-      const estoquesLojasRes = await Promise.all(
-        lojasOperacionais.map((loja) =>
-          api
-            .get(`/estoque-lojas/${loja.id}`)
-            .then((res) => ({ lojaId: loja.id, itens: res.data || [] }))
-            .catch(() => ({ lojaId: loja.id, itens: [] })),
-        ),
-      );
-      const estoquesMaquinasRes = await Promise.all(
-        maquinasAtivas.map((maquina) =>
-          api
-            .get(`/maquinas/${maquina.id}/estoque`)
-            .then((res) => [maquina.id, res.data])
-            .catch(() => [maquina.id, null]),
-        ),
-      );
+      // Duas chamadas em vez de uma por loja e uma por máquina
+      const [porLoja, porMaquina] = await Promise.all([
+        buscarEstoquePorLoja().catch(() => ({})),
+        buscarEstoquePorMaquina({ ids: maquinasAtivas.map((m) => m.id).join(",") }).catch(() => ({})),
+      ]);
+      const estoquesLojasRes = lojasOperacionais.map((loja) => ({ lojaId: loja.id, itens: porLoja[loja.id] || [] }));
+      const estoquesMaquinasRes = maquinasAtivas.map((maquina) => [maquina.id, porMaquina[maquina.id] || null]);
 
       setCompras(Array.isArray(comprasRes.data) ? comprasRes.data : []);
       setComprasNaoConfirmadas(

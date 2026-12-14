@@ -265,7 +265,7 @@ export function VisaoLojas() {
         const [lojasRes, maquinasRes, manutencoesRes] = await Promise.all([
           api.get("/lojas"),
           api.get("/maquinas"),
-          api.get("/manutencoes").catch(() => ({ data: [] })),
+          api.get("/manutencoes", { params: { abertas: 1 } }).catch(() => ({ data: [] })),
         ]);
 
         const todasLojas = lojasRes.data || [];

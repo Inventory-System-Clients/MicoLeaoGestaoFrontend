@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -182,7 +183,7 @@ export function AlertasProvider({ children }) {
           .get("/relatorios/alertas-movimentacao-in")
           .catch(() => ({ data: { alertas: [] } })),
         api.get("/lojas").catch(() => ({ data: [] })),
-        api.get("/manutencoes").catch(() => ({ data: [] })),
+        api.get("/manutencoes", { params: { abertas: 1 } }).catch(() => ({ data: [] })),
         api.get("/alertas-veiculos").catch(() => ({ data: [] })),
         api
           .get("/manutencoes/alertas/atrasadas")
@@ -218,20 +219,24 @@ export function AlertasProvider({ children }) {
       ]);
 
       const lojas = Array.isArray(lojasRes.data) ? lojasRes.data : [];
-      const alertasPorLoja = await Promise.all(
-        lojas.map((loja) =>
-          api
-            .get(`/estoque-lojas/${loja.id}/alertas`)
-            .then((res) =>
-              extrairAlertas(res.data).map((item) => ({
-                ...item,
-                lojaNome: loja.nome,
-                lojaId: loja.id,
-              })),
-            )
-            .catch(() => []),
-        ),
-      );
+      // Estoque baixo de todas as lojas numa chamada só (antes: uma por loja)
+      const lojaPorId = new Map(lojas.map((loja) => [loja.id, loja]));
+      const alertasPorLoja = lojas.length
+        ? [
+            await api
+              .get("/estoque-lojas/todas/alertas")
+              .then((res) =>
+                extrairAlertas(res.data)
+                  .filter((item) => lojaPorId.has(item.loja?.id))
+                  .map((item) => ({
+                    ...item,
+                    lojaNome: lojaPorId.get(item.loja.id).nome,
+                    lojaId: item.loja.id,
+                  })),
+              )
+              .catch(() => []),
+          ]
+        : [];
 
       const movimentacaoItens = [
         ...extrairAlertas(movOutRes.data),
@@ -383,17 +388,31 @@ export function AlertasProvider({ children }) {
       return;
     }
 
+    // Com a aba escondida não atualiza; ao voltar, atualiza se já passou o tempo
+    let ultima = Date.now();
+    const rodar = () => {
+      ultima = Date.now();
+      carregar();
+    };
     carregar();
-    const intervalo = setInterval(carregar, INTERVALO_ATUALIZACAO_MS);
-    return () => clearInterval(intervalo);
+    const intervalo = setInterval(() => {
+      if (!document.hidden) rodar();
+    }, INTERVALO_ATUALIZACAO_MS);
+    const aoVoltar = () => {
+      if (!document.hidden && Date.now() - ultima >= INTERVALO_ATUALIZACAO_MS) rodar();
+    };
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => {
+      clearInterval(intervalo);
+      document.removeEventListener("visibilitychange", aoVoltar);
+    };
   }, [veTodos, veJogadas, carregar]);
 
   const totalGeral = tipos.reduce((soma, tipo) => soma + tipo.total, 0);
+  const valor = useMemo(() => ({ tipos, totalGeral, carregando, recarregar: carregar }), [tipos, totalGeral, carregando, carregar]);
 
   return (
-    <AlertasContext.Provider
-      value={{ tipos, totalGeral, carregando, recarregar: carregar }}
-    >
+    <AlertasContext.Provider value={valor}>
       {children}
     </AlertasContext.Provider>
   );

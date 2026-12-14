@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../services/api";
+import { estoquePorMaquina as buscarEstoquePorMaquina } from "../utils/estoqueEmLote";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { PageHeader, Badge, AlertBox } from "../components/UIComponents";
@@ -83,50 +84,26 @@ export function LojaDetalhes() {
 
       const maquinasDaLoja = maquinasRes.data.filter((m) => m.lojaId === id);
       const todasMovimentacoes = movimentacoesRes.data;
-      const produtos = produtosRes.data;
+      const produtoPorId = new Map((produtosRes.data || []).map((p) => [p.id, p]));
 
-      // Enriquecer cada máquina com estoque atual e último produto
-      const maquinasEnriquecidas = await Promise.all(
-        maquinasDaLoja.map(async (maquina) => {
-          try {
-            // Buscar estoque atual da API
-            const estoqueRes = await api.get(`/maquinas/${maquina.id}/estoque`);
-            const estoqueAtual = estoqueRes.data.estoqueAtual || 0;
-
-            // Buscar última movimentação desta máquina
-            const movsDaMaquina = todasMovimentacoes
-              .filter((mov) => mov.maquinaId === maquina.id)
-              .sort(
-                (a, b) =>
-                  new Date(b.dataColeta || b.createdAt) -
-                  new Date(a.dataColeta || a.createdAt),
-              );
-
-            let ultimoProduto = null;
-            if (movsDaMaquina.length > 0) {
-              const ultimaMov = movsDaMaquina[0];
-              const produtoId = ultimaMov.detalhesProdutos?.[0]?.produtoId;
-              ultimoProduto = produtos.find((p) => p.id === produtoId);
-            }
-
-            return {
-              ...maquina,
-              estoqueAtual,
-              ultimoProduto,
-            };
-          } catch (error) {
-            console.error(
-              `Erro ao buscar dados da máquina ${maquina.id}:`,
-              error,
-            );
-            return {
-              ...maquina,
-              estoqueAtual: 0,
-              ultimoProduto: null,
-            };
-          }
-        }),
-      );
+      // Estoque de todas as máquinas da loja numa chamada só (antes uma por máquina)
+      const estoques = await buscarEstoquePorMaquina({ lojaId: id }).catch(() => ({}));
+      // Última movimentação de cada máquina numa passada só
+      const ultimaPorMaquina = new Map();
+      for (const mov of todasMovimentacoes) {
+        const atual = ultimaPorMaquina.get(mov.maquinaId);
+        if (!atual || new Date(mov.dataColeta || mov.createdAt) > new Date(atual.dataColeta || atual.createdAt)) {
+          ultimaPorMaquina.set(mov.maquinaId, mov);
+        }
+      }
+      const maquinasEnriquecidas = maquinasDaLoja.map((maquina) => {
+        const produtoId = ultimaPorMaquina.get(maquina.id)?.detalhesProdutos?.[0]?.produtoId;
+        return {
+          ...maquina,
+          estoqueAtual: estoques[maquina.id]?.estoqueAtual || 0,
+          ultimoProduto: produtoId ? produtoPorId.get(produtoId) : null,
+        };
+      });
 
       setLoja(lojaRes.data);
       setMaquinas(maquinasEnriquecidas);
