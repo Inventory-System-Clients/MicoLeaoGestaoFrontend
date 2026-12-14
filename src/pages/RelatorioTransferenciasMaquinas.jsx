@@ -102,12 +102,12 @@ export function RelatorioTransferenciasMaquinas() {
       {
         key: "origem",
         label: "De",
-        render: (item) => item.lojaOrigem?.nome || "Depósito",
+        render: (item) => item.lojaOrigem?.nome || "Depósito Principal",
       },
       {
         key: "destino",
         label: "Para",
-        render: (item) => item.lojaDestino?.nome || "Depósito",
+        render: (item) => item.lojaDestino?.nome || "Depósito Principal",
       },
       {
         key: "usuario",

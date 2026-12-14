@@ -45,7 +45,7 @@ const statusMaquina = {
     card: "border-red-200 bg-red-50",
   },
   SEM_LOJA: {
-    label: "Depósito",
+    label: "Depósito Principal",
     dot: "bg-slate-500",
     chip: "bg-slate-100 text-slate-700 border-slate-200",
     card: "border-slate-200 bg-slate-50",
@@ -441,7 +441,7 @@ export function VisaoMaquinas() {
                 Loja
               </label>
               <SelectBusca
-                opcoes={[{ valor: "todas", rotulo: "Todas" }, { valor: "sem-loja", rotulo: "Depósito" }, ...lojas.map((loja) => ({ valor: loja.id, rotulo: loja.nome ?? "" }))]}
+                opcoes={[{ valor: "todas", rotulo: "Todas" }, { valor: "sem-loja", rotulo: "Depósito Principal" }, ...lojas.map((loja) => ({ valor: loja.id, rotulo: loja.nome ?? "" }))]}
                 valor={filtroLoja}
                 aoMudar={(valorEscolhido) => setFiltroLoja(valorEscolhido)}
                 placeholder="Buscar..."
@@ -486,7 +486,7 @@ export function VisaoMaquinas() {
                   {item.maquina.tipo || item.maquina.nome || "Máquina sem tipo"}
                 </h2>
                 <p className="mt-1 text-sm text-gray-600">
-                  {item.maquina.loja?.nome || "Depósito"}
+                  {item.maquina.loja?.nome || "Depósito Principal"}
                 </p>
               </div>
 

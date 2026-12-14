@@ -850,7 +850,7 @@ export function ProjetoLojaForm() {
               <p className="text-xs text-gray-500">
                 {concluido
                   ? "Projeto concluído: as máquinas do depósito já foram para a loja."
-                  : "Só aparecem máquinas que estão no depósito (sem loja). Quando o projeto for concluído, elas vão automaticamente para a loja."}
+                  : "Só aparecem máquinas que estão no Depósito Principal. Quando o projeto for concluído, elas vão automaticamente para a loja."}
               </p>
 
               {maquinas.length === 0 && (

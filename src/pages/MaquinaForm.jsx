@@ -70,6 +70,11 @@ export function MaquinaForm() {
   });
 
   const [lojas, setLojas] = useState([]);
+  // "Virar máquina avulsa": cria o ponto avulso no shopping ao salvar
+  const [novaAvulsa, setNovaAvulsa] = useState({ ativo: false, shoppingId: "", nome: "" });
+  const [shoppings, setShoppings] = useState([]);
+  const nomeAvulsa = novaAvulsa.nome.trim() || `Avulsa ${formData.codigo.trim()}`.trim();
+  const lojaAtualEhAvulsa = lojas.find((l) => l.id === formData.loja_id)?.tipo === "AVULSA";
   const [produtos, setProdutos] = useState([]);
   // Produto da máquina pelo cadastro; máquina antiga sem produtoId: pelo nome
   const produtoEscolhido =
@@ -103,6 +108,10 @@ export function MaquinaForm() {
     try {
       const response = await api.get("/lojas");
       setLojas(filtrarLojasOperacionais(response.data.filter((l) => l.ativo)));
+      api
+        .get("/shoppings")
+        .then(({ data }) => setShoppings((Array.isArray(data) ? data : []).filter((s) => s.ativo !== false)))
+        .catch(() => setShoppings([]));
     } catch (error) {
       setError(
         "Erro ao carregar lojas: " +
@@ -334,8 +343,14 @@ export function MaquinaForm() {
         typeof formData.loja_id
       ); // Debug
 
-      if (!formData.loja_id && formData.statusOperacao === "EM_OPERACAO") {
-        setError("Máquina no depósito não pode ficar em operação.");
+      if (novaAvulsa.ativo && !novaAvulsa.shoppingId) {
+        setError("Escolha o shopping da máquina avulsa.");
+        setLoading(false);
+        return;
+      }
+
+      if (!formData.loja_id && !novaAvulsa.ativo && formData.statusOperacao === "EM_OPERACAO") {
+        setError("Máquina no Depósito Principal não pode ficar em operação.");
         setLoading(false);
         return;
       }
@@ -433,6 +448,9 @@ export function MaquinaForm() {
           padrao: item.padrao === "" ? null : parseInt(item.padrao, 10),
         })),
         ativo: formData.ativo,
+        ...(novaAvulsa.ativo
+          ? { lojaId: null, novaAvulsa: { shoppingId: novaAvulsa.shoppingId, nome: nomeAvulsa } }
+          : {}),
       };
 
       console.log("Dados enviados:", JSON.stringify(data, null, 2)); // Debug detalhado
@@ -685,14 +703,57 @@ export function MaquinaForm() {
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
                     Loja
                   </label>
-                  <SelectBusca
-                    opcoes={lojas.map((loja) => ({ valor: loja.id, rotulo: rotuloPonto(loja) }))}
-                    valor={formData.loja_id}
-                    aoMudar={(valorEscolhido) => handleChange({ target: { value: valorEscolhido, name: "loja_id", type: "select-one" } })}
-                    opcaoVazia="Depósito (sem loja)"
-                    placeholder="Depósito (sem loja)"
-                  />
+                  {novaAvulsa.ativo ? (
+                    <p className="rounded-lg bg-violet-50 p-2 text-sm text-violet-800">
+                      🎮 Vai virar a máquina avulsa <b>{nomeAvulsa || "…"}</b> ao salvar.
+                    </p>
+                  ) : (
+                    <SelectBusca
+                      opcoes={lojas.map((loja) => ({ valor: loja.id, rotulo: rotuloPonto(loja) }))}
+                      valor={formData.loja_id}
+                      aoMudar={(valorEscolhido) => handleChange({ target: { value: valorEscolhido, name: "loja_id", type: "select-one" } })}
+                      opcaoVazia="📦 Depósito Principal"
+                      placeholder="📦 Depósito Principal"
+                    />
+                  )}
+                  {!lojaAtualEhAvulsa && (
+                    <label className="mt-2 flex items-center gap-2 text-sm font-semibold text-violet-800">
+                      <input
+                        type="checkbox"
+                        checked={novaAvulsa.ativo}
+                        onChange={(e) => setNovaAvulsa((a) => ({ ...a, ativo: e.target.checked }))}
+                      />
+                      🎮 Virar máquina avulsa (solta no shopping)
+                    </label>
+                  )}
                 </div>
+
+                {novaAvulsa.ativo && (
+                  <div className="md:col-span-2 grid grid-cols-1 gap-3 rounded-xl border border-violet-200 bg-violet-50/50 p-3 md:grid-cols-2">
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Shopping *</label>
+                      <SelectBusca
+                        opcoes={shoppings.map((s) => ({ valor: s.id, rotulo: s.nome, detalhe: s.cidade || "" }))}
+                        valor={novaAvulsa.shoppingId}
+                        aoMudar={(shoppingId) => setNovaAvulsa((a) => ({ ...a, shoppingId: shoppingId || "" }))}
+                        placeholder="Buscar shopping..."
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Nome do ponto avulso</label>
+                      <input
+                        className="input-field"
+                        maxLength={100}
+                        value={novaAvulsa.nome}
+                        onChange={(e) => setNovaAvulsa((a) => ({ ...a, nome: e.target.value }))}
+                        placeholder={`Avulsa ${formData.codigo.trim()}`.trim()}
+                      />
+                    </div>
+                    <p className="md:col-span-2 text-xs text-gray-600">
+                      Ao salvar, o sistema cria a máquina avulsa nesse shopping (com o endereço dele) e põe esta máquina nela. Contrato, estoque emprestado e valor da ficha você ajusta depois em Lojas.
+                    </p>
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -705,7 +766,7 @@ export function MaquinaForm() {
                     className="select-field"
                     required
                   >
-                    <option value="EM_OPERACAO" disabled={!formData.loja_id}>
+                    <option value="EM_OPERACAO" disabled={!formData.loja_id && !novaAvulsa.ativo}>
                       Em operação
                     </option>
                     <option value="EM_MANUTENCAO">Em manutenção</option>

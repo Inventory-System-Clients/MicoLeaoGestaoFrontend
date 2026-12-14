@@ -3,6 +3,7 @@ import api from "../services/api";
 import { Modal } from "./UIComponents";
 import { SelectBusca } from "./SelectBusca";
 import { SeletorPessoas } from "./SeletorPessoas";
+import { NOME_DEPOSITO, ehDepositoPrincipal } from "../utils/lojas";
 
 // Transferir uma ou várias máquinas para uma loja (ou o depósito).
 // - Sem "quem vai transferir" e para hoje: transfere na hora.
@@ -31,7 +32,7 @@ export function TransferirMaquinas({ aberto, onFechar, onFeito }) {
 
   const lojas = useMemo(() => opcoes?.lojas || [], [opcoes]);
   const maquinas = useMemo(() => opcoes?.maquinas || [], [opcoes]);
-  const nomeLoja = (id) => (id ? lojas.find((l) => l.id === id)?.nome || "Loja" : "Depósito");
+  const nomeLoja = (id) => (id ? lojas.find((l) => l.id === id)?.nome || "Loja" : NOME_DEPOSITO);
   const escolhidas = form.maquinasIds.map((id) => maquinas.find((m) => m.id === id)).filter(Boolean);
   const lojaDestinoId = form.destino === DEPOSITO ? null : form.destino || null;
   const agendar = form.pessoasIds.length > 0 || form.data !== hojeBrasilia();
@@ -130,7 +131,7 @@ export function TransferirMaquinas({ aberto, onFechar, onFeito }) {
             <div>
               <p className="mb-1 text-sm font-bold text-gray-700">📍 Para onde?</p>
               <SelectBusca
-                opcoes={[{ valor: DEPOSITO, rotulo: "📦 Depósito (sem loja)" }, ...lojas.map((l) => ({ valor: l.id, rotulo: l.nome }))]}
+                opcoes={[{ valor: DEPOSITO, rotulo: `📦 ${NOME_DEPOSITO}` }, ...lojas.filter((l) => !ehDepositoPrincipal(l)).map((l) => ({ valor: l.id, rotulo: l.nome }))]}
                 valor={form.destino}
                 aoMudar={(destino) => setForm((f) => ({ ...f, destino }))}
                 placeholder="Buscar loja ou depósito"

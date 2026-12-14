@@ -4,6 +4,10 @@
 // loja — mas não é uma loja de verdade pra fins de rota/cadastro/operação.
 const NOMES_DEPOSITO_PRINCIPAL = ["deposito principal", "depósito principal"];
 
+// Máquina sem loja (lojaId nulo) está no Depósito Principal: é o mesmo
+// lugar do estoque de prêmios, então as telas usam o mesmo nome.
+export const NOME_DEPOSITO = "Depósito Principal";
+
 export const ehDepositoPrincipal = (loja) =>
   NOMES_DEPOSITO_PRINCIPAL.includes(
     String(loja?.nome || "").trim().toLowerCase(),

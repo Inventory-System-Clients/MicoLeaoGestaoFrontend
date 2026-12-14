@@ -5,7 +5,7 @@ import { Modal } from "./UIComponents";
 import { SelectBusca } from "./SelectBusca";
 import { SeletorPessoas } from "./SeletorPessoas";
 import { ICONE_TIPO, TIPOS_SEM_ACAO, buscaNoMaps, dataBr, hojeBrasilia, mensagemDeErro, reais } from "../utils/tarefas";
-import { rotuloPonto } from "../utils/lojas";
+import { NOME_DEPOSITO, ehDepositoPrincipal, rotuloPonto } from "../utils/lojas";
 import { CampoDinheiro } from "./CampoDinheiro";
 
 // Nova tarefa (Tarefas e Calendário). `inicial` pode vir com { data, tipo,
@@ -64,7 +64,7 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial, permitirRepetir
       (opcoes?.maquinas || []).map((maquina) => ({
         valor: maquina.id,
         rotulo: rotuloMaquina(maquina, " · "),
-        detalhe: maquina.lojaId ? nomeDaLoja.get(maquina.lojaId) || "" : "Depósito",
+        detalhe: maquina.lojaId ? nomeDaLoja.get(maquina.lojaId) || "" : NOME_DEPOSITO,
       })),
     [opcoes, nomeDaLoja],
   );
@@ -154,7 +154,7 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial, permitirRepetir
               </div>
               {maquinaEscolhida && (
                 <span className="mt-1 block text-xs font-normal text-gray-500">
-                  Hoje: {maquinaEscolhida.lojaId ? nomeDaLoja.get(maquinaEscolhida.lojaId) : "no depósito"} ·{" "}
+                  Hoje: {maquinaEscolhida.lojaId ? nomeDaLoja.get(maquinaEscolhida.lojaId) : `no ${NOME_DEPOSITO}`} ·{" "}
                   {maquinaEscolhida.statusOperacao === "PARADA" ? "parada" : "em operação"} ·{" "}
                   {maquinaEscolhida.categoriaGeradora === "MAQUINA"
                     ? `jogada ${reais(maquinaEscolhida.valorJogada)}`
@@ -168,7 +168,7 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial, permitirRepetir
             <label className="block text-sm font-semibold text-gray-700">
               Para onde *
               <div className="mt-1">
-                <SelectBusca opcoes={opcoesLojas} valor={form.dados.lojaDestinoId || ""} aoMudar={(valor) => mudarDado("lojaDestinoId", valor || null)} opcaoVazia="📦 Depósito" placeholder="Buscar loja..." />
+                <SelectBusca opcoes={opcoesLojas.filter((o) => !ehDepositoPrincipal(lojas.find((l) => l.id === o.valor)))} valor={form.dados.lojaDestinoId || ""} aoMudar={(valor) => mudarDado("lojaDestinoId", valor || null)} opcaoVazia={`📦 ${NOME_DEPOSITO}`} placeholder="Buscar loja..." />
               </div>
             </label>
           )}

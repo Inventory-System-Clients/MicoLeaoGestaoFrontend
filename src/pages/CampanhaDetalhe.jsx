@@ -573,7 +573,7 @@ export function CampanhaDetalhe() {
             <form onSubmit={salvarItem} className="mb-4 grid grid-cols-1 gap-3 rounded-lg bg-gray-50 p-3 sm:grid-cols-4">
               <Campo rotulo="Máquina *" className="sm:col-span-full">
                 <SelectBusca
-                  opcoes={opcoes.maquinas.map((m) => ({ valor: m.id, rotulo: rotuloMaquina(m), detalhe: nomeLoja(m.lojaId) || "Depósito" }))}
+                  opcoes={opcoes.maquinas.map((m) => ({ valor: m.id, rotulo: rotuloMaquina(m), detalhe: nomeLoja(m.lojaId) || "Depósito Principal" }))}
                   valor={d.maquinaId}
                   aoMudar={(v) => mudar("maquinaId", v)}
                   placeholder="Escolher máquina..."
@@ -629,7 +629,7 @@ export function CampanhaDetalhe() {
                           <Link to={`/maquinas/${m.maquinaId}`} className="font-medium text-primary hover:underline">
                             {rotuloMaquina(m.maquina)}
                           </Link>
-                          <span className="block text-xs text-gray-500">{nomeLoja(m.maquina?.lojaId) || "Depósito"}</span>
+                          <span className="block text-xs text-gray-500">{nomeLoja(m.maquina?.lojaId) || "Depósito Principal"}</span>
                         </td>
                         <td className="py-2 pr-3">
                           {dataBr(calc.inicio)} a {dataBr(calc.fim)}

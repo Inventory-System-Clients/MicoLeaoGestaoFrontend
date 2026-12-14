@@ -10,6 +10,7 @@ import { AlertBox, Badge, Modal } from "../components/UIComponents";
 import api from "../services/api";
 import { confirmar } from "../utils/alerts";
 import { pode } from "../utils/perfis";
+import { ehDepositoPrincipal } from "../utils/lojas";
 import { CampoDinheiro } from "../components/CampoDinheiro";
 
 const statusMapa = {
@@ -17,7 +18,7 @@ const statusMapa = {
   EM_MANUTENCAO: { label: "Em manutenção", variant: "warning" },
   PRONTA_PARA_SAIDA: { label: "Pronta para saída", variant: "info" },
   PARADA: { label: "Parada", variant: "danger" },
-  SEM_LOJA: { label: "Depósito", variant: "info" },
+  SEM_LOJA: { label: "Depósito Principal", variant: "info" },
   INATIVA: { label: "Inativa", variant: "danger" },
 };
 
@@ -224,7 +225,7 @@ export function MaquinaDetalhes() {
     setErroTransferencia("");
 
     if (!formTransferencia.lojaDestinoId) {
-      setErroTransferencia("Selecione a loja de destino ou o depósito.");
+      setErroTransferencia("Selecione a loja de destino ou o Depósito Principal.");
       return;
     }
     if (!formTransferencia.dataTransferencia) {
@@ -381,7 +382,7 @@ export function MaquinaDetalhes() {
             </button>
             <span className="text-gray-400">/</span>
             <span className="font-semibold text-gray-700">
-              {maquina.loja?.nome || "Depósito"}
+              {maquina.loja?.nome || "Depósito Principal"}
             </span>
             <span className="text-gray-400">/</span>
             <span className="font-semibold text-gray-700">
@@ -584,8 +585,8 @@ export function MaquinaDetalhes() {
                   className="rounded-lg border border-gray-200 p-4 text-sm"
                 >
                   <p className="font-semibold text-gray-900">
-                    {item.lojaOrigem?.nome || "Depósito"} →{" "}
-                    {item.lojaDestino?.nome || "Depósito"}
+                    {item.lojaOrigem?.nome || "Depósito Principal"} →{" "}
+                    {item.lojaDestino?.nome || "Depósito Principal"}
                   </p>
                   <div className="mt-1 space-y-1 text-xs text-gray-600">
                     <p>Data: {formatarDataOnly(item.dataTransferencia)}</p>
@@ -740,7 +741,7 @@ export function MaquinaDetalhes() {
                 {maquina.lojaId
                   ? lojas.find((l) => l.id === maquina.lojaId)?.nome ||
                     "Loja não encontrada"
-                  : "Depósito"}
+                  : "Depósito Principal"}
               </p>
             </div>
 
@@ -761,10 +762,10 @@ export function MaquinaDetalhes() {
               >
                 <option value="">Selecione o destino...</option>
                 {maquina.lojaId && (
-                  <option value={GALPAO_VALUE}>🏭 Depósito</option>
+                  <option value={GALPAO_VALUE}>🏭 Depósito Principal</option>
                 )}
                 {lojas
-                  .filter((l) => l.ativo && l.id !== maquina.lojaId)
+                  .filter((l) => l.ativo && l.id !== maquina.lojaId && !ehDepositoPrincipal(l))
                   .map((loja) => (
                     <option key={loja.id} value={loja.id}>
                       {loja.tipo === "AVULSA" ? "🎮" : "🏪"} {loja.nome}
