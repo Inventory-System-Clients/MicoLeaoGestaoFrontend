@@ -99,12 +99,31 @@ export function Sistema() {
     }
   };
 
+  const excluir = async () => {
+    const lista = selecionados;
+    if (!window.confirm(`Excluir ${lista.length} lançamento(s) do financeiro (${reais(total(lista))})?\n\nEles deixam de contar na DRE, no fluxo de caixa e nesta lista. O registro de origem (compra, gasto...) continua no Mico Leão.\n\nFica na auditoria e dá para restaurar pela lixeira.`)) return;
+    setErro("");
+    try {
+      const r = await api.post("/financeiro/sistema/excluir", { chaves: lista.map((i) => i.chave), inicio: f.inicio, fim: f.fim });
+      setOk(`${r.data.excluidos} lançamento(s) excluído(s) do financeiro. Para desfazer: Auditoria e lixeira → Lixeira.`);
+      setSel(new Set());
+      carregar();
+    } catch (e) {
+      setErro(erroApi(e));
+    }
+  };
+
   return (
     <div>
       <Cabecalho titulo="Do sistema Mico Leão" subtitulo="O que os outros módulos geram de receita e despesa. Já entra sozinho na DRE e no fluxo de caixa.">
         {selecionados.length > 0 && pode(usuario, "financeiro.lancar") && (
           <Botao variante="primario" onClick={() => setTrazendo(true)}>
             Trazer {selecionados.length} para o financeiro
+          </Botao>
+        )}
+        {selecionados.length > 0 && pode(usuario, "financeiro.excluir") && (
+          <Botao variante="perigo" onClick={excluir}>
+            Excluir {selecionados.length}
           </Botao>
         )}
         {d && <BotoesExportar montar={montar} />}

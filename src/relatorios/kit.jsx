@@ -122,12 +122,18 @@ export const descreverFiltros = (f, opcoes) => {
 const cache = new Map();
 const parametros = (f) => Object.fromEntries(Object.entries(f).filter(([, v]) => v));
 
+// usarCache = false (botão Atualizar) também pede ao servidor para não usar
+// a memória dele. O "completo" (todas as linhas) não fica guardado aqui.
 export const buscarSecao = async (base, secao, filtros, { usarCache = true } = {}) => {
   const chave = `${base}|${secao}|${JSON.stringify(parametros(filtros))}`;
-  if (usarCache && cache.has(chave)) return cache.get(chave);
-  const { data } = await api.get(`${base}/geral/${secao}`, { params: parametros(filtros), timeout: 120000 });
-  cache.set(chave, data);
-  if (cache.size > 60) cache.delete(cache.keys().next().value);
+  const completo = Boolean(filtros?.completo);
+  if (usarCache && !completo && cache.has(chave)) return cache.get(chave);
+  const params = { ...parametros(filtros), ...(usarCache ? {} : { atualizar: "1" }) };
+  const { data } = await api.get(`${base}/geral/${secao}`, { params, timeout: 180000 });
+  if (!completo) {
+    cache.set(chave, data);
+    if (cache.size > 30) cache.delete(cache.keys().next().value);
+  }
   return data;
 };
 
@@ -410,9 +416,16 @@ export function BotoesExportar({ montar, compacto = false }) {
   );
 }
 
-export function Tabela({ titulo, subtitulo, colunas, linhas = [], totais, limite = 8, filtrosTexto = [], classeLinha, aberta = false, icone, semOrdenar = false }) {
+// Quantas linhas a mais cada "Mostrar mais" desenha (desenhar milhares de
+// linhas de uma vez trava o navegador)
+const PASSO_LINHAS = 200;
+
+// corte: a lista veio cortada do servidor ({ total, mostrando, somas });
+// carregarTudo() busca todas; montarCompleto() devolve todas as linhas para
+// o Excel/PDF desta tabela.
+export function Tabela({ titulo, subtitulo, colunas, linhas = [], totais, limite = 8, filtrosTexto = [], classeLinha, aberta = false, icone, semOrdenar = false, corte, carregarTudo, montarCompleto }) {
   const [aberto, setAberto] = useState(aberta);
-  const [mostrarTudo, setMostrarTudo] = useState(false);
+  const [quantas, setQuantas] = useState(limite);
   const [busca, setBusca] = useState("");
   const [ordem, setOrdem] = useState(null); // { key, dir }
 
@@ -430,15 +443,17 @@ export function Tabela({ titulo, subtitulo, colunas, linhas = [], totais, limite
     }
     return lista;
   }, [linhas, colunas, busca, ordem]);
-  const visiveis = mostrarTudo ? filtradas : filtradas.slice(0, limite);
+  const visiveis = filtradas.slice(0, quantas);
+  // Lista cortada: o total da linha de baixo vem do servidor (todas as linhas)
+  const totaisVistos = corte && totais ? Object.fromEntries(Object.keys(totais).map((k) => [k, corte.somas?.[k] ?? totais[k]])) : totais;
 
-  const montar = () => ({
+  const montar = async () => ({
     titulo,
     subtitulo,
     filtros: filtrosTexto,
     colunas: colunasExportar(colunas),
-    linhas: filtradas,
-    totais,
+    linhas: corte && montarCompleto && !busca ? await montarCompleto() : filtradas,
+    totais: totaisVistos,
     nomeArquivo: `${titulo}`.toLowerCase().replace(/[^a-z0-9à-ú]+/gi, "-"),
   });
 
@@ -449,13 +464,25 @@ export function Tabela({ titulo, subtitulo, colunas, linhas = [], totais, limite
           <span className={`text-xs text-orange-600 transition ${aberto ? "rotate-90" : ""}`}>▶</span>
           {icone && <span>{icone}</span>}
           <span className="font-bold text-slate-900">{titulo}</span>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{linhas.length}</span>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{(corte?.total ?? linhas.length).toLocaleString("pt-BR")}</span>
           {subtitulo && <span className="hidden truncate text-xs text-slate-500 md:inline">{subtitulo}</span>}
         </button>
         <BotoesExportar montar={montar} compacto />
       </header>
       {aberto && (
         <div className="border-t border-slate-100">
+          {corte && (
+            <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">
+              <span>
+                São <strong>{corte.total.toLocaleString("pt-BR")}</strong> linhas: aqui estão as {corte.mostrando.toLocaleString("pt-BR")} mais recentes. O total e o Excel/PDF desta tabela já contam todas.
+              </span>
+              {carregarTudo && (
+                <button type="button" onClick={carregarTudo} className="rounded-lg bg-white px-2 py-1 font-semibold text-amber-900 ring-1 ring-amber-300 hover:bg-amber-100">
+                  Carregar todas
+                </button>
+              )}
+            </div>
+          )}
           {linhas.length > limite && (
             <div className="px-4 pt-3">
               <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="🔎 Procurar nesta tabela..." className={`${caixa} w-full max-w-sm py-1.5`} />
@@ -495,12 +522,12 @@ export function Tabela({ titulo, subtitulo, colunas, linhas = [], totais, limite
                     </tr>
                   ))}
                 </tbody>
-                {totais && (
+                {totaisVistos && (
                   <tfoot>
                     <tr className="border-t-2 border-orange-200 bg-orange-50/60 font-bold">
                       {colunas.map((c, i) => (
                         <td key={c.key} className={`px-2 py-2 ${ehNumerica(c) ? "whitespace-nowrap text-right tabular-nums" : ""}`}>
-                          {totais[c.key] !== undefined ? formatar(c, totais[c.key]) : i === 0 ? "Total" : ""}
+                          {totaisVistos[c.key] !== undefined ? formatar(c, totaisVistos[c.key]) : i === 0 ? "Total" : ""}
                         </td>
                       ))}
                     </tr>
@@ -510,10 +537,21 @@ export function Tabela({ titulo, subtitulo, colunas, linhas = [], totais, limite
             </div>
           )}
           {filtradas.length > limite && (
-            <div className="border-t border-slate-100 px-4 py-2 text-center">
-              <button type="button" onClick={() => setMostrarTudo((m) => !m)} className="text-sm font-semibold text-orange-700 hover:underline">
-                {mostrarTudo ? "Mostrar menos" : `Ver todas as ${filtradas.length} linhas`}
-              </button>
+            <div className="flex flex-wrap items-center justify-center gap-4 border-t border-slate-100 px-4 py-2 text-center text-sm">
+              {quantas < filtradas.length && (
+                <button
+                  type="button"
+                  onClick={() => setQuantas((q) => (q <= limite ? Math.min(filtradas.length, PASSO_LINHAS) : q + PASSO_LINHAS))}
+                  className="font-semibold text-orange-700 hover:underline"
+                >
+                  {filtradas.length <= PASSO_LINHAS ? `Ver todas as ${filtradas.length} linhas` : `Mostrar mais (${Math.min(quantas, filtradas.length).toLocaleString("pt-BR")} de ${filtradas.length.toLocaleString("pt-BR")})`}
+                </button>
+              )}
+              {quantas > limite && (
+                <button type="button" onClick={() => setQuantas(limite)} className="font-semibold text-slate-500 hover:underline">
+                  Mostrar menos
+                </button>
+              )}
             </div>
           )}
         </div>

@@ -4,6 +4,8 @@ import api from "../../services/api";
 import { Aviso, Botao, BotoesExportar, Cabecalho, Carregando, Entrada, Grade, ListaHistorico, Modal, Periodo, Selecao, dataBr, dataHoraBr, erroApi, hoje, somarDias } from "../ui";
 
 const NOMES_ENTIDADE = {
+  sistema_item: "Item do sistema Mico Leão",
+  extrato_item: "Item do extrato importado",
   titulo: "Título",
   baixa: "Baixa (pagamento/recebimento)",
   lote: "Baixa em lote",

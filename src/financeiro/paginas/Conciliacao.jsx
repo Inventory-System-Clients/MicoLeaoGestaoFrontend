@@ -308,6 +308,12 @@ export function Conciliacao() {
               <Botao variante="fantasma" onClick={() => acao(() => api.post(`/financeiro/conciliacao/itens/${item.id}/ignorar`), "Item ignorado.")}>
                 Ignorar
               </Botao>
+              <Botao
+                variante="perigo"
+                onClick={() => window.confirm(`Excluir "${item.descricao || "item"}" (${reais(item.valor)}) do extrato importado? Dá para restaurar pela lixeira.`) && acao(() => api.delete(`/financeiro/conciliacao/itens/${item.id}`), "Item do extrato excluído.")}
+              >
+                Excluir
+              </Botao>
             </div>
           )}
           <div className="grid gap-3 xl:grid-cols-2">
