@@ -77,19 +77,34 @@ function Tabela({ colunas, linhas, vazio }) {
   );
 }
 
-// Janela: de quais produtos o produto montado é feito
-function EditarComposicao({ inicial, produtos, onFechar, onSalvou }) {
+const TIPOS_ITEM = [
+  { valor: "PRODUTO", rotulo: "🎁 Produto" },
+  { valor: "INSUMO", rotulo: "🧵 Insumo" },
+  { valor: "PECA", rotulo: "🔧 Peça" },
+];
+const itemVazio = () => ({ tipo: "PRODUTO", componenteId: "", quantidadePorUnidade: "1" });
+const quantidadeDe = (valor) => Number(String(valor || "").replace(",", ".")) || 0;
+
+// Janela: do que o produto montado é feito (produtos, insumos e peças)
+function EditarComposicao({ inicial, produtos, insumos, pecas, onFechar, onSalvou }) {
   const [produtoId, setProdutoId] = useState(inicial?.produto?.id || "");
   const [itens, setItens] = useState(
     inicial?.itens?.length
-      ? inicial.itens.map((i) => ({ componenteId: i.componenteId, quantidadePorUnidade: String(i.quantidadePorUnidade) }))
-      : [{ componenteId: "", quantidadePorUnidade: "1" }, { componenteId: "", quantidadePorUnidade: "1" }],
+      ? inicial.itens.map((i) => ({ tipo: i.tipo || "PRODUTO", componenteId: i.componenteId, quantidadePorUnidade: String(i.quantidadePorUnidade) }))
+      : [itemVazio(), itemVazio()],
   );
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
-  const porId = useMemo(() => new Map(produtos.map((p) => [p.id, p])), [produtos]);
-  const opcoes = produtos.map((p) => ({ valor: p.id, rotulo: `${p.emoji || ""} ${p.nome}`.trim(), detalhe: p.codigo || "" }));
-  const custo = itens.reduce((s, i) => s + Number(porId.get(i.componenteId)?.custoUnitario || 0) * (parseInt(i.quantidadePorUnidade, 10) || 0), 0);
+  const opcoes = useMemo(
+    () => ({
+      PRODUTO: produtos.map((p) => ({ valor: p.id, rotulo: `${p.emoji || ""} ${p.nome}`.trim(), detalhe: p.codigo || "", custo: p.custoUnitario })),
+      INSUMO: insumos.map((i) => ({ valor: i.id, rotulo: i.nome, detalhe: `${Number(i.quantidadeEstoque || 0)} ${i.unidade || ""}`.trim(), custo: i.custoUnitarioUltimo, unidade: i.unidade })),
+      PECA: pecas.map((p) => ({ valor: p.id, rotulo: p.nome, detalhe: `${p.codigo || ""} · ${p.quantidadeEstoque || 0} no depósito`, custo: p.custoUnitario, unidade: p.unidade })),
+    }),
+    [produtos, insumos, pecas],
+  );
+  const opcao = (item) => opcoes[item.tipo]?.find((o) => o.valor === item.componenteId);
+  const custo = itens.reduce((s, i) => s + Number(opcao(i)?.custo || 0) * quantidadeDe(i.quantidadePorUnidade), 0);
   const mudar = (indice, campo, valor) => setItens((lista) => lista.map((item, i) => (i === indice ? { ...item, [campo]: valor } : item)));
 
   const salvar = async (evento) => {
@@ -97,7 +112,7 @@ function EditarComposicao({ inicial, produtos, onFechar, onSalvou }) {
     setErro("");
     if (!produtoId) return setErro("Escolha o produto montado.");
     const validos = itens.filter((i) => i.componenteId);
-    if (!validos.length) return setErro("Escolha os produtos que vão dentro.");
+    if (!validos.length) return setErro("Escolha o que vai dentro.");
     setSalvando(true);
     try {
       await api.put(`/deposito-principal/composicoes/${produtoId}`, { itens: validos });
@@ -126,24 +141,33 @@ function EditarComposicao({ inicial, produtos, onFechar, onSalvou }) {
           <p className="mb-1 text-sm font-bold text-gray-700">O que vai dentro de 1 unidade *</p>
           <div className="space-y-2">
             {itens.map((item, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <div className="flex-1">
+              <div key={i} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                <select
+                  value={item.tipo}
+                  onChange={(e) => setItens((lista) => lista.map((x, j) => (j === i ? { ...x, tipo: e.target.value, componenteId: "" } : x)))}
+                  className="select-field w-32"
+                  title="Tipo do item"
+                >
+                  {TIPOS_ITEM.map((t) => <option key={t.valor} value={t.valor}>{t.rotulo}</option>)}
+                </select>
+                <div className="min-w-0 flex-1">
                   <SelectBusca
-                    opcoes={opcoes.filter((o) => o.valor !== produtoId)}
+                    opcoes={(opcoes[item.tipo] || []).filter((o) => item.tipo !== "PRODUTO" || o.valor !== produtoId)}
                     valor={item.componenteId}
                     aoMudar={(v) => mudar(i, "componenteId", v || "")}
-                    placeholder="Buscar produto..."
+                    placeholder={item.tipo === "INSUMO" ? "Buscar insumo..." : item.tipo === "PECA" ? "Buscar peça..." : "Buscar produto..."}
                   />
                 </div>
                 <input
                   type="number"
-                  min="1"
-                  step="1"
+                  min={item.tipo === "INSUMO" ? "0.01" : "1"}
+                  step={item.tipo === "INSUMO" ? "0.01" : "1"}
                   value={item.quantidadePorUnidade}
                   onChange={(e) => mudar(i, "quantidadePorUnidade", e.target.value)}
                   className="input-field w-20"
                   title="Quantidade"
                 />
+                <span className="w-8 text-xs text-gray-500">{opcao(item)?.unidade || (item.tipo === "PRODUTO" ? "un" : "")}</span>
                 <button
                   type="button"
                   onClick={() => setItens((lista) => lista.filter((_, j) => j !== i))}
@@ -157,7 +181,7 @@ function EditarComposicao({ inicial, produtos, onFechar, onSalvou }) {
           </div>
           <button
             type="button"
-            onClick={() => setItens((lista) => [...lista, { componenteId: "", quantidadePorUnidade: "1" }])}
+            onClick={() => setItens((lista) => [...lista, itemVazio()])}
             className="btn-secondary mt-2 text-sm"
           >
             + Adicionar item
@@ -165,7 +189,7 @@ function EditarComposicao({ inicial, produtos, onFechar, onSalvou }) {
         </div>
 
         <p className="rounded-lg bg-violet-50 p-3 text-sm text-violet-900">
-          Custo de 1 unidade montada: <b>{reais(custo)}</b> (soma dos custos dos itens). Esse vira o custo do produto quando você montar.
+          Custo de 1 unidade montada: <b>{reais(custo)}</b> (soma dos custos dos itens; insumo pelo custo da última compra). Esse vira o custo do produto quando você montar.
         </p>
 
         {erro && <p className="text-sm text-rose-600">{erro}</p>}
@@ -179,14 +203,14 @@ function EditarComposicao({ inicial, produtos, onFechar, onSalvou }) {
 }
 
 // Janela: montar N unidades
-function Montar({ composicao, estoquePorProduto, onFechar, onMontou }) {
+function Montar({ composicao, saldo, onFechar, onMontou }) {
   const [quantidade, setQuantidade] = useState("1");
   const [observacao, setObservacao] = useState("");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
   const qtd = parseInt(quantidade, 10) || 0;
   const maximo = Math.min(
-    ...composicao.itens.map((i) => Math.floor((estoquePorProduto.get(i.componenteId) || 0) / i.quantidadePorUnidade)),
+    ...composicao.itens.map((i) => Math.floor(saldo(i) / i.quantidadePorUnidade)),
   );
 
   const montar = async (evento) => {
@@ -196,7 +220,7 @@ function Montar({ composicao, estoquePorProduto, onFechar, onMontou }) {
     setSalvando(true);
     try {
       await api.post("/deposito-principal/montagens", { produtoId: composicao.produto.id, quantidade: qtd, observacao });
-      onMontou(`✅ Montado: ${qtd}x ${composicao.produto.nome}. Os itens saíram do Depósito Principal.`);
+      onMontou(`✅ Montado: ${qtd}x ${composicao.produto.nome}. Os itens saíram do estoque.`);
     } catch (e) {
       setErro(mensagemDeErro(e, "Erro ao montar."));
     } finally {
@@ -210,16 +234,16 @@ function Montar({ composicao, estoquePorProduto, onFechar, onMontou }) {
         <label className="block text-sm font-bold text-gray-700">
           Quantas unidades? *
           <input type="number" min="1" step="1" value={quantidade} onChange={(e) => setQuantidade(e.target.value)} className="input-field mt-1 w-full" />
-          <span className="text-xs font-normal text-gray-500">Dá para montar até {Math.max(maximo, 0)} com o que tem no depósito.</span>
+          <span className="text-xs font-normal text-gray-500">Dá para montar até {Math.max(maximo, 0)} com o que tem no estoque.</span>
         </label>
         <div className="rounded-lg bg-gray-50 p-3 text-sm">
-          <p className="mb-1 font-bold text-gray-700">Vai sair do Depósito Principal:</p>
+          <p className="mb-1 font-bold text-gray-700">Vai sair do estoque:</p>
           {composicao.itens.map((i) => {
-            const precisa = i.quantidadePorUnidade * qtd;
-            const tem = estoquePorProduto.get(i.componenteId) || 0;
+            const precisa = Math.round(i.quantidadePorUnidade * qtd * 100) / 100;
+            const tem = saldo(i);
             return (
-              <p key={i.componenteId} className={tem < precisa ? "text-rose-700" : "text-gray-700"}>
-                • {precisa}x {i.componente.nome} <span className="text-xs">(tem {tem})</span>
+              <p key={`${i.tipo}:${i.componenteId}`} className={tem < precisa ? "text-rose-700" : "text-gray-700"}>
+                • {numero(precisa)} {i.componente.unidade || "un"} {i.componente.emoji} {i.componente.nome} <span className="text-xs">(tem {numero(tem)})</span>
               </p>
             );
           })}
@@ -282,6 +306,14 @@ export default function DepositoPrincipal() {
   }, [authLoading, carregar]);
 
   const estoquePorProduto = useMemo(() => new Map((dados?.produtos || []).map((p) => [p.produtoId, p.quantidade])), [dados]);
+  const saldos = useMemo(() => {
+    const mapa = new Map();
+    for (const p of dados?.produtos || []) mapa.set(`PRODUTO:${p.produtoId}`, Number(p.quantidade || 0));
+    for (const i of dados?.insumos || []) mapa.set(`INSUMO:${i.id}`, Number(i.quantidadeEstoque || 0));
+    for (const p of dados?.pecas || []) mapa.set(`PECA:${p.id}`, Number(p.quantidadeEstoque || 0));
+    return mapa;
+  }, [dados]);
+  const saldo = (item) => saldos.get(`${item.tipo || "PRODUTO"}:${item.componenteId}`) || 0;
   const b = busca.trim().toLowerCase();
   const verCusto = dados?.verCusto;
 
@@ -421,7 +453,7 @@ export default function DepositoPrincipal() {
               {aba === "montagem" && (
                 <div className="space-y-5">
                   <p className="rounded-lg bg-violet-50 p-3 text-sm text-violet-900">
-                    Junte produtos para formar outro (ex.: boneco + cápsula = 1 prêmio). Diga uma vez do que ele é feito e use <b>Montar</b>: os itens saem do Depósito Principal, o produto montado entra, e o custo dele vira a soma dos custos dos itens.
+                    Junte produtos, insumos e peças para formar outro produto (ex.: boneco + cápsula = 1 prêmio). Diga uma vez do que ele é feito e use <b>Montar</b>: os itens saem do estoque, o produto montado entra no Depósito Principal, e o custo dele vira a soma dos custos dos itens.
                   </p>
                   {composicoes.length === 0 && <p className="text-center text-sm text-gray-500">Nenhum produto montado ainda. Use “🧩 Novo produto montado”.</p>}
                   <div className="grid gap-3 md:grid-cols-2">
@@ -432,7 +464,7 @@ export default function DepositoPrincipal() {
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <p className="font-bold text-gray-900">{c.produto.emoji} {c.produto.nome}</p>
-                              <p className="text-xs text-gray-500">No depósito: {numero(estoquePorProduto.get(c.produto.id) || 0)} · custo {reais(c.custoUnitario)}</p>
+                              <p className="text-xs text-gray-500">No depósito: {numero(estoquePorProduto.get(c.produto.id) || 0)}{verCusto ? ` · custo ${reais(c.custoUnitario)}` : ""}</p>
                             </div>
                             <div className="flex gap-1">
                               {podeMontar && <button type="button" className="btn-primary px-3 py-1 text-sm" onClick={() => setMontando(c)}>Montar</button>}
@@ -442,9 +474,9 @@ export default function DepositoPrincipal() {
                           </div>
                           <ul className="mt-2 space-y-0.5 text-sm text-gray-700">
                             {c.itens.map((i) => (
-                              <li key={i.componenteId}>
-                                • {i.quantidadePorUnidade}x {i.componente.emoji} {i.componente.nome}{" "}
-                                <span className="text-xs text-gray-500">({reais(i.componente.custoUnitario)} · tem {numero(estoquePorProduto.get(i.componenteId) || 0)})</span>
+                              <li key={`${i.tipo}:${i.componenteId}`}>
+                                • {numero(i.quantidadePorUnidade)} {i.componente.unidade || "un"} {i.componente.emoji} {i.componente.nome}{" "}
+                                <span className="text-xs text-gray-500">({verCusto ? `${reais(i.componente.custoUnitario)} · ` : ""}tem {numero(saldo(i))})</span>
                               </li>
                             ))}
                           </ul>
@@ -460,8 +492,8 @@ export default function DepositoPrincipal() {
                       colunas={[
                         { rotulo: "Quando", valor: (m) => dataHora(m.created_at || m.createdAt) },
                         { rotulo: "Produto", valor: (m) => <b>{m.quantidade}x {m.produto?.emoji} {m.produto?.nome}</b> },
-                        { rotulo: "Itens usados", valor: (m) => (m.itens || []).map((i) => `${i.quantidade}x ${i.nome}`).join(", ") },
-                        { rotulo: "Custo un.", direita: true, valor: (m) => reais(m.custoUnitario) },
+                        { rotulo: "Itens usados", valor: (m) => (m.itens || []).map((i) => `${numero(i.quantidade)} ${i.unidade || "un"} ${i.nome}`).join(", ") },
+                        ...(verCusto ? [{ rotulo: "Custo un.", direita: true, valor: (m) => reais(m.custoUnitario) }] : []),
                         { rotulo: "Quem", valor: (m) => m.usuario?.nome || "—" },
                         {
                           rotulo: "",
@@ -486,6 +518,8 @@ export default function DepositoPrincipal() {
         <EditarComposicao
           inicial={editando.produto ? editando : null}
           produtos={produtos}
+          insumos={dados?.insumos || []}
+          pecas={dados?.pecas || []}
           onFechar={() => setEditando(null)}
           onSalvou={() => {
             setEditando(null);
@@ -497,7 +531,7 @@ export default function DepositoPrincipal() {
       {montando && (
         <Montar
           composicao={montando}
-          estoquePorProduto={estoquePorProduto}
+          saldo={saldo}
           onFechar={() => setMontando(null)}
           onMontou={(msg) => {
             setMontando(null);
