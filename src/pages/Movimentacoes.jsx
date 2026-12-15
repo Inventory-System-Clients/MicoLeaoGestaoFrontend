@@ -1,4 +1,5 @@
 import { useEstadoTela } from "../utils/lembrarTela";
+import { nomeProduto } from "../utils/produtos";
 import { rotuloMaquina } from "../utils/maquinas";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import api from "../services/api";
@@ -596,7 +597,7 @@ export function Movimentacoes() {
                             </td>
                             <td>
                               {produto
-                                ? `${produto.emoji ? `${produto.emoji} ` : ""}${produto.nome}`
+                                ? `${produto.emoji ? `${produto.emoji} ` : ""}${nomeProduto(produto)}`
                                 : "-"}
                             </td>
                             <td>
@@ -891,7 +892,7 @@ export function Movimentacoes() {
                         <Fragment key={prod.id || idx}>
                           <div className="flex items-center gap-2">
                             <span className="min-w-30 text-sm">
-                              {prod.produto?.nome || prod.produtoId}
+                              {nomeProduto(prod.produto) || prod.produtoId}
                             </span>
                             <input
                               type="number"

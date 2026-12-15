@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { nomeProduto } from "../utils/produtos";
 import api from "../services/api";
 import { useAuth } from "./AuthContext";
 import { pode } from "../utils/perfis";
@@ -253,7 +254,7 @@ export function AlertasProvider({ children }) {
             // Pedido tem vários itens (compra.itens)
             const itens = Array.isArray(compra.itens) ? compra.itens : [];
             const nomeItem = (item) =>
-              item?.produto?.nome || item?.insumo?.nome || item?.peca?.nome || item?.nomeItem || "item";
+              nomeProduto(item?.produto) || item?.insumo?.nome || item?.peca?.nome || item?.nomeItem || "item";
             const resumoItens = itens.length
               ? itens
                   .slice(0, 3)

@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect } from "react";
+import { nomeProduto } from "../utils/produtos";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
@@ -580,7 +581,7 @@ export function MaquinaForm() {
                                   )
                                   .map((produto) => ({
                                     valor: produto.id,
-                                    rotulo: produto.nome ?? "",
+                                    rotulo: nomeProduto(produto),
                                     detalhe: produto.codigo || undefined,
                                   }))}
                                 valor={item.produtoId}
@@ -624,7 +625,7 @@ export function MaquinaForm() {
                           : [{ valor: VALOR_NOME_ANTIGO, rotulo: formData.nome, detalhe: "sem produto ligado: escolha" }]),
                         ...produtos.map((produto) => ({
                           valor: produto.id,
-                          rotulo: produto.nome ?? "",
+                          rotulo: nomeProduto(produto),
                           detalhe: produto.codigo || undefined,
                         })),
                       ]}

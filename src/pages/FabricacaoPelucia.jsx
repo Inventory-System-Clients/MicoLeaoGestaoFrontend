@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { nomeProduto } from "../utils/produtos";
 import api from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
 import { Navbar } from "../components/Navbar";
@@ -1285,7 +1286,7 @@ export default function FabricacaoPelucia() {
                 Prêmio
               </label>
               <SelectBusca
-                opcoes={produtos.map((produto) => ({ valor: produto.id, rotulo: `${(produto.emoji ? `${produto.emoji} ` : "") ?? ""} ${(produto.nome) ?? ""}`, detalhe: produto.codigo || undefined }))}
+                opcoes={produtos.map((produto) => ({ valor: produto.id, rotulo: `${(produto.emoji ? `${produto.emoji} ` : "") ?? ""} ${nomeProduto(produto)}`, detalhe: produto.codigo || undefined }))}
                 valor={formPedido.produtoId}
                 aoMudar={(valorEscolhido) => setFormPedido((prev) => ({
                     ...prev,
@@ -1400,7 +1401,7 @@ export default function FabricacaoPelucia() {
                     <div className="flex items-center justify-between gap-3">
                       <h3 className="text-base font-semibold text-gray-900">
                         {pedido.produto?.emoji ? `${pedido.produto.emoji} ` : ""}
-                        {pedido.produto?.nome || "-"} — {pedido.quantidade} un.
+                        {nomeProduto(pedido.produto) || "-"} — {pedido.quantidade} un.
                       </h3>
                       <Badge variant="warning" size="sm">
                         Pendente
@@ -1531,7 +1532,7 @@ export default function FabricacaoPelucia() {
                     Produto
                   </label>
                   <SelectBusca
-                    opcoes={produtos.map((produto) => ({ valor: produto.id, rotulo: `${(produto.emoji ? `${produto.emoji} ` : "") ?? ""} ${(produto.nome) ?? ""}`, detalhe: produto.codigo || undefined }))}
+                    opcoes={produtos.map((produto) => ({ valor: produto.id, rotulo: `${(produto.emoji ? `${produto.emoji} ` : "") ?? ""} ${nomeProduto(produto)}`, detalhe: produto.codigo || undefined }))}
                     valor={filtrosConcluidos.produtoId}
                     aoMudar={(valorEscolhido) => setFiltrosConcluidos((prev) => ({
                         ...prev,
@@ -1638,7 +1639,7 @@ export default function FabricacaoPelucia() {
                     <div className="flex items-center justify-between gap-3">
                       <h3 className="text-base font-semibold text-gray-900">
                         {pedido.produto?.emoji ? `${pedido.produto.emoji} ` : ""}
-                        {pedido.produto?.nome || "-"} — {pedido.quantidade} un.
+                        {nomeProduto(pedido.produto) || "-"} — {pedido.quantidade} un.
                       </h3>
                       <Badge variant="success" size="sm">
                         Concluído
@@ -1709,7 +1710,7 @@ export default function FabricacaoPelucia() {
                 Produto
               </label>
               <SelectBusca
-                opcoes={produtos.map((produto) => ({ valor: produto.id, rotulo: `${(produto.emoji ? `${produto.emoji} ` : "") ?? ""} ${(produto.nome) ?? ""}`, detalhe: produto.codigo || undefined }))}
+                opcoes={produtos.map((produto) => ({ valor: produto.id, rotulo: `${(produto.emoji ? `${produto.emoji} ` : "") ?? ""} ${nomeProduto(produto)}`, detalhe: produto.codigo || undefined }))}
                 valor={produtoReceitaId}
                 aoMudar={(valorEscolhido) => selecionarProdutoReceita(valorEscolhido)}
                 opcaoVazia="Selecione..."
@@ -1861,7 +1862,7 @@ export default function FabricacaoPelucia() {
                         {itens[0]?.produto?.emoji
                           ? `${itens[0].produto.emoji} `
                           : ""}
-                        {itens[0]?.produto?.nome || "-"}
+                        {nomeProduto(itens[0]?.produto) || "-"}
                       </p>
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
                         {itens.length} insumo{itens.length === 1 ? "" : "s"}

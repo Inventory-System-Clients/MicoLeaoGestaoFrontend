@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { nomeProduto } from "../utils/produtos";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { estoquePorLoja as buscarEstoquePorLoja, estoquePorMaquina as buscarEstoquePorMaquina } from "../utils/estoqueEmLote";
@@ -576,7 +577,7 @@ export default function Compras() {
           return {
             id: `loja-${lojaId}-${item.produtoId}`,
             tipo: "loja",
-            titulo: item.produto?.nome || "Produto",
+            titulo: nomeProduto(item.produto) || "Produto",
             codigo: item.produto?.codigo,
             produtoId: item.produtoId,
             lojaId,

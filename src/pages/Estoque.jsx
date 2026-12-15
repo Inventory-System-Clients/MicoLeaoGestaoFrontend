@@ -1,4 +1,5 @@
 import { useEstadoTela } from "../utils/lembrarTela";
+import { comSubcategoria, nomeProduto } from "../utils/produtos";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Footer } from "../components/Footer";
@@ -34,7 +35,7 @@ function ProdutoResumo({ item }) {
     >
       <span>{item.produto?.emoji || "📦"}</span>
       <span className="max-w-40 truncate font-medium">
-        {item.produto?.nome || "Produto"}
+        {nomeProduto(item.produto) || "Produto"}
       </span>
       <strong className={abaixoDoMinimo ? "text-red-700" : "text-primary"}>
         {quantidade}
@@ -60,7 +61,7 @@ function ProdutoDetalhe({ item }) {
         <span className="text-3xl">{item.produto?.emoji || "📦"}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold text-gray-900">
-            {item.produto?.nome || "Produto"}
+            {nomeProduto(item.produto) || "Produto"}
           </p>
           {item.produto?.codigo && (
             <p className="text-xs text-gray-500">Código: {item.produto.codigo}</p>
@@ -112,7 +113,7 @@ function MaquinaCard({ maquina }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-bold text-gray-900">
-            {maquina.nome || maquina.codigo}
+            {comSubcategoria(maquina.nome, maquina.produto?.subcategoria) || maquina.codigo}
           </p>
           <p className="text-xs text-gray-500">{maquina.codigo}</p>
         </div>
@@ -380,7 +381,7 @@ export function Estoque() {
           .map((item) => ({
             id: `${loja.id}-${item.produtoId}`,
             lojaNome: ehGaragem(loja) ? "Depósito Principal" : loja.nome,
-            produtoNome: item.produto?.nome || "Produto",
+            produtoNome: nomeProduto(item.produto) || "Produto",
             quantidade: Number(item.quantidade || 0),
             minimo: Number(item.estoqueMinimo || item.produto?.estoqueMinimo || 0),
           })),
@@ -425,7 +426,7 @@ export function Estoque() {
         const existente = estoquePorProduto.get(String(produto.id));
         return {
           produtoId: produto.id,
-          nome: produto.nome,
+          nome: nomeProduto(produto),
           codigo: produto.codigo,
           emoji: produto.emoji,
           quantidade: Number(existente?.quantidade || 0),
@@ -699,7 +700,7 @@ export function Estoque() {
                       >
                         <div>
                           <p className="font-bold text-gray-900">
-                            {maquina.nome || maquina.codigo}
+                            {comSubcategoria(maquina.nome, maquina.produto?.subcategoria) || maquina.codigo}
                           </p>
                           <p className="text-xs text-gray-600">
                             {maquina.lojaNome} · {maquina.codigo}
@@ -1045,7 +1046,7 @@ function ProdutosMovimentacaoEditor({
             <label className="text-sm font-semibold text-gray-700">
               Produto
               <SelectBusca
-                opcoes={produtos.map((produto) => ({ valor: produto.id, rotulo: `${(produto.emoji || "📦") ?? ""} ${(produto.nome) ?? ""}`, detalhe: produto.codigo || undefined }))}
+                opcoes={produtos.map((produto) => ({ valor: produto.id, rotulo: `${(produto.emoji || "📦") ?? ""} ${nomeProduto(produto)}`, detalhe: produto.codigo || undefined }))}
                 valor={item.produtoId}
                 aoMudar={(valorEscolhido) => onChange(index, "produtoId", valorEscolhido)}
                 opcaoVazia="Selecione..."

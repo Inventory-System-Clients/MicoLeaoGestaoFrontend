@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { nomeProduto } from "../utils/produtos";
 import { rotuloMaquina } from "../utils/maquinas";
 import { Link } from "react-router-dom";
 import AlertAdmin from "../components/AlertAdmin";
@@ -101,7 +102,7 @@ function ItemGenerico({ item, tipo }) {
   const maquinaNome = temMaquina ? rotuloMaquina(dadosMaquina, " · ") : "";
   const lojaNome = item.loja?.nome || item.lojaNome || item.maquina?.loja || "";
   const produtoNome =
-    item.produto?.nome || item.produtoNome || item.nomeProduto;
+    nomeProduto(item.produto) || item.produtoNome || item.nomeProduto;
   const data = formatarData(
     item.dataMovimentacao || item.dataColeta || item.createdAt,
   );

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { nomeProduto } from "../utils/produtos";
 import { useLocation } from "react-router-dom";
 import api from "../services/api";
 import { hojeBrasilia } from "../utils/tarefas";
@@ -480,7 +481,7 @@ function LinhaEnvio({ envio, aberto, aoAbrir, aoMudar, aoErro, podeEditar, podeE
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${st.cor}`}>{st.label}</span>
                   </div>
                   <p className="mt-1 text-xs text-gray-600">
-                    {(lacre.itens || []).map((i) => `${i.quantidade}× ${i.produto?.nome || "-"}`).join(", ")}
+                    {(lacre.itens || []).map((i) => `${i.quantidade}× ${nomeProduto(i.produto) || "-"}`).join(", ")}
                   </p>
                   {lacre.status === "CONFERIDO" && (
                     <p className="mt-1 text-xs text-emerald-700">
@@ -726,7 +727,7 @@ function MontarEnvio({ prefill, lojas, pessoas, produtos, transportadores, setTr
               <div className="col-span-8 text-xs font-medium text-gray-700 sm:col-span-6">
                 Prêmio *
                 <SelectBusca
-                  opcoes={produtos.map((p) => ({ valor: p.id, rotulo: p.nome ?? "", detalhe: p.codigo || undefined }))}
+                  opcoes={produtos.map((p) => ({ valor: p.id, rotulo: nomeProduto(p), detalhe: p.codigo || undefined }))}
                   valor={lacre.produtoId}
                   aoMudar={(v) => mudarLacre(indice, "produtoId", v)}
                   opcaoVazia="Escolha"

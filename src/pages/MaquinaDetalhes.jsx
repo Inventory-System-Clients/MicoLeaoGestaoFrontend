@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { nomeProduto } from "../utils/produtos";
 import { rotuloMaquina } from "../utils/maquinas";
 import { hojeBrasilia } from "../utils/dataBrasilia";
 import { useNavigate, useParams } from "react-router-dom";
@@ -455,7 +456,7 @@ export function MaquinaDetalhes() {
                 {produtoAtual ? (
                   <span>
                     {produtoAtual.emoji ? `${produtoAtual.emoji} ` : ""}
-                    {produtoAtual.nome}
+                    {nomeProduto(produtoAtual)}
                   </span>
                 ) : (
                   maquina.nome || "-"

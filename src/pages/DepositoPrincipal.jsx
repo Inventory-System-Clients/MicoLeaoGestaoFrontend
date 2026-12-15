@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { nomeProduto } from "../utils/produtos";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
@@ -97,7 +98,7 @@ function EditarComposicao({ inicial, produtos, insumos, pecas, onFechar, onSalvo
   const [salvando, setSalvando] = useState(false);
   const opcoes = useMemo(
     () => ({
-      PRODUTO: produtos.map((p) => ({ valor: p.id, rotulo: `${p.emoji || ""} ${p.nome}`.trim(), detalhe: p.codigo || "", custo: p.custoUnitario })),
+      PRODUTO: produtos.map((p) => ({ valor: p.id, rotulo: `${p.emoji || ""} ${nomeProduto(p)}`.trim(), detalhe: p.codigo || "", custo: p.custoUnitario })),
       INSUMO: insumos.map((i) => ({ valor: i.id, rotulo: i.nome, detalhe: `${Number(i.quantidadeEstoque || 0)} ${i.unidade || ""}`.trim(), custo: i.custoUnitarioUltimo, unidade: i.unidade })),
       PECA: pecas.map((p) => ({ valor: p.id, rotulo: p.nome, detalhe: `${p.codigo || ""} · ${p.quantidadeEstoque || 0} no depósito`, custo: p.custoUnitario, unidade: p.unidade })),
     }),
@@ -130,7 +131,7 @@ function EditarComposicao({ inicial, produtos, insumos, pecas, onFechar, onSalvo
         <div>
           <p className="mb-1 text-sm font-bold text-gray-700">Produto montado (o que sai pronto) *</p>
           {inicial ? (
-            <p className="rounded-lg bg-gray-50 p-2 text-sm font-semibold">{inicial.produto.emoji} {inicial.produto.nome}</p>
+            <p className="rounded-lg bg-gray-50 p-2 text-sm font-semibold">{inicial.produto.emoji} {nomeProduto(inicial.produto)}</p>
           ) : (
             <SelectBusca opcoes={opcoes} valor={produtoId} aoMudar={(v) => setProdutoId(v || "")} placeholder="Buscar produto..." />
           )}
@@ -229,7 +230,7 @@ function Montar({ composicao, saldo, onFechar, onMontou }) {
   };
 
   return (
-    <Modal isOpen onClose={() => !salvando && onFechar()} title={`🧩 Montar ${composicao.produto.nome}`} size="md">
+    <Modal isOpen onClose={() => !salvando && onFechar()} title={`🧩 Montar ${nomeProduto(composicao.produto)}`} size="md">
       <form onSubmit={montar} className="space-y-4">
         <label className="block text-sm font-bold text-gray-700">
           Quantas unidades? *
@@ -247,7 +248,7 @@ function Montar({ composicao, saldo, onFechar, onMontou }) {
               </p>
             );
           })}
-          <p className="mt-2 text-gray-700">Entra: <b>{qtd}x {composicao.produto.nome}</b> com custo de <b>{reais(composicao.custoUnitario)}</b> cada.</p>
+          <p className="mt-2 text-gray-700">Entra: <b>{qtd}x {nomeProduto(composicao.produto)}</b> com custo de <b>{reais(composicao.custoUnitario)}</b> cada.</p>
         </div>
         <label className="block text-sm font-bold text-gray-700">
           Observação
@@ -463,7 +464,7 @@ export default function DepositoPrincipal() {
                         <div key={c.produto.id} className="rounded-xl border border-gray-200 bg-white p-3">
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <p className="font-bold text-gray-900">{c.produto.emoji} {c.produto.nome}</p>
+                              <p className="font-bold text-gray-900">{c.produto.emoji} {nomeProduto(c.produto)}</p>
                               <p className="text-xs text-gray-500">No depósito: {numero(estoquePorProduto.get(c.produto.id) || 0)}{verCusto ? ` · custo ${reais(c.custoUnitario)}` : ""}</p>
                             </div>
                             <div className="flex gap-1">
@@ -491,7 +492,7 @@ export default function DepositoPrincipal() {
                       linhas={montagens.filter((m) => !b || contem(m.produto?.nome, b))}
                       colunas={[
                         { rotulo: "Quando", valor: (m) => dataHora(m.created_at || m.createdAt) },
-                        { rotulo: "Produto", valor: (m) => <b>{m.quantidade}x {m.produto?.emoji} {m.produto?.nome}</b> },
+                        { rotulo: "Produto", valor: (m) => <b>{m.quantidade}x {m.produto?.emoji} {nomeProduto(m.produto)}</b> },
                         { rotulo: "Itens usados", valor: (m) => (m.itens || []).map((i) => `${numero(i.quantidade)} ${i.unidade || "un"} ${i.nome}`).join(", ") },
                         ...(verCusto ? [{ rotulo: "Custo un.", direita: true, valor: (m) => reais(m.custoUnitario) }] : []),
                         { rotulo: "Quem", valor: (m) => m.usuario?.nome || "—" },

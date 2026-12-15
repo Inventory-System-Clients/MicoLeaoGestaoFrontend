@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { nomeProduto } from "../utils/produtos";
 import api from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
 import { Navbar } from "../components/Navbar";
@@ -158,7 +159,7 @@ export default function ConferenciaLacre() {
                     {lacre.itens
                       .map(
                         (item) =>
-                          `${item.quantidade}x ${item.produto?.nome || "-"}`,
+                          `${item.quantidade}x ${nomeProduto(item.produto) || "-"}`,
                       )
                       .join(", ")}
                   </p>

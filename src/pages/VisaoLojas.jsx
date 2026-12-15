@@ -1,4 +1,5 @@
 import { useEstadoTela } from "../utils/lembrarTela";
+import { nomeProduto } from "../utils/produtos";
 import { useEffect, useMemo, useState } from "react";
 import { Paginacao, usePaginacao } from "../components/Paginacao";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -856,7 +857,7 @@ export function VisaoLojas() {
                         key={`${item.loja.id}-${estoque.produtoId}`}
                         className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-amber-800"
                       >
-                        {estoque.produto?.emoji || "•"} {estoque.produto?.nome || "Produto"}:{" "}
+                        {estoque.produto?.emoji || "•"} {nomeProduto(estoque.produto) || "Produto"}:{" "}
                         {estoque.quantidade}/{estoque.estoqueMinimo || estoque.produto?.estoqueMinimo || 0}
                       </span>
                     ))}

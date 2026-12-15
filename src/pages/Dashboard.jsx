@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useCallback, useRef } from "react";
+import { nomeProduto } from "../utils/produtos";
 import { Link, useNavigate } from "react-router-dom";
 
 import api from "../services/api";
@@ -1413,7 +1414,7 @@ export function Dashboard() {
                   return `
                     <tr ${abaixo ? 'class="alerta"' : ""}>
                       <td>${item.produto.emoji || "📦"} ${
-                        item.produto.nome
+                        nomeProduto(item.produto)
                       }</td>
                       <td>${item.produto.codigo || "-"}</td>
                       <td>${item.quantidade}</td>
@@ -1446,7 +1447,7 @@ export function Dashboard() {
                     return `
                       <tr>
                         <td>${item.produto.emoji || "📦"} ${
-                          item.produto.nome
+                          nomeProduto(item.produto)
                         }</td>
                         <td>${item.quantidade}</td>
                         <td>${item.estoqueMinimo}</td>
@@ -1638,7 +1639,7 @@ export function Dashboard() {
                       <tr>
                         <td>
                           <strong>${item.produto.emoji || "📦"} ${
-                            item.produto.nome
+                            nomeProduto(item.produto)
                           }</strong><br>
                           <small>Cód: ${item.produto.codigo || "-"}</small>
                         </td>
@@ -2949,7 +2950,7 @@ export function Dashboard() {
                             {alerta.produto.emoji || "📦"}
                           </span>
                           <span className="font-bold text-lg text-gray-900">
-                            {alerta.produto.nome}
+                            {nomeProduto(alerta.produto)}
                           </span>
                         </div>
                         <p className="text-sm text-gray-600 flex items-center gap-1">

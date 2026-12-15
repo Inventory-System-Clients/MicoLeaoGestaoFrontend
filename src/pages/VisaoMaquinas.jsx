@@ -1,4 +1,5 @@
 import { useEstadoTela } from "../utils/lembrarTela";
+import { comSubcategoria } from "../utils/produtos";
 import { useEffect, useMemo, useState } from "react";
 import { Paginacao, usePaginacao } from "../components/Paginacao";
 import { useNavigate } from "react-router-dom";
@@ -231,6 +232,7 @@ export function VisaoMaquinas() {
         [
           item.maquina.codigo,
           item.maquina.nome,
+          item.maquina.produto?.subcategoria,
           item.maquina.tipo,
           lojaNome,
         ]
@@ -576,7 +578,7 @@ export function VisaoMaquinas() {
                   <p className="text-xs font-bold uppercase text-gray-500">Produto</p>
                   <p className="mt-1 font-bold text-gray-900">
                     {/* Produto da máquina (campo nome; muda a cada abastecimento) */}
-                    {item.maquina.entregaPremio === false ? "Sem prêmio" : item.maquina.nome || "-"}
+                    {item.maquina.entregaPremio === false ? "Sem prêmio" : comSubcategoria(item.maquina.nome, item.maquina.produto?.subcategoria) || "-"}
                     {(item.maquina.produtosDaMaquina || []).length > 1 && (
                       <span className="ml-1 text-xs font-semibold text-gray-500">
                         +{item.maquina.produtosDaMaquina.length - 1} produto(s)

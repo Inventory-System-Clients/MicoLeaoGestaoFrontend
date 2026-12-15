@@ -1,4 +1,5 @@
 import api from "../services/api";
+import { nomeProduto } from "../utils/produtos";
 import { confirmar, erro } from "../utils/alerts";
 
 export default function TabelaMovimentacoesEstoqueDeLoja({
@@ -130,8 +131,8 @@ export default function TabelaMovimentacoesEstoqueDeLoja({
 
                           const emojiDisplay = produtoRenderizado?.emoji || "📦";
                           const nomeDisplay =
-                            produtoRenderizado?.nome ||
-                            prod.produto?.nome ||
+                            nomeProduto(produtoRenderizado) ||
+                            nomeProduto(prod.produto) ||
                             prod.produtoId ||
                             "Desconhecido";
 

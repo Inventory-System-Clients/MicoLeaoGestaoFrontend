@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { nomeProduto } from "../utils/produtos";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
@@ -118,7 +119,7 @@ const normalizeAnaliseEvento = (evento) => {
     produtoNome:
       evento.produtoNome ||
       evento.produto_nome ||
-      evento.produto?.nome ||
+      nomeProduto(evento.produto) ||
       `Produto ${getProdutoId(evento) || "-"}`,
     produtoEmoji: evento.produtoEmoji || evento.produto_emoji || evento.produto?.emoji || "",
     quantidade,
@@ -393,7 +394,7 @@ export function AnaliseEstoque() {
           impactoLoja: isEntrada ? toNumber(item.quantidade) : -toNumber(item.quantidade),
           produtoId,
           produtoNome:
-            produto?.nome || item.produtoNome || item.nome || `Produto ${produtoId || "-"}`,
+            nomeProduto(produto) || item.produtoNome || item.nome || `Produto ${produtoId || "-"}`,
           produtoEmoji: produto?.emoji || item.produto?.emoji || "",
           quantidade: toNumber(item.quantidade),
           data: getDateValue(mov),
@@ -427,7 +428,7 @@ export function AnaliseEstoque() {
         const base = {
           produtoId,
           produtoNome:
-            produto?.nome ||
+            nomeProduto(produto) ||
             detalhe.produtoNome ||
             detalhe.nome ||
             `Produto ${produtoId || "-"}`,
@@ -525,7 +526,7 @@ export function AnaliseEstoque() {
         impactoLoja: delta,
         produtoId,
         produtoNome:
-          produto?.nome || item?.produtoNome || log?.produtoNome || `Produto ${produtoId}`,
+          nomeProduto(produto) || item?.produtoNome || log?.produtoNome || `Produto ${produtoId}`,
         produtoEmoji: produto?.emoji || "",
         quantidade: Math.abs(delta),
         quantidadeAnterior: anterior,
@@ -628,7 +629,7 @@ export function AnaliseEstoque() {
         resumo.set(key, {
           produtoId,
           produtoNome:
-            produto.nome ||
+            nomeProduto(produto) ||
             fallback.produtoNome ||
             fallback.nome ||
             `Produto ${produtoId || "-"}`,
