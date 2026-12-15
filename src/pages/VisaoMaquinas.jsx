@@ -175,7 +175,7 @@ export function VisaoMaquinas() {
     const confirmado = await confirmar({
       title: inativa ? "Excluir máquina de vez?" : "Desativar máquina?",
       text: inativa
-        ? `${maquina.codigo || ""} ${maquina.nome || ""} será excluída permanentemente.`
+        ? `${maquina.codigo || ""} ${maquina.nome || ""} sai do sistema. Se ela já tem histórico (movimentações, dinheiro), ele continua nos relatórios.`
         : `${maquina.codigo || ""} ${maquina.nome || ""} fica inativa. Para excluir de vez, use o botão de novo depois.`,
       confirmButtonText: inativa ? "Excluir de vez" : "Desativar",
     });
@@ -185,8 +185,10 @@ export function VisaoMaquinas() {
       const response = await api.delete(`/maquinas/${maquina.id}`);
       setSuccess(
         response.data?.permanentDelete
-          ? "✅ Máquina excluída permanentemente."
-          : "⚠️ Máquina desativada.",
+          ? response.data?.manteveHistorico
+            ? "✅ Máquina excluída. O histórico dela continua nos relatórios."
+            : "✅ Máquina excluída permanentemente."
+          : "⚠️ Máquina desativada. Para excluir, clique em Excluir de vez.",
       );
       setRecarregar((n) => n + 1);
     } catch (err) {
