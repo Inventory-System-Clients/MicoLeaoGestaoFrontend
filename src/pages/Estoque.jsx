@@ -348,6 +348,14 @@ export function Estoque() {
     [maquinas, filtroLoja],
   );
   const garagem = useMemo(() => lojasVisiveis.find(ehGaragem), [lojasVisiveis]);
+  // Pesquisa achou produto cadastrado que não está no Depósito Principal:
+  // mostra para adicionar lá (sem isso o produto novo não aparecia em lugar nenhum)
+  const produtosForaDoDeposito = useMemo(() => {
+    if (!termoBusca) return [];
+    const deposito = lojas.find(ehGaragem);
+    const noDeposito = new Set((deposito?.estoque || []).filter(itemAtivo).map((item) => String(item.produtoId)));
+    return produtos.filter((produto) => produto.ativo !== false && produtoBate(produto, termoBusca) && !noDeposito.has(String(produto.id)));
+  }, [produtos, lojas, termoBusca]);
   // Movimentação usa sempre a lista completa (não depende do filtro/pesquisa da tela)
   const depositoPrincipal = useMemo(() => lojas.find(ehGaragem), [lojas]);
   // Origem: qualquer loja com estoque próprio (quem usa o de outra movimenta o da dona)
@@ -413,12 +421,15 @@ export function Estoque() {
     setExpandidos((atual) => ({ ...atual, [lojaId]: !atual[lojaId] }));
   };
 
-  const abrirEdicaoEstoque = (loja) => {
+  // Abre sempre com o estoque COMPLETO da loja (o da tela pode estar
+  // filtrado pela pesquisa: salvar com ele zerava os outros produtos)
+  const abrirEdicaoEstoque = (lojaDaTela, buscaInicial = "") => {
+    const loja = lojas.find((l) => String(l.id) === String(lojaDaTela.id)) || lojaDaTela;
     const estoquePorProduto = new Map(
       (loja.estoque || []).map((item) => [String(item.produtoId), item]),
     );
 
-    setBuscaEdicao("");
+    setBuscaEdicao(buscaInicial);
     setEstoqueEditando({
       lojaId: loja.id,
       lojaNome: loja.nome,
@@ -754,10 +765,35 @@ export function Estoque() {
         </section>
 
         <div className="space-y-5">
-          {termoBusca && lojasVisiveis.length === 0 && (
+          {termoBusca && lojasVisiveis.length === 0 && produtosForaDoDeposito.length === 0 && (
             <p className="rounded-lg border border-orange-200 bg-white p-6 text-center text-gray-600">
               Nenhum estoque tem produto que corresponda a "{busca.trim()}".
             </p>
+          )}
+          {produtosForaDoDeposito.length > 0 && depositoPrincipal && (
+            <div className="rounded-xl border-2 border-dashed border-orange-300 bg-white p-4">
+              <p className="text-sm font-bold text-gray-800">
+                {produtosForaDoDeposito.length === 1
+                  ? "Este produto ainda não está no Depósito Principal:"
+                  : `${produtosForaDoDeposito.length} produtos ainda não estão no Depósito Principal:`}
+              </p>
+              <ul className="mt-2 space-y-1 text-sm text-gray-700">
+                {produtosForaDoDeposito.slice(0, 5).map((produto) => (
+                  <li key={produto.id}>
+                    {produto.emoji || "📦"} <b>{nomeProduto(produto)}</b>
+                    {produto.codigo ? <span className="text-xs text-gray-500"> · {produto.codigo}</span> : null}
+                  </li>
+                ))}
+                {produtosForaDoDeposito.length > 5 && <li className="text-xs text-gray-500">e mais {produtosForaDoDeposito.length - 5}...</li>}
+              </ul>
+              <button
+                type="button"
+                className="btn-primary mt-3 text-sm"
+                onClick={() => abrirEdicaoEstoque(depositoPrincipal, busca.trim())}
+              >
+                ➕ Adicionar no Depósito Principal
+              </button>
+            </div>
           )}
           {garagem && (
             <DepositoCard
