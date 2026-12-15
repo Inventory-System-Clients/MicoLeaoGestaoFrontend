@@ -171,7 +171,8 @@ export function MaquinaForm() {
         statusOperacao:
           !lojaIdAtual && statusAtual === "EM_OPERACAO" ? "PARADA" : statusAtual,
         motivoParada: response.data.motivoParada || "",
-        capacidadePadrao: response.data.capacidadePadrao || "",
+        // ?? e não ||: capacidade 0 é válida e não pode virar campo vazio
+        capacidadePadrao: response.data.capacidadePadrao ?? "",
         custoAquisicao: numeroParaCentavos(response.data.custoAquisicao),
         geradoraReceita:
           response.data.geradoraReceita === undefined || response.data.geradoraReceita
@@ -239,6 +240,8 @@ export function MaquinaForm() {
       novosDados.jogadasBoasPorPelucia = "";
       novosDados.variosProdutos = false;
       novosDados.produtosDaMaquina = [];
+      // Sem prêmio: capacidade 0 (os prêmios na máquina o servidor zera ao salvar)
+      novosDados.capacidadePadrao = "0";
     }
     // Mais de um produto: começa com o produto que já estava escolhido
     if (name === "variosProdutos") {
@@ -652,7 +655,8 @@ export function MaquinaForm() {
                     </label>
                     {formData.semPremio && (
                       <p className="text-xs text-gray-500 mt-1">
-                        Na movimentação ela não terá abastecimento nem contador OUT
+                        Na movimentação ela não terá abastecimento nem contador OUT.
+                        Capacidade e prêmios na máquina ficam em 0.
                       </p>
                     )}
                   </div>

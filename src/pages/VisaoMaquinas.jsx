@@ -301,8 +301,10 @@ export function VisaoMaquinas() {
     setAjustando({
       id: item.maquina.id,
       codigo: item.maquina.codigo,
-      capacidadePadrao: String(item.maquina.capacidadePadrao ?? ""),
-      quantidadeAtual: String(item.estoqueAtual ?? 0),
+      // Máquina que não libera prêmio: capacidade e prêmios sempre 0
+      semPremio: item.maquina.entregaPremio === false,
+      capacidadePadrao: item.maquina.entregaPremio === false ? "0" : String(item.maquina.capacidadePadrao ?? ""),
+      quantidadeAtual: item.maquina.entregaPremio === false ? "0" : String(item.estoqueAtual ?? 0),
       quantidadeOriginal: item.estoqueAtual ?? 0,
     });
   };
@@ -673,8 +675,9 @@ export function VisaoMaquinas() {
                 Capacidade padrão
                 <input
                   type="number"
-                  min="1"
+                  min="0"
                   value={ajustando.capacidadePadrao}
+                  disabled={ajustando.semPremio}
                   onChange={(e) => setAjustando((a) => ({ ...a, capacidadePadrao: e.target.value }))}
                   className="input-field mt-1"
                   required
@@ -686,13 +689,20 @@ export function VisaoMaquinas() {
                   type="number"
                   min="0"
                   value={ajustando.quantidadeAtual}
+                  disabled={ajustando.semPremio}
                   onChange={(e) => setAjustando((a) => ({ ...a, quantidadeAtual: e.target.value }))}
                   className="input-field mt-1"
                   required
                 />
               </label>
             </div>
-            {Number(ajustando.quantidadeAtual) > Number(ajustando.capacidadePadrao) && (
+            {ajustando.semPremio && (
+              <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800">
+                Esta máquina não libera prêmio automático: capacidade e prêmios ficam em 0.
+              </p>
+            )}
+            {Number(ajustando.capacidadePadrao) > 0 &&
+              Number(ajustando.quantidadeAtual) > Number(ajustando.capacidadePadrao) && (
               <p className="rounded-lg bg-red-50 p-2 text-sm font-semibold text-red-700">
                 ⚠️ A quantidade passa do padrão em {Number(ajustando.quantidadeAtual) - Number(ajustando.capacidadePadrao)}.
               </p>
