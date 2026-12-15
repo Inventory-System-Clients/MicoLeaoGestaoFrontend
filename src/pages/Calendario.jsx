@@ -5,6 +5,7 @@ import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { PageHeader, Modal } from "../components/UIComponents";
 import { TarefaForm } from "../components/TarefaForm";
+import { SeloUrgencia, URGENCIAS, bordaUrgencia } from "../components/Urgencia";
 import {
   CATEGORIAS_CALENDARIO,
   CORES_PERIODO,
@@ -20,6 +21,7 @@ import {
 // agendar tarefa num dia, ou a partir de um item (pagar a conta, trocar o
 // extintor, renovar o contrato).
 
+const FECHADOS = ["FEITA", "CANCELADA", "CONCLUIDA", "FINALIZADA"];
 const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const CHAVE_FILTROS = "calendario.filtros";
 
@@ -179,10 +181,14 @@ function ItemDoDia({ evento, onAgendar, onPeriodo }) {
           : null;
 
   return (
-    <li className={`rounded-lg border px-3 py-2 ${categoria.cor} ${evento.atrasada ? "ring-1 ring-red-400" : ""}`}>
+    <li
+      className={`rounded-lg border px-3 py-2 ${categoria.cor} ${evento.atrasada ? "ring-1 ring-red-400" : ""}`}
+      style={evento.urgencia ? bordaUrgencia(evento.urgencia) : undefined}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-semibold">
+            {evento.urgencia && <SeloUrgencia valor={evento.urgencia} className="mr-1" />}
             <span className="mr-1">{categoria.icone}</span>
             {evento.titulo}
           </p>
@@ -376,6 +382,10 @@ export function Calendario() {
                 const outros = lista.filter((evento) => evento.categoria !== "periodo");
                 const foraDoMes = dia.slice(0, 7) !== mes;
                 const atrasado = outros.some((evento) => evento.atrasada);
+                // Bolinhas de urgência do dia (só o que ainda está aberto)
+                const urgenciasDoDia = URGENCIAS.filter((u) =>
+                  outros.some((evento) => evento.urgencia === u.valor && !FECHADOS.includes(evento.status)),
+                ).reverse();
                 return (
                   <button
                     key={dia}
@@ -403,11 +413,19 @@ export function Calendario() {
                         {outros.length}
                       </span>
                     )}
+                    {urgenciasDoDia.length > 0 && (
+                      <span className="mt-0.5 flex gap-0.5 sm:hidden" title="Urgência das tarefas do dia">
+                        {urgenciasDoDia.map((u) => (
+                          <span key={u.valor} className="h-2 w-2 rounded-full" style={{ backgroundColor: u.cor }} />
+                        ))}
+                      </span>
+                    )}
                     <span className="hidden sm:block">
                       {outros.slice(0, 3).map((evento) => (
                         <span
                           key={evento.id}
                           className={`mt-0.5 block truncate rounded border px-1 text-[10px] font-semibold ${(CATEGORIAS_CALENDARIO[evento.categoria] || CATEGORIAS_CALENDARIO.tarefa).cor} ${evento.atrasada ? "ring-1 ring-red-400" : ""} ${evento.status === "FEITA" || evento.status === "PAGA" ? "line-through opacity-60" : ""}`}
+                          style={evento.urgencia ? { borderLeft: `4px solid ${URGENCIAS.find((u) => u.valor === evento.urgencia)?.cor || "#16a34a"}` } : undefined}
                         >
                           {(CATEGORIAS_CALENDARIO[evento.categoria] || {}).icone} {evento.titulo}
                         </span>

@@ -4,8 +4,11 @@ import api from "../services/api";
 import { Modal } from "./UIComponents";
 import { SeletorPessoas } from "./SeletorPessoas";
 import { CampoDinheiro } from "./CampoDinheiro";
+import { SeloUrgencia, SeletorUrgencia, URGENCIAS, bordaUrgencia } from "./Urgencia";
 import { ICONE_TIPO, TIPOS_SEM_ACAO, dataBr, linkDoLugar, mensagemDeErro } from "../utils/tarefas";
 import { ABERTAS, STATUS_AGENDA, diaCompleto, horaBr, somarDias } from "../utils/agenda";
+
+const urgenciaNome = (valor) => ({ MEDIA: "média", ALTA: "alta" })[valor] || "baixa";
 
 // Agenda do dia (página de Rotas): cartão da tarefa, detalhes da visita e as
 // janelas de mudar dia / feito / recusar / editar / cancelar.
@@ -203,6 +206,7 @@ export function CartaoAgenda({
   descer,
 }) {
   const [verHistorico, setVerHistorico] = useState(false);
+  const [trocarUrgencia, setTrocarUrgencia] = useState(false);
   const [sobre, setSobre] = useState(false);
   const status = STATUS_AGENDA[tarefa.status] || STATUS_AGENDA.ACEITA;
   const icone = ICONE_TIPO[tarefa.tipo] || "📝";
@@ -246,9 +250,11 @@ export function CartaoAgenda({
         className={`group w-full rounded-lg border border-gray-100 border-l-4 bg-white px-2 py-1.5 text-left shadow-sm transition hover:shadow ${status.borda} ${
           feita ? "opacity-60" : ""
         } ${arrastavel ? "cursor-grab active:cursor-grabbing" : ""}`}
-        title={`${tarefa.titulo} · ${status.nome}`}
+        title={`${tarefa.titulo} · ${status.nome} · urgência ${urgenciaNome(tarefa.urgencia)}`}
+        style={bordaUrgencia(tarefa.urgencia)}
       >
         <span className="flex items-start gap-1 text-xs">
+          <SeloUrgencia valor={tarefa.urgencia} curto className="!px-1 !py-0 text-[10px]" />
           <span>{icone}</span>
           <span className={`line-clamp-2 flex-1 font-semibold text-gray-800 ${feita ? "line-through" : ""}`}>
             {tarefa.hora ? <b className="text-gray-500">{tarefa.hora} </b> : null}
@@ -273,6 +279,7 @@ export function CartaoAgenda({
       className={`rounded-2xl border border-gray-100 border-l-4 bg-white p-3 shadow-sm transition ${status.borda} ${sobre ? "ring-2 ring-primary" : ""} ${
         feita ? "bg-gray-50/80" : ""
       }`}
+      style={bordaUrgencia(tarefa.urgencia)}
     >
       <div className="flex items-start gap-2" {...arrasto}>
         {arrastavel && (
@@ -283,6 +290,13 @@ export function CartaoAgenda({
         <span className="text-2xl leading-none">{icone}</span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
+            {tarefa.pode?.urgencia ? (
+              <button type="button" onClick={() => setTrocarUrgencia((v) => !v)} title="Mudar a urgência">
+                <SeloUrgencia valor={tarefa.urgencia} />
+              </button>
+            ) : (
+              <SeloUrgencia valor={tarefa.urgencia} />
+            )}
             {tarefa.hora && <span className="rounded bg-gray-900 px-1.5 py-0.5 text-xs font-black text-white">{tarefa.hora}</span>}
             <h4 className={`font-black text-gray-900 ${feita ? "text-gray-500 line-through" : ""}`}>{tarefa.titulo}</h4>
           </div>
@@ -296,6 +310,26 @@ export function CartaoAgenda({
         </div>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black ${status.classe}`}>{status.nome}</span>
       </div>
+
+      {trocarUrgencia && tarefa.pode?.urgencia && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg bg-gray-50 px-2 py-1.5 text-xs">
+          <span className="font-semibold text-gray-600">Urgência:</span>
+          {URGENCIAS.map((u) => (
+            <button
+              key={u.valor}
+              type="button"
+              disabled={ocupado}
+              onClick={() => {
+                setTrocarUrgencia(false);
+                if (u.valor !== (tarefa.urgencia || "BAIXA")) aoAgir("urgencia", tarefa, u.valor);
+              }}
+              className={`rounded-full border px-2 py-0.5 font-bold ${u.fundo} ${u.valor === (tarefa.urgencia || "BAIXA") ? "ring-2 ring-offset-1" : "opacity-70"}`}
+            >
+              {u.bolinha} {u.nome}
+            </button>
+          ))}
+        </div>
+      )}
 
       {tarefa.origemNome && (
         <p className="mt-2 flex flex-wrap items-center gap-1 text-xs text-indigo-800">
@@ -491,6 +525,7 @@ export function ModalAcaoAgenda({ acao, tarefa, onFechar, onFeito }) {
         data: tarefa.data,
         dataFim: tarefa.dataFim || "",
         hora: tarefa.hora || "",
+        urgencia: tarefa.urgencia || "BAIXA",
         responsaveisIds: tarefa.pessoasIds || (tarefa.responsavelId ? [tarefa.responsavelId] : []),
       });
       api
@@ -571,6 +606,7 @@ export function ModalAcaoAgenda({ acao, tarefa, onFechar, onFeito }) {
               Título
               <input className="input-field mt-1" required maxLength={200} value={campos.titulo || ""} onChange={(e) => mudar("titulo", e.target.value)} />
             </label>
+            <SeletorUrgencia valor={campos.urgencia} aoMudar={(v) => mudar("urgencia", v)} />
             {fechada ? (
               <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">Tarefa já {tarefa.status === "FEITA" ? "feita" : "cancelada"}: só o título e os detalhes mudam.</p>
             ) : (

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { SeletorUrgencia } from "./Urgencia";
 import { rotuloMaquina } from "../utils/maquinas";
 import api from "../services/api";
 import { Modal } from "./UIComponents";
@@ -13,7 +14,7 @@ import { CampoDinheiro } from "./CampoDinheiro";
 // O tipo escolhido define o que acontece sozinho no "Feito".
 
 // responsaveisIds: várias pessoas (vazio = ninguém em especial)
-const VAZIO = { titulo: "", descricao: "", tipo: "LIVRE", dados: {}, data: "", dataFim: "", hora: "", responsaveisIds: [] };
+const VAZIO = { titulo: "", descricao: "", tipo: "LIVRE", dados: {}, data: "", dataFim: "", hora: "", urgencia: "BAIXA", responsaveisIds: [] };
 // Tipos que podem se repetir (agenda do dia)
 const TIPOS_QUE_REPETEM = ["LIVRE", "VISITAR_LOJA", "IR_LOCAL"];
 const DIAS_SEMANA = [
@@ -95,6 +96,7 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial, permitirRepetir
             dados: form.dados,
             responsaveisIds: form.responsaveisIds,
             hora: form.hora,
+            urgencia: form.urgencia,
             diasSemana: repetir.diasSemana,
             dataInicio: form.data,
             dataFim: repetir.ate || null,
@@ -411,6 +413,8 @@ export function TarefaForm({ aberto, onFechar, onSalva, inicial, permitirRepetir
               </div>
             )}
           </div>
+
+          <SeletorUrgencia valor={form.urgencia} aoMudar={(v) => mudar("urgencia", v)} />
 
           <label className="block text-sm font-semibold text-gray-700">
             Detalhes

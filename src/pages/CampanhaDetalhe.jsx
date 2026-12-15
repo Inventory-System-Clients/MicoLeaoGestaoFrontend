@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
+import { SeloUrgencia } from "../components/Urgencia";
 import { AlertBox, Badge, ConfirmDialog, Modal } from "../components/UIComponents";
 import { PageLoader } from "../components/Loading";
 import { SelectBusca } from "../components/SelectBusca";
@@ -1002,6 +1003,7 @@ export function CampanhaDetalhe() {
               {campanha.tarefas.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span>
+                    <SeloUrgencia valor={t.urgencia} curto className="mr-1" />
                     <span className={t.status === "FEITA" ? "line-through text-gray-500" : "font-medium"}>{t.titulo}</span>
                     <span className="ml-2 text-xs text-gray-500">
                       {dataBr(t.data)}

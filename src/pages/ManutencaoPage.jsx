@@ -19,6 +19,7 @@ import {
   situacaoCompraPeca,
 } from "../utils/manutencao";
 import { CampoDinheiro } from "../components/CampoDinheiro";
+import { SeloUrgencia, SeletorUrgencia, bordaUrgencia } from "../components/Urgencia";
 import { hojeBrasilia } from "../utils/dataBrasilia";
 
 // Manutenção: qualquer um solicita; Cadastro/admin autoriza mandando para um
@@ -38,6 +39,7 @@ const FORM_VAZIO = {
   descricao: "",
   tipoProblema: "",
   prazo: "",
+  urgencia: "BAIXA",
   destinoTipo: "setor",
   setor: "",
   destinatariosIds: [],
@@ -347,6 +349,7 @@ Não dá para desfazer.`,
         maquinaId: form.maquinaId || null,
         tipoProblema: form.tipoProblema || null,
         prazo: form.prazo || null,
+        urgencia: form.urgencia || "BAIXA",
         setor: podeAutorizar && form.destinoTipo === "setor" ? form.setor : null,
         destinatariosIds: podeAutorizar && form.destinoTipo === "pessoa" ? form.destinatariosIds : [],
       });
@@ -551,6 +554,7 @@ Não dá para desfazer.`,
                 Prazo (opcional)
                 <input type="date" value={form.prazo} onChange={(e) => setForm((f) => ({ ...f, prazo: e.target.value }))} className="input-field w-auto" />
               </label>
+              <SeletorUrgencia valor={form.urgencia} aoMudar={(v) => setForm((f) => ({ ...f, urgencia: v }))} />
             </section>
 
             {podeAutorizar ? (
@@ -677,10 +681,12 @@ Não dá para desfazer.`,
                 key={m.id}
                 id={`manutencao-${m.id}`}
                 className={`rounded-2xl border border-l-4 border-gray-100 bg-white p-4 shadow-sm ${info.borda} ${destacada === m.id ? "ring-2 ring-primary" : ""}`}
+                style={bordaUrgencia(m.urgencia)}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <SeloUrgencia valor={m.urgencia} />
                       <span className={`rounded-full border px-2.5 py-0.5 text-xs font-black ${info.classe}`}>
                         {info.icone} {info.rotulo}
                       </span>
@@ -838,7 +844,7 @@ Não dá para desfazer.`,
                   {acoesM.podeEditar && (
                     <button
                       type="button"
-                      onClick={() => abrirModal("editar", m, { titulo: m.titulo, descricao: m.descricao, tipoProblema: m.tipoProblema || "", prazo: m.prazo || "" })}
+                      onClick={() => abrirModal("editar", m, { titulo: m.titulo, descricao: m.descricao, tipoProblema: m.tipoProblema || "", prazo: m.prazo || "", urgencia: m.urgencia || "BAIXA" })}
                       className="btn-secondary px-3 py-2 text-sm"
                     >
                       ✏️ Editar
@@ -966,7 +972,7 @@ Não dá para desfazer.`,
               if (tipo === "ocorrencia")
                 acao(m, "ocorrencias", { descricao: dados.descricao, maquinaId: dados.maquinaId || null, tipoProblema: dados.tipoProblema || null }, "Ocorrência juntada. ✅");
               if (tipo === "editar")
-                acao(m, "", { titulo: dados.titulo, descricao: dados.descricao, tipoProblema: dados.tipoProblema || null, prazo: dados.prazo || null }, "Manutenção atualizada.", "put");
+                acao(m, "", { titulo: dados.titulo, descricao: dados.descricao, tipoProblema: dados.tipoProblema || null, prazo: dados.prazo || null, urgencia: dados.urgencia || "BAIXA" }, "Manutenção atualizada.", "put");
               if (tipo === "pecas") {
                 if (dados.modo === "compra")
                   acao(
@@ -1143,6 +1149,7 @@ Não dá para desfazer.`,
                   Prazo
                   <input type="date" value={modal.dados.prazo || ""} onChange={(e) => mudarModal("prazo", e.target.value)} className="input-field w-auto" />
                 </label>
+                <SeletorUrgencia valor={modal.dados.urgencia} aoMudar={(v) => mudarModal("urgencia", v)} />
               </>
             )}
             {modal.tipo === "pecas" && (() => {

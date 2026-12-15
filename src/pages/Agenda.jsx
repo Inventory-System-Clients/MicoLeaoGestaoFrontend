@@ -8,6 +8,7 @@ import { SelectBusca } from "../components/SelectBusca";
 import { PontoRapido } from "../components/PontoRapido";
 import { TarefaForm } from "../components/TarefaForm";
 import { CartaoAgenda, ModalAcaoAgenda, ModalMudarDia } from "../components/AgendaTarefa";
+import { SeloUrgencia, bordaUrgencia } from "../components/Urgencia";
 import {
   ABERTAS,
   DIAS_CURTOS,
@@ -173,6 +174,8 @@ export function Agenda() {
         return rodar(() => api.post(`/tarefas/${extra.tarefaId}/feito`, {}), `Malote ${rotuloMalote(extra)} recolhido. 👜`);
       case "praHoje":
         return levarParaDia(tarefa, hoje);
+      case "urgencia":
+        return rodar(() => api.patch(`/tarefas/${tarefa.id}/urgencia`, { urgencia: extra }), "Urgência mudada.");
       default:
         return null;
     }
@@ -382,7 +385,8 @@ export function Agenda() {
             <p className="mb-2 text-sm font-black text-rose-800">⏰ Ficaram para trás ({atrasadas.length})</p>
             <ul className="space-y-1">
               {atrasadas.map((t) => (
-                <li key={t.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm shadow-sm">
+                <li key={t.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm shadow-sm" style={bordaUrgencia(t.urgencia)}>
+                  <SeloUrgencia valor={t.urgencia} curto />
                   <span>{ICONE_TIPO[t.tipo] || "📝"}</span>
                   <button type="button" onClick={() => setDetalheId(t.id)} className="flex-1 text-left font-semibold text-gray-800 hover:underline">
                     {t.titulo}

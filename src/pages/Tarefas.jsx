@@ -7,6 +7,7 @@ import { PageHeader, Modal } from "../components/UIComponents";
 import { SeletorPessoas } from "../components/SeletorPessoas";
 import { TarefaForm } from "../components/TarefaForm";
 import { LugarDaTarefa } from "../components/AgendaTarefa";
+import { SeloUrgencia, SeletorUrgencia, URGENCIAS, bordaUrgencia } from "../components/Urgencia";
 import { obterPerfil, usePerfis } from "../utils/perfis";
 import {
   ICONE_TIPO,
@@ -39,13 +40,21 @@ const normalizar = (texto) =>
 
 function CartaoTarefa({ tarefa, onAcao }) {
   const [aberto, setAberto] = useState(false);
+  const [trocarUrgencia, setTrocarUrgencia] = useState(false);
   const status = STATUS_TAREFA[tarefa.status] || { nome: tarefa.status, cor: "bg-gray-100" };
   return (
-    <div className={`rounded-xl border bg-white p-4 shadow-sm ${tarefa.atrasada ? "border-red-300" : "border-gray-100"}`}>
+    <div className={`rounded-xl border bg-white p-4 shadow-sm ${tarefa.atrasada ? "border-red-300" : "border-gray-100"}`} style={bordaUrgencia(tarefa.urgencia)}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded bg-gray-900 px-1.5 py-0.5 font-mono font-bold text-white">{tarefa.codigo}</span>
+            {tarefa.pode?.urgencia ? (
+              <button type="button" onClick={() => setTrocarUrgencia((v) => !v)} title="Mudar a urgência">
+                <SeloUrgencia valor={tarefa.urgencia} />
+              </button>
+            ) : (
+              <SeloUrgencia valor={tarefa.urgencia} />
+            )}
             <span className={`rounded-full px-2 py-0.5 font-semibold ${status.cor}`}>{status.nome}</span>
             {tarefa.atrasada && <span className="rounded-full bg-red-600 px-2 py-0.5 font-bold text-white">Atrasada</span>}
             {tarefa.automatica && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-600">🤖 automática</span>}
@@ -53,6 +62,24 @@ function CartaoTarefa({ tarefa, onAcao }) {
               <span className="rounded-full bg-blue-50 px-2 py-0.5 text-blue-800">⚡ {tarefa.tipoNome}</span>
             )}
           </div>
+          {trocarUrgencia && tarefa.pode?.urgencia && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="font-semibold text-gray-600">Urgência:</span>
+              {URGENCIAS.map((u) => (
+                <button
+                  key={u.valor}
+                  type="button"
+                  onClick={() => {
+                    setTrocarUrgencia(false);
+                    if (u.valor !== (tarefa.urgencia || "BAIXA")) onAcao("urgencia", tarefa, u.valor);
+                  }}
+                  className={`rounded-full border px-2 py-0.5 font-bold ${u.fundo} ${u.valor === (tarefa.urgencia || "BAIXA") ? "ring-2 ring-offset-1" : "opacity-70"}`}
+                >
+                  {u.bolinha} {u.nome}
+                </button>
+              ))}
+            </div>
+          )}
           <p className="mt-1.5 font-bold text-gray-900">
             <span className="mr-1">{ICONE_TIPO[tarefa.tipo]}</span>
             {tarefa.titulo}
@@ -152,7 +179,7 @@ function ModalAcao({ acao, tarefa, usuarios, onFechar, onFeito }) {
     setErro("");
     setCampos(
       acao === "editar"
-        ? { titulo: tarefa.titulo, descricao: tarefa.descricao || "", data: tarefa.data, dataFim: tarefa.dataFim || "", responsaveisIds: tarefa.pessoasIds || (tarefa.responsavelId ? [tarefa.responsavelId] : []) }
+        ? { titulo: tarefa.titulo, descricao: tarefa.descricao || "", urgencia: tarefa.urgencia || "BAIXA", data: tarefa.data, dataFim: tarefa.dataFim || "", responsaveisIds: tarefa.pessoasIds || (tarefa.responsavelId ? [tarefa.responsavelId] : []) }
         : {},
     );
   }, [acao, tarefa]);
@@ -221,6 +248,7 @@ function ModalAcao({ acao, tarefa, usuarios, onFechar, onFeito }) {
               Título
               <input className="input-field mt-1" required maxLength={200} value={campos.titulo || ""} onChange={(e) => mudar("titulo", e.target.value)} />
             </label>
+            <SeletorUrgencia valor={campos.urgencia} aoMudar={(v) => mudar("urgencia", v)} />
             {fechada ? (
               <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">Tarefa já {tarefa.status === "FEITA" ? "feita" : "cancelada"}: só o título e os detalhes mudam.</p>
             ) : (
@@ -328,8 +356,18 @@ export function Tarefas() {
     );
   }, [dados, busca]);
 
-  const executarAcao = async (tipo, tarefa) => {
+  const executarAcao = async (tipo, tarefa, extra) => {
     setAviso("");
+    if (tipo === "urgencia") {
+      try {
+        await api.patch(`/tarefas/${tarefa.id}/urgencia`, { urgencia: extra });
+        setAviso(`${tarefa.codigo}: urgência mudada.`);
+        carregar();
+      } catch (error) {
+        setErro(mensagemDeErro(error, "Não foi possível mudar a urgência."));
+      }
+      return;
+    }
     if (tipo === "aceitar") {
       try {
         await api.post(`/tarefas/${tarefa.id}/aceitar`);
