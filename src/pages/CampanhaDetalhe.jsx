@@ -3,10 +3,11 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "../services/api";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
-import { AlertBox, Badge, ConfirmDialog } from "../components/UIComponents";
+import { AlertBox, Badge, ConfirmDialog, Modal } from "../components/UIComponents";
 import { PageLoader } from "../components/Loading";
 import { SelectBusca } from "../components/SelectBusca";
 import { CampoDinheiro } from "../components/CampoDinheiro";
+import { PuxarGastosCampanha } from "../components/PuxarGastosCampanha";
 import { useAuth } from "../contexts/AuthContext";
 import { pode } from "../utils/perfis";
 import { rotuloMaquina } from "../utils/maquinas";
@@ -108,6 +109,8 @@ export function CampanhaDetalhe() {
   const [sugestao, setSugestao] = useState(null);
   const [confirmar, setConfirmar] = useState(null); // { titulo, mensagem, acao }
   const [aba, setAba] = useState("compras");
+  const [finalizando, setFinalizando] = useState(null); // { data }
+  const [puxandoGastos, setPuxandoGastos] = useState(false);
 
   const admin = isAdmin();
   const podeLancar = pode(usuario, "campanhas.lancar", admin);
@@ -217,19 +220,37 @@ export function CampanhaDetalhe() {
     });
 
   // Produtos acabaram (fim indeterminado): conclui com o fim hoje
-  const concluirCampanha = () =>
-    setConfirmar({
-      titulo: "Concluir campanha",
-      mensagem: `Concluir a campanha com fim hoje (${dataBr(hojeBrasilia())})? As contas passam a ir só até hoje.`,
-      acao: async () => {
-        try {
-          const r = await api.put(`/campanhas/${id}`, { status: "CONCLUIDA", dataFim: hojeBrasilia() });
-          setCampanha(r.data);
-        } catch (err) {
-          setError(err.response?.data?.error || "Erro ao concluir.");
-        }
-      },
-    });
+  const concluirCampanha = () => setFinalizando({ data: hojeBrasilia() });
+
+  // Finalizar quando quiser: status Concluída e o fim no dia escolhido
+  const finalizar = async (ev) => {
+    ev.preventDefault();
+    setSalvando(true);
+    try {
+      const r = await api.put(`/campanhas/${id}`, { status: "CONCLUIDA", dataFim: finalizando.data });
+      setCampanha(r.data);
+      setFinalizando(null);
+      setAviso("Campanha finalizada.");
+    } catch (err) {
+      setError(err.response?.data?.error || "Erro ao finalizar.");
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  // Puxou gastos do sistema: um por um para a campanha
+  const puxarGastos = async (novos) => {
+    setPuxandoGastos(false);
+    let ultimo = null;
+    for (const g of novos) {
+      try {
+        ultimo = await api.post(`/campanhas/${id}/custos`, g);
+      } catch (err) {
+        setError(err.response?.data?.error || "Erro ao puxar gasto.");
+      }
+    }
+    if (ultimo) setCampanha(ultimo.data);
+  };
 
   const excluirCampanha = () =>
     setConfirmar({
@@ -298,7 +319,15 @@ export function CampanhaDetalhe() {
             )}
             {campanha.descricao && <p className="mt-2 text-sm text-gray-700">{campanha.descricao}</p>}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Link to={`/campanhas/${id}/relatorio`} className="btn-secondary">
+              📊 Relatório
+            </Link>
+            {podeEditar && !["CONCLUIDA", "CANCELADA"].includes(campanha.status) && (
+              <button type="button" className="btn-primary" onClick={() => setFinalizando({ data: hojeBrasilia() })}>
+                🏁 Finalizar
+              </button>
+            )}
             {podeEditar && (
               <Link to={`/campanhas/${id}/editar`} className="btn-secondary">
                 Editar
@@ -752,8 +781,14 @@ export function CampanhaDetalhe() {
           titulo="Outros gastos"
           subtotal={reais(resultado.custos.outros)}
           podeAdicionar={podeLancar && !form("custos")}
+          rotuloAdicionar="+ Novo gasto"
           aoAdicionar={() => abrir("custos", null, { categoria: "", descricao: "", valor: "", data: "" })}
         >
+          {podeLancar && (
+            <button type="button" className="btn-secondary mb-3 px-3 py-1 text-sm" onClick={() => setPuxandoGastos(true)}>
+              📥 Puxar do sistema (gastos variáveis e contas a pagar)
+            </button>
+          )}
           {form("custos") && (
             <form onSubmit={salvarItem} className="mb-4 grid grid-cols-1 gap-3 rounded-lg bg-gray-50 p-3 sm:grid-cols-4">
               <Campo rotulo="Gasto *">
@@ -778,7 +813,10 @@ export function CampanhaDetalhe() {
               <tbody>
                 {campanha.custos.map((c) => (
                   <tr key={c.id} className="border-t">
-                    <td className="py-2 pr-3 font-medium">{c.categoria}</td>
+                    <td className="py-2 pr-3 font-medium">
+                      {c.categoria}
+                      {c.origemId && <span className="ml-1 rounded bg-sky-100 px-1.5 text-xs text-sky-800">do sistema</span>}
+                    </td>
                     <td className="py-2 pr-3 text-gray-600">{c.descricao || ""}</td>
                     <td className="py-2 pr-3 text-gray-600">{c.data ? dataBr(c.data) : ""}</td>
                     <td className="py-2 pr-3 font-semibold">{reais(c.valor)}</td>
@@ -989,6 +1027,35 @@ export function CampanhaDetalhe() {
         )}
       </div>
 
+      {finalizando && (
+        <Modal isOpen onClose={() => !salvando && setFinalizando(null)} title="🏁 Finalizar campanha" size="sm">
+          <form onSubmit={finalizar} className="space-y-4">
+            <p className="text-sm text-gray-600">A campanha fica como Concluída e as contas vão até o dia escolhido. Dá para reabrir depois em Editar.</p>
+            <label className="block text-sm font-semibold text-gray-700">
+              Terminou no dia *
+              <input
+                type="date"
+                className="input-field mt-1 w-full"
+                min={campanha.dataInicio}
+                value={finalizando.data}
+                onChange={(e) => setFinalizando({ data: e.target.value })}
+                required
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" className="btn-secondary" onClick={() => setFinalizando(null)} disabled={salvando}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn-primary" disabled={salvando}>
+                {salvando ? "Finalizando..." : "Finalizar"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+      {puxandoGastos && (
+        <PuxarGastosCampanha params={{ campanhaId: id }} onFechar={() => setPuxandoGastos(false)} onEscolher={puxarGastos} />
+      )}
       <ConfirmDialog
         isOpen={Boolean(confirmar)}
         onClose={() => setConfirmar(null)}

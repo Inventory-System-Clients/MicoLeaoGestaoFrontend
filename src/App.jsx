@@ -25,6 +25,7 @@ const ProjetoLojaForm = lazy(() => import("./pages/ProjetoLojaForm").then((m) =>
 const Campanhas = lazy(() => import("./pages/Campanhas").then((m) => ({ default: m.Campanhas })));
 const CampanhaForm = lazy(() => import("./pages/CampanhaForm").then((m) => ({ default: m.CampanhaForm })));
 const CampanhaDetalhe = lazy(() => import("./pages/CampanhaDetalhe").then((m) => ({ default: m.CampanhaDetalhe })));
+const CampanhaRelatorio = lazy(() => import("./pages/CampanhaRelatorio").then((m) => ({ default: m.CampanhaRelatorio })));
 const LojaDetalhes = lazy(() => import("./pages/LojaDetalhes").then((m) => ({ default: m.LojaDetalhes })));
 const VisaoLojas = lazy(() => import("./pages/VisaoLojas").then((m) => ({ default: m.VisaoLojas })));
 const VisaoMaquinas = lazy(() => import("./pages/VisaoMaquinas").then((m) => ({ default: m.VisaoMaquinas })));
@@ -304,6 +305,14 @@ function App() {
             element={
               <PrivateRoute adminOnly>
                 <CampanhaForm />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/campanhas/:id/relatorio"
+            element={
+              <PrivateRoute adminOnly>
+                <CampanhaRelatorio />
               </PrivateRoute>
             }
           />
