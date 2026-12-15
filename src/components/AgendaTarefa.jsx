@@ -536,14 +536,20 @@ export function ModalAcaoAgenda({ acao, tarefa, onFechar, onFeito }) {
               <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">A chegada na loja é marcada agora.</p>
             )}
             {pede && (
-              <label className="block text-sm font-semibold text-gray-700">
-                {pede.rotulo} *
+              <div className="block text-sm font-semibold text-gray-700">
+                {pede.rotulo} {campos.semData ? "" : "*"}
                 {pede.tipo === "dinheiro" ? (
                   <CampoDinheiro required className="input-field mt-1" value={campos[pede.campo] || ""} aoMudar={(v) => mudar(pede.campo, v)} />
                 ) : (
-                  <input type="date" required className="input-field mt-1" value={campos[pede.campo] || ""} onChange={(e) => mudar(pede.campo, e.target.value)} />
+                  <input type="date" required={!campos.semData} disabled={Boolean(campos.semData)} className="input-field mt-1" value={campos.semData ? "" : campos[pede.campo] || ""} onChange={(e) => mudar(pede.campo, e.target.value)} />
                 )}
-              </label>
+                {pede.semData && (
+                  <label className="mt-2 flex items-center gap-2 text-sm font-normal text-gray-700">
+                    <input type="checkbox" checked={Boolean(campos.semData)} onChange={(e) => mudar("semData", e.target.checked)} />
+                    {pede.semData}
+                  </label>
+                )}
+              </div>
             )}
             <label className="block text-sm font-semibold text-gray-700">
               Observação

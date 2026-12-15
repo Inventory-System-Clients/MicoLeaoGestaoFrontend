@@ -190,10 +190,16 @@ function ModalAcao({ acao, tarefa, usuarios, onFechar, onFeito }) {
               </p>
             )}
             {tarefa.pedeNoFeito && (
-              <label className="block text-sm font-semibold text-gray-700">
-                {tarefa.pedeNoFeito.rotulo} *
-                <input type="date" required className="input-field mt-1" value={campos[tarefa.pedeNoFeito.campo] || ""} onChange={(e) => mudar(tarefa.pedeNoFeito.campo, e.target.value)} />
-              </label>
+              <div className="block text-sm font-semibold text-gray-700">
+                {tarefa.pedeNoFeito.rotulo} {campos.semData ? "" : "*"}
+                <input type="date" required={!campos.semData} disabled={Boolean(campos.semData)} className="input-field mt-1" value={campos.semData ? "" : campos[tarefa.pedeNoFeito.campo] || ""} onChange={(e) => mudar(tarefa.pedeNoFeito.campo, e.target.value)} />
+                {tarefa.pedeNoFeito.semData && (
+                  <label className="mt-2 flex items-center gap-2 text-sm font-normal text-gray-700">
+                    <input type="checkbox" checked={Boolean(campos.semData)} onChange={(e) => mudar("semData", e.target.checked)} />
+                    {tarefa.pedeNoFeito.semData}
+                  </label>
+                )}
+              </div>
             )}
             <label className="block text-sm font-semibold text-gray-700">
               Observação

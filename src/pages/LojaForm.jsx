@@ -934,6 +934,17 @@ export const LojaForm = forwardRef(function LojaForm(
                     onChange={handleChange}
                     className="input-field"
                   />
+                  {formData.dataFimContrato ? (
+                    <button
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, dataFimContrato: "" }))}
+                      className="mt-1 text-xs font-semibold text-orange-600 underline"
+                    >
+                      Tirar a data (prazo indeterminado)
+                    </button>
+                  ) : (
+                    <p className="mt-1 text-xs text-gray-500">Sem data: contrato por prazo indeterminado.</p>
+                  )}
                 </div>
 
                 <div>
