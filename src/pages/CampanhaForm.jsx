@@ -345,7 +345,7 @@ export function CampanhaForm() {
                 <button
                   type="button"
                   className="btn-secondary px-3 py-1 text-sm"
-                  onClick={() => (form.dataInicio ? setPuxando(true) : setError("Informe o início da campanha para puxar os gastos do período."))}
+                  onClick={() => setPuxando(true)}
                 >
                   📥 Puxar do sistema
                 </button>
@@ -419,7 +419,15 @@ export function CampanhaForm() {
 
       {puxando && (
         <PuxarGastosCampanha
-          params={id ? { campanhaId: id } : { inicio: form.dataInicio, fim: form.fimIndeterminado ? "" : form.dataFim }}
+          params={
+            id
+              ? { campanhaId: id }
+              : {
+                  // Sem início ainda: olha os últimos 60 dias
+                  inicio: form.dataInicio || new Date(Date.now() - 3 * 3600 * 1000 - 60 * 86400000).toISOString().slice(0, 10),
+                  fim: form.fimIndeterminado ? "" : form.dataFim,
+                }
+          }
           ignorarIds={gastos.map((g) => g.origemId).filter(Boolean)}
           onFechar={() => setPuxando(false)}
           onEscolher={(novos) => {
