@@ -39,12 +39,16 @@ export function Campanhas() {
         </Link>
       ),
     },
-    { label: "Período", key: "periodo", render: (c) => `${dataBr(c.dataInicio)} a ${dataBr(c.dataFim)}` },
+    {
+      label: "Período",
+      key: "periodo",
+      render: (c) => (c.dataFim ? `${dataBr(c.dataInicio)} a ${dataBr(c.dataFim)}` : `${dataBr(c.dataInicio)} até acabarem os produtos`),
+    },
     {
       label: "Onde",
       key: "onde",
       render: (c) => {
-        const locais = [...(c.shoppings || []).map((s) => `🏬 ${s.nome}`), ...(c.lojas || []).map((l) => `🏪 ${l.nome}`)];
+        const locais = [...(c.shoppings || []).map((s) => `🏬 ${s.nome}`), ...(c.lojas || []).map((l) => `${l.avulsa ? "🎮" : "🏪"} ${l.nome}`)];
         return locais.length ? <span className="text-sm">{locais.join(" · ")}</span> : "—";
       },
     },
@@ -53,7 +57,12 @@ export function Campanhas() {
       key: "status",
       render: (c) => {
         const info = STATUS_CAMPANHA[c.status] || STATUS_CAMPANHA.PLANEJADA;
-        return <Badge variant={info.variant}>{info.label}</Badge>;
+        return (
+          <span className="flex flex-col items-start gap-1">
+            <Badge variant={info.variant}>{info.label}</Badge>
+            {c.produtosAcabaram && c.status !== "CONCLUIDA" && <span className="text-xs font-semibold text-amber-700">🔔 Produtos acabaram</span>}
+          </span>
+        );
       },
     },
     { label: "Receita", key: "receita", render: (c) => reais(c.receita) },

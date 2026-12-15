@@ -11,6 +11,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { pode } from "../utils/perfis";
 import { rotuloMaquina } from "../utils/maquinas";
 import { reais, dataBr, STATUS_CAMPANHA } from "../utils/campanhas";
+import { hojeBrasilia } from "../utils/dataBrasilia";
 
 const FONTE_RECEITA = {
   VENDPAGO: "VendPago",
@@ -98,7 +99,7 @@ export function CampanhaDetalhe() {
   const navigate = useNavigate();
   const { usuario, isAdmin } = useAuth();
   const [campanha, setCampanha] = useState(null);
-  const [opcoes, setOpcoes] = useState({ usuarios: [], veiculos: [], maquinas: [], lojas: [] });
+  const [opcoes, setOpcoes] = useState({ usuarios: [], veiculos: [], maquinas: [], lojas: [], compras: [] });
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -106,6 +107,7 @@ export function CampanhaDetalhe() {
   const [abastecimentos, setAbastecimentos] = useState([]);
   const [sugestao, setSugestao] = useState(null);
   const [confirmar, setConfirmar] = useState(null); // { titulo, mensagem, acao }
+  const [aba, setAba] = useState("compras");
 
   const admin = isAdmin();
   const podeLancar = pode(usuario, "campanhas.lancar", admin);
@@ -158,7 +160,13 @@ export function CampanhaDetalhe() {
         setSugestao(r.data);
         setEditando((e) => ({
           ...e,
-          dados: { ...e.dados, horas: String(r.data.horas), custoHora: String(r.data.custoHora), origemHoras: "PONTO" },
+          dados: {
+            ...e.dados,
+            horas: String(r.data.horas),
+            custoHora: String(r.data.custoHora),
+            origemHoras: "PONTO",
+            ...(r.data.valorDiaria ? { valorDiaria: String(r.data.valorDiaria) } : {}),
+          },
         }));
       })
       .catch(() => {});
@@ -208,11 +216,26 @@ export function CampanhaDetalhe() {
       },
     });
 
+  // Produtos acabaram (fim indeterminado): conclui com o fim hoje
+  const concluirCampanha = () =>
+    setConfirmar({
+      titulo: "Concluir campanha",
+      mensagem: `Concluir a campanha com fim hoje (${dataBr(hojeBrasilia())})? As contas passam a ir só até hoje.`,
+      acao: async () => {
+        try {
+          const r = await api.put(`/campanhas/${id}`, { status: "CONCLUIDA", dataFim: hojeBrasilia() });
+          setCampanha(r.data);
+        } catch (err) {
+          setError(err.response?.data?.error || "Erro ao concluir.");
+        }
+      },
+    });
+
   const excluirCampanha = () =>
     setConfirmar({
       titulo: "Excluir campanha",
       mensagem:
-        "Excluir esta campanha? Os lançamentos dela (pessoas, veículos, gastos e máquinas) também saem. As tarefas continuam na agenda, só deixam de estar ligadas. Não dá para desfazer.",
+        "Excluir esta campanha? Os lançamentos dela (compras ligadas, pessoas, veículos, gastos e máquinas) também saem. As tarefas continuam na agenda, só deixam de estar ligadas. Não dá para desfazer.",
       acao: async () => {
         try {
           await api.delete(`/campanhas/${id}`);
@@ -231,6 +254,16 @@ export function CampanhaDetalhe() {
   const veiculoResultado = new Map((resultado.veiculos || []).map((v) => [v.id, v]));
   const nomeLoja = (lojaId) => opcoes.lojas.find((l) => l.id === lojaId)?.nome;
   const form = (tipo) => editando?.tipo === tipo;
+  const compras = resultado.compras;
+  const ABAS = [
+    { chave: "compras", rotulo: "📦 Compras", valor: compras ? `${compras.totais.saiu}/${compras.totais.comprado} saíram` : "—" },
+    { chave: "maquinas", rotulo: "🎰 Máquinas", valor: reais(resultado.receita) },
+    { chave: "pessoas", rotulo: "👥 Pessoas e diárias", valor: reais(resultado.custos.pessoas) },
+    { chave: "veiculos", rotulo: "🚗 Veículos", valor: reais(resultado.custos.veiculos) },
+    { chave: "custos", rotulo: "🧾 Outros gastos", valor: reais(resultado.custos.outros) },
+    { chave: "tarefas", rotulo: "✅ Tarefas", valor: String(campanha.tarefas.length) },
+  ];
+  const trocarAba = (chave) => (setAba(chave), setEditando(null));
   const d = editando?.dados || {};
 
   return (
@@ -244,8 +277,11 @@ export function CampanhaDetalhe() {
           <div>
             <h1 className="text-2xl font-bold text-gray-900">🎪 {campanha.nome}</h1>
             <p className="mt-1 text-gray-600">
-              {dataBr(campanha.dataInicio)} a {dataBr(campanha.dataFim)} · <Badge variant={infoStatus.variant}>{infoStatus.label}</Badge>
-              {campanha.responsavel && <> · Responsável: {campanha.responsavel.nome}</>}
+              {dataBr(campanha.dataInicio)} {campanha.dataFim ? `a ${dataBr(campanha.dataFim)}` : "até acabarem os produtos"} ·{" "}
+              <Badge variant={infoStatus.variant}>{infoStatus.label}</Badge>
+              {campanha.responsaveis?.length > 0 && (
+                <> · {campanha.responsaveis.length > 1 ? "Responsáveis" : "Responsável"}: {campanha.responsaveis.map((r) => r.nome).join(" e ")}</>
+              )}
             </p>
             {(campanha.shoppings?.length > 0 || campanha.lojas?.length > 0) && (
               <div className="mt-2 flex flex-wrap gap-2">
@@ -254,7 +290,8 @@ export function CampanhaDetalhe() {
                 ))}
                 {campanha.lojas.map((l) => (
                   <Link key={l.id} to={`/lojas/${l.id}`} className="rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-700 hover:bg-gray-200">
-                    🏪 {l.nome}
+                    {l.avulsa ? "🎮" : "🏪"} {l.nome}
+                    {l.avulsa && <span className="ml-1 text-xs text-gray-500">(avulsa)</span>}
                   </Link>
                 ))}
               </div>
@@ -278,35 +315,222 @@ export function CampanhaDetalhe() {
         {error && <AlertBox type="error" message={error} onClose={() => setError("")} />}
         {aviso && <AlertBox type="info" message={aviso} onClose={() => setAviso("")} />}
 
-        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {compras?.produtosAcabaram && campanha.status !== "CONCLUIDA" && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
+            <p className="font-semibold text-amber-900">🔔 Os produtos da compra acabaram: todos já saíram nas máquinas da campanha.</p>
+            {podeEditar && (
+              <button type="button" className="btn-primary" onClick={concluirCampanha}>
+                Concluir campanha
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className={`mb-6 grid grid-cols-1 gap-4 ${compras ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
           <Cartao titulo="Receita das máquinas" valor={reais(resultado.receita)} detalhe="No período de cada máquina na campanha" />
           <Cartao
             titulo="Custos"
             valor={reais(resultado.custos.total)}
             detalhe={`Pessoas ${reais(resultado.custos.pessoas)} · Veículos ${reais(resultado.custos.veiculos)} · Outros ${reais(resultado.custos.outros)} · Prêmios ${reais(resultado.custos.premios)}`}
           />
-          <Cartao titulo="Lucro" valor={reais(resultado.lucro)} cor={resultado.lucro >= 0 ? "text-green-700" : "text-red-600"} />
+          <Cartao titulo={campanha.dataFim ? "Lucro" : "Lucro até hoje"} valor={reais(resultado.lucro)} cor={resultado.lucro >= 0 ? "text-green-700" : "text-red-600"} />
+          {compras && (
+            <Cartao
+              titulo="Lucro se vender tudo"
+              valor={compras.lucroSeVenderTudo === null ? "—" : reais(compras.lucroSeVenderTudo)}
+              cor={compras.lucroSeVenderTudo === null ? "text-gray-400" : compras.lucroSeVenderTudo >= 0 ? "text-green-700" : "text-red-600"}
+              detalhe={
+                compras.lucroSeVenderTudo === null
+                  ? "Aparece quando o primeiro prêmio sair"
+                  : compras.totais.falta > 0
+                    ? `Estimativa: faltam ${compras.totais.falta} prêmio(s), rendendo em média ${reais(compras.receitaPorPremio)} cada`
+                    : "Todos os prêmios da compra já saíram"
+              }
+            />
+          )}
         </div>
 
-        {/* Pessoas */}
+        <div className="mb-4 flex flex-wrap gap-2">
+          {ABAS.map((a) => (
+            <button
+              key={a.chave}
+              type="button"
+              onClick={() => trocarAba(a.chave)}
+              className={`rounded-xl border px-3 py-2 text-left text-sm transition ${
+                aba === a.chave ? "border-primary bg-primary text-white shadow" : "border-gray-200 bg-white text-gray-700 hover:border-primary/50"
+              }`}
+            >
+              <span className="block font-semibold">{a.rotulo}</span>
+              <span className={`block text-xs ${aba === a.chave ? "text-white/80" : "text-gray-500"}`}>{a.valor}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Compras (parâmetro: comprado / saiu / falta) */}
+        {aba === "compras" && (
         <Bloco
-          icone="👥"
-          titulo="Pessoas e horas"
-          subtotal={reais(resultado.custos.pessoas)}
-          podeAdicionar={podeLancar && !form("pessoas")}
-          aoAdicionar={() => abrir("pessoas", null, { usuarioId: "", horas: "", custoHora: "", origemHoras: "MANUAL" })}
+          icone="📦"
+          titulo="Compras da campanha"
+          subtotal={compras ? `${reais(compras.totais.valor)} comprados` : undefined}
+          podeAdicionar={podeLancar && !form("compras")}
+          rotuloAdicionar="+ Ligar compra"
+          aoAdicionar={() => abrir("compras", null, { compraId: "", observacao: "" })}
         >
-          {form("pessoas") && (
+          <p className="mb-3 text-xs text-gray-500">
+            A compra é o parâmetro da campanha: mostra quanto foi comprado de cada prêmio, quanto já saiu nas máquinas da campanha e quanto falta. O
+            custo da campanha continua sendo só o que saiu (não conta duas vezes).
+          </p>
+          {form("compras") && (
             <form onSubmit={salvarItem} className="mb-4 grid grid-cols-1 gap-3 rounded-lg bg-gray-50 p-3 sm:grid-cols-4">
-              <Campo rotulo="Pessoa *" className="sm:col-span-2">
+              <Campo rotulo="Compra *" className="sm:col-span-full">
                 <SelectBusca
-                  opcoes={opcoes.usuarios.map((u) => ({ valor: u.id, rotulo: u.nome }))}
-                  valor={d.usuarioId}
-                  aoMudar={escolherPessoa}
-                  placeholder="Escolher pessoa..."
+                  opcoes={(opcoes.compras || [])
+                    .filter((c) => !(compras?.lista || []).some((l) => l.compraId === c.id))
+                    .map((c) => ({
+                      valor: c.id,
+                      rotulo: `${c.numeroPedido ? `Pedido ${c.numeroPedido}` : "Compra"} · ${dataBr(String(c.data || "").slice(0, 10))}${c.fornecedor ? ` · ${c.fornecedor}` : ""}`,
+                      detalhe: c.resumo,
+                    }))}
+                  valor={d.compraId}
+                  aoMudar={(v) => mudar("compraId", v)}
+                  placeholder="Buscar compra (pedido, fornecedor, prêmio)..."
                   required
                 />
               </Campo>
+              <Campo rotulo="Observação" className="sm:col-span-full">
+                <input className="input-field" value={d.observacao || ""} onChange={(e) => mudar("observacao", e.target.value)} />
+              </Campo>
+              <Rodape salvando={salvando} aoCancelar={fechar} />
+            </form>
+          )}
+          {!compras ? (
+            <Vazio texto="Nenhuma compra ligada. Ligue a compra dos prêmios da campanha para acompanhar quanto já saiu e quanto falta." />
+          ) : (
+            <>
+              <div className="mb-3 flex flex-wrap gap-2">
+                {compras.lista.map((c) => (
+                  <span key={c.id} className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-700">
+                    🛒 {c.numeroPedido ? `Pedido ${c.numeroPedido}` : "Compra"}
+                    {c.dataCompra ? ` · ${dataBr(c.dataCompra)}` : ""}
+                    {c.fornecedor ? ` · ${c.fornecedor}` : ""}
+                    {podeLancar && (
+                      <button type="button" className="text-gray-500 hover:text-red-600" onClick={() => remover("compras", c, "esta compra")} title="Remover">
+                        ✕
+                      </button>
+                    )}
+                  </span>
+                ))}
+              </div>
+              <div className="mb-3">
+                <div className="mb-1 flex justify-between text-sm">
+                  <span className="font-semibold text-gray-700">
+                    Saíram {compras.totais.saiu} de {compras.totais.comprado} ({compras.totais.percentualSaiu}%)
+                  </span>
+                  <span className="text-gray-600">Faltam {compras.totais.falta} · {reais(compras.totais.valorFalta)}</span>
+                </div>
+                <div className="h-3 w-full overflow-hidden rounded-full bg-gray-200">
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${compras.totais.percentualSaiu}%` }} />
+                </div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-gray-500">
+                      <th className="py-1 pr-3">Prêmio</th>
+                      <th className="py-1 pr-3">Comprado</th>
+                      <th className="py-1 pr-3">Saiu</th>
+                      <th className="py-1 pr-3">Falta</th>
+                      <th className="py-1 pr-3">Custo un.</th>
+                      <th className="py-1 pr-3">Valor que falta</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {compras.itens.map((i) => (
+                      <tr key={i.produtoId} className="border-t">
+                        <td className="py-2 pr-3 font-medium">{i.nome}</td>
+                        <td className="py-2 pr-3">{i.comprado}</td>
+                        <td className="py-2 pr-3">
+                          {i.saiu} <span className="text-xs text-gray-500">({i.percentualSaiu}%)</span>
+                        </td>
+                        <td className={`py-2 pr-3 ${i.falta === 0 ? "font-semibold text-green-700" : ""}`}>{i.falta === 0 ? "Acabou" : i.falta}</td>
+                        <td className="py-2 pr-3">{reais(i.custoUnitario)}</td>
+                        <td className="py-2 pr-3">{reais(i.valorFalta)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-xs text-gray-500">“Saiu” conta os prêmios que saíram nas máquinas da campanha a partir do início dela.</p>
+            </>
+          )}
+        </Bloco>
+        )}
+
+        {/* Pessoas */}
+        {aba === "pessoas" && (
+        <Bloco
+          icone="👥"
+          titulo="Pessoas, horas e diárias"
+          subtotal={reais(resultado.custos.pessoas)}
+          podeAdicionar={podeLancar && !form("pessoas")}
+          aoAdicionar={() =>
+            abrir("pessoas", null, { externo: false, usuarioId: "", nomeExterno: "", forma: "DIARIA", horas: "", custoHora: "", dias: "", valorDiaria: "", origemHoras: "MANUAL" })
+          }
+        >
+          {form("pessoas") && (
+            <form onSubmit={salvarItem} className="mb-4 grid grid-cols-1 gap-3 rounded-lg bg-gray-50 p-3 sm:grid-cols-4">
+              <div className="flex flex-wrap gap-4 text-sm sm:col-span-full">
+                <span className="font-medium text-gray-600">Quem:</span>
+                <label className="flex items-center gap-1">
+                  <input type="radio" checked={!d.externo} onChange={() => mudar("externo", false)} /> Da equipe
+                </label>
+                <label className="flex items-center gap-1">
+                  <input type="radio" checked={Boolean(d.externo)} onChange={() => (mudar("externo", true), mudar("usuarioId", ""))} /> De fora (terceiro
+                  contratado)
+                </label>
+                <span className="ml-4 font-medium text-gray-600">Paga por:</span>
+                <label className="flex items-center gap-1">
+                  <input type="radio" checked={d.forma === "DIARIA"} onChange={() => mudar("forma", "DIARIA")} /> Diária
+                </label>
+                <label className="flex items-center gap-1">
+                  <input type="radio" checked={d.forma !== "DIARIA"} onChange={() => mudar("forma", "HORA")} /> Hora
+                </label>
+              </div>
+              <Campo rotulo="Pessoa *" className="sm:col-span-2">
+                {d.externo ? (
+                  <input
+                    className="input-field"
+                    value={d.nomeExterno || ""}
+                    onChange={(e) => mudar("nomeExterno", e.target.value)}
+                    placeholder="Nome de quem é de fora"
+                    maxLength={120}
+                    required
+                  />
+                ) : (
+                  <SelectBusca
+                    opcoes={opcoes.usuarios.map((u) => ({ valor: u.id, rotulo: u.nome }))}
+                    valor={d.usuarioId}
+                    aoMudar={escolherPessoa}
+                    placeholder="Escolher pessoa..."
+                    required
+                  />
+                )}
+              </Campo>
+              {d.forma === "DIARIA" ? (
+                <>
+                  <Campo rotulo="Dias *">
+                    <input type="number" step="0.5" min="0" className="input-field" value={d.dias} onChange={(e) => mudar("dias", e.target.value)} required />
+                  </Campo>
+                  <Campo rotulo="Valor da diária *">
+                    <CampoDinheiro value={d.valorDiaria} aoMudar={(v) => mudar("valorDiaria", v)} required />
+                  </Campo>
+                  <p className="text-xs text-gray-600 sm:col-span-full">
+                    Total: <b>{reais(Number(String(d.dias || 0).replace(",", ".")) * Number(d.valorDiaria || 0))}</b>
+                    {!d.externo && sugestao && (sugestao.valorDiaria ? ` · Diária do cadastro: ${reais(sugestao.valorDiaria)}.` : " · Sem diária no cadastro: digite o valor.")}
+                  </p>
+                </>
+              ) : (
+                <>
               <Campo rotulo="Horas *">
                 <input
                   type="number"
@@ -321,11 +545,13 @@ export function CampanhaDetalhe() {
               <Campo rotulo="Custo por hora *">
                 <CampoDinheiro value={d.custoHora} aoMudar={(v) => mudar("custoHora", v)} required />
               </Campo>
-              {sugestao && (
+              {sugestao && !d.externo && (
                 <p className="text-xs text-gray-600 sm:col-span-full">
                   Do ponto: {sugestao.horas} h em {sugestao.diasComPonto} dia(s) da campanha.{" "}
                   {sugestao.temSalario ? `Custo/hora do salário: ${reais(sugestao.custoHora)}.` : "Sem salário no cadastro: digite o custo por hora."} Dá para mudar os dois.
                 </p>
+              )}
+                </>
               )}
               <Campo rotulo="Observação" className="sm:col-span-full">
                 <input className="input-field" value={d.observacao || ""} onChange={(e) => mudar("observacao", e.target.value)} />
@@ -341,8 +567,8 @@ export function CampanhaDetalhe() {
                 <thead>
                   <tr className="text-left text-gray-500">
                     <th className="py-1 pr-3">Pessoa</th>
-                    <th className="py-1 pr-3">Horas</th>
-                    <th className="py-1 pr-3">Custo/hora</th>
+                    <th className="py-1 pr-3">Quanto</th>
+                    <th className="py-1 pr-3">Valor</th>
                     <th className="py-1 pr-3">Total</th>
                     <th className="py-1 pr-3" />
                   </tr>
@@ -351,28 +577,40 @@ export function CampanhaDetalhe() {
                   {campanha.pessoas.map((p) => (
                     <tr key={p.id} className="border-t">
                       <td className="py-2 pr-3">
-                        {p.usuario?.nome || "—"}
+                        {p.usuario?.nome || p.nomeExterno || "—"}
+                        {!p.usuarioId && <span className="ml-1 rounded bg-gray-100 px-1.5 text-xs text-gray-600">terceiro</span>}
                         {p.observacao && <span className="block text-xs text-gray-500">{p.observacao}</span>}
                       </td>
                       <td className="py-2 pr-3">
-                        {Number(p.horas).toLocaleString("pt-BR")} h{" "}
-                        <span className="text-xs text-gray-500">({p.origemHoras === "PONTO" ? "do ponto" : "digitadas"})</span>
+                        {p.forma === "DIARIA" ? (
+                          <>{Number(p.dias).toLocaleString("pt-BR")} diária(s)</>
+                        ) : (
+                          <>
+                            {Number(p.horas).toLocaleString("pt-BR")} h{" "}
+                            <span className="text-xs text-gray-500">({p.origemHoras === "PONTO" ? "do ponto" : "digitadas"})</span>
+                          </>
+                        )}
                       </td>
-                      <td className="py-2 pr-3">{reais(p.custoHora)}</td>
+                      <td className="py-2 pr-3">{p.forma === "DIARIA" ? `${reais(p.valorDiaria)}/dia` : `${reais(p.custoHora)}/h`}</td>
                       <td className="py-2 pr-3 font-semibold">{reais(p.custoTotal)}</td>
                       <td className="py-2">
                         {podeLancar && (
                           <BotoesItem
                             aoEditar={() =>
                               abrir("pessoas", p, {
-                                usuarioId: p.usuarioId,
+                                externo: !p.usuarioId,
+                                usuarioId: p.usuarioId || "",
+                                nomeExterno: p.nomeExterno || "",
+                                forma: p.forma || "HORA",
+                                dias: String(p.dias ?? ""),
+                                valorDiaria: String(p.valorDiaria ?? ""),
                                 horas: String(p.horas),
                                 custoHora: String(p.custoHora),
                                 origemHoras: p.origemHoras,
                                 observacao: p.observacao || "",
                               })
                             }
-                            aoRemover={() => remover("pessoas", p, p.usuario?.nome || "esta pessoa")}
+                            aoRemover={() => remover("pessoas", p, p.usuario?.nome || p.nomeExterno || "esta pessoa")}
                           />
                         )}
                       </td>
@@ -383,8 +621,10 @@ export function CampanhaDetalhe() {
             </div>
           )}
         </Bloco>
+        )}
 
         {/* Veículos */}
+        {aba === "veiculos" && (
         <Bloco
           icone="🚗"
           titulo="Veículos e combustível"
@@ -503,8 +743,10 @@ export function CampanhaDetalhe() {
             </div>
           )}
         </Bloco>
+        )}
 
         {/* Outros gastos */}
+        {aba === "custos" && (
         <Bloco
           icone="🧾"
           titulo="Outros gastos"
@@ -515,7 +757,7 @@ export function CampanhaDetalhe() {
           {form("custos") && (
             <form onSubmit={salvarItem} className="mb-4 grid grid-cols-1 gap-3 rounded-lg bg-gray-50 p-3 sm:grid-cols-4">
               <Campo rotulo="Gasto *">
-                <input className="input-field" value={d.categoria} onChange={(e) => mudar("categoria", e.target.value)} placeholder="Ex.: Montagem" required />
+                <input className="input-field" value={d.categoria} onChange={(e) => mudar("categoria", e.target.value)} placeholder="Ex.: Adesivos" required />
               </Campo>
               <Campo rotulo="Descrição">
                 <input className="input-field" value={d.descricao || ""} onChange={(e) => mudar("descricao", e.target.value)} />
@@ -556,8 +798,10 @@ export function CampanhaDetalhe() {
             </table>
           )}
         </Bloco>
+        )}
 
         {/* Máquinas */}
+        {aba === "maquinas" && (
         <Bloco
           icone="🎰"
           titulo="Máquinas da campanha"
@@ -585,7 +829,7 @@ export function CampanhaDetalhe() {
                   type="date"
                   className="input-field"
                   min={campanha.dataInicio}
-                  max={campanha.dataFim}
+                  max={campanha.dataFim || undefined}
                   value={d.dataInicio || ""}
                   onChange={(e) => mudar("dataInicio", e.target.value)}
                 />
@@ -595,7 +839,7 @@ export function CampanhaDetalhe() {
                   type="date"
                   className="input-field"
                   min={campanha.dataInicio}
-                  max={campanha.dataFim}
+                  max={campanha.dataFim || undefined}
                   value={d.dataFim || ""}
                   onChange={(e) => mudar("dataFim", e.target.value)}
                 />
@@ -629,7 +873,17 @@ export function CampanhaDetalhe() {
                           <Link to={`/maquinas/${m.maquinaId}`} className="font-medium text-primary hover:underline">
                             {rotuloMaquina(m.maquina)}
                           </Link>
-                          <span className="block text-xs text-gray-500">{nomeLoja(m.maquina?.lojaId) || "Depósito Principal"}</span>
+                          <span className="block text-xs text-gray-500">
+                            {m.maquina?.loja ? (
+                              <>
+                                {m.maquina.loja.tipo === "AVULSA" ? "🎮 Avulsa · " : "🏪 "}
+                                {m.maquina.loja.nome}
+                                {m.maquina.loja.shopping ? ` · 🏬 ${m.maquina.loja.shopping.nome}` : ""}
+                              </>
+                            ) : (
+                              nomeLoja(m.maquina?.lojaId) || "Depósito Principal"
+                            )}
+                          </span>
                         </td>
                         <td className="py-2 pr-3">
                           {dataBr(calc.inicio)} a {dataBr(calc.fim)}
@@ -669,8 +923,10 @@ export function CampanhaDetalhe() {
             </div>
           )}
         </Bloco>
+        )}
 
         {/* Tarefas */}
+        {aba === "tarefas" && (
         <Bloco
           icone="✅"
           titulo="Tarefas da campanha"
@@ -723,6 +979,7 @@ export function CampanhaDetalhe() {
             Para aceitar, mover ou concluir, use a <Link to="/tarefas" className="text-blue-600 hover:underline">agenda</Link>.
           </p>
         </Bloco>
+        )}
 
         {campanha.observacoes && (
           <section className="card mb-6">

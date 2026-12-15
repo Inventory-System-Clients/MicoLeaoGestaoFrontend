@@ -14,7 +14,8 @@ const VAZIO = {
   dataInicio: "",
   dataFim: "",
   status: "PLANEJADA",
-  responsavelId: "",
+  fimIndeterminado: false,
+  responsavelIds: [],
   lojaIds: [],
   shoppingIds: [],
   observacoes: "",
@@ -64,8 +65,9 @@ export function CampanhaForm() {
             descricao: d.descricao || "",
             dataInicio: d.dataInicio || "",
             dataFim: d.dataFim || "",
+            fimIndeterminado: !d.dataFim,
             status: d.status,
-            responsavelId: d.responsavelId || "",
+            responsavelIds: (d.responsaveis || []).map((r) => r.id),
             lojaIds: d.lojaIds || [],
             shoppingIds: d.shoppingIds || [],
             observacoes: d.observacoes || "",
@@ -91,7 +93,8 @@ export function CampanhaForm() {
     e.preventDefault();
     setSalvando(true);
     try {
-      const corpo = { ...form, responsavelId: form.responsavelId || null };
+      const { fimIndeterminado, ...resto } = form;
+      const corpo = { ...resto, dataFim: fimIndeterminado ? "" : form.dataFim };
       const r = id ? await api.put(`/campanhas/${id}`, corpo) : await api.post("/campanhas", corpo);
       navigate(`/campanhas/${r.data.id}`);
     } catch (err) {
@@ -109,7 +112,7 @@ export function CampanhaForm() {
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
         <PageHeader
           title={id ? "Editar campanha" : "Nova campanha"}
-          subtitle="Depois de salvar, lance as pessoas, veículos, gastos e máquinas no detalhe"
+          subtitle="Depois de salvar, lance as compras, máquinas, pessoas, veículos e gastos no detalhe"
           icon="🎪"
         />
         {error && <AlertBox type="error" message={error} onClose={() => setError("")} />}
@@ -125,8 +128,20 @@ export function CampanhaForm() {
               <input type="date" className="input-field" value={form.dataInicio} onChange={mudar("dataInicio")} required />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Fim *</label>
-              <input type="date" className="input-field" value={form.dataFim} min={form.dataInicio || undefined} onChange={mudar("dataFim")} required />
+              <label className="mb-1 block text-sm font-medium text-gray-700">Fim {form.fimIndeterminado ? "" : "*"}</label>
+              {form.fimIndeterminado ? (
+                <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Até acabarem os produtos</p>
+              ) : (
+                <input type="date" className="input-field" value={form.dataFim} min={form.dataInicio || undefined} onChange={mudar("dataFim")} required />
+              )}
+              <label className="mt-1 flex items-center gap-2 text-xs text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={form.fimIndeterminado}
+                  onChange={(e) => setForm((f) => ({ ...f, fimIndeterminado: e.target.checked }))}
+                />
+                Sem data (até acabarem os produtos)
+              </label>
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">Status</label>
@@ -141,6 +156,7 @@ export function CampanhaForm() {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Shoppings onde foi</label>
+            <p className="mb-1 text-xs text-gray-500">Os shoppings e lojas das máquinas da campanha entram sozinhos. Aqui é só para somar outros.</p>
             <EscolherVarios opcoes={opcoes.shoppings} valor={form.shoppingIds} aoMudar={mudar("shoppingIds")} placeholder="Adicionar shopping..." icone="🏬" />
           </div>
           <div>
@@ -148,13 +164,13 @@ export function CampanhaForm() {
             <EscolherVarios opcoes={opcoes.lojas} valor={form.lojaIds} aoMudar={mudarLojas} placeholder="Adicionar loja..." icone="🏪" />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Responsável</label>
-            <SelectBusca
-              opcoes={opcoes.usuarios.map((u) => ({ valor: u.id, rotulo: u.nome }))}
-              valor={form.responsavelId}
-              aoMudar={mudar("responsavelId")}
-              opcaoVazia="Ninguém em especial"
-              placeholder="Escolher responsável..."
+            <label className="mb-1 block text-sm font-medium text-gray-700">Responsáveis</label>
+            <EscolherVarios
+              opcoes={opcoes.usuarios}
+              valor={form.responsavelIds}
+              aoMudar={mudar("responsavelIds")}
+              placeholder="Adicionar responsável (pode ser mais de um)..."
+              icone="👤"
             />
           </div>
           <div>
