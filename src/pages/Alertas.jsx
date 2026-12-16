@@ -8,6 +8,7 @@ import { Navbar } from "../components/Navbar";
 import { PageHeader, AlertBox } from "../components/UIComponents";
 import api from "../services/api";
 import { useAlertas } from "../contexts/AlertasContext";
+import { NotificacoesCelular } from "../components/NotificacoesCelular";
 
 const TEMA_COR = {
   purple: {
@@ -274,6 +275,8 @@ export default function Alertas() {
             onClick: recarregar,
           }}
         />
+
+        <NotificacoesCelular />
 
         <section className="mb-8 rounded-lg border border-orange-100 bg-white p-6 text-center shadow-sm">
           <p className="text-sm font-bold uppercase text-gray-500">
