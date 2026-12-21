@@ -6,7 +6,7 @@ import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { PageLoader } from "../components/Loading";
 import { AlertBox, Badge } from "../components/UIComponents";
-import { confirmar, erro } from "../utils/alerts";
+import { aviso, confirmar, erro } from "../utils/alerts";
 import { pode } from "../utils/perfis";
 import { SelectBusca } from "../components/SelectBusca";
 import { CampoDinheiro } from "../components/CampoDinheiro";
@@ -312,12 +312,10 @@ export default function Pecas() {
 
   const handleExcluirPeca = async (peca) => {
     const confirmado = await confirmar({
-      title: peca.ativo === false ? "Excluir peça definitivamente?" : "Desativar peça?",
+      title: `Excluir a peça "${peca.nome}"?`,
       text:
-        peca.ativo === false
-          ? "Essa peça já está inativa e será removida permanentemente."
-          : "A peça fica inativa e pode ser removida definitivamente depois.",
-      confirmButtonText: peca.ativo === false ? "Excluir" : "Desativar",
+        "Ela some do cadastro. Se foi usada em alguma manutenção ou ainda está no carrinho de alguém, não é apagada: fica inativa e o sistema avisa o que falta.",
+      confirmButtonText: "Excluir",
     });
 
     if (!confirmado) return;
@@ -326,7 +324,11 @@ export default function Pecas() {
       setError("");
       setSuccess("");
       const response = await api.delete(`/pecas/${peca.id}`);
-      setSuccess(response.data?.message || "Peça removida com sucesso.");
+      if (response.data?.permanentDelete === false) {
+        aviso("Peça desativada, não apagada", response.data?.message);
+      } else {
+        setSuccess(response.data?.message || "Peça excluída.");
+      }
       await carregarDados();
     } catch (err) {
       // Popup: o aviso do topo da página não aparece para quem está lá embaixo na lista
@@ -732,9 +734,9 @@ export default function Pecas() {
                                     type="button"
                                     className="btn-danger px-2.5 py-1.5 text-xs whitespace-nowrap"
                                     onClick={() => handleExcluirPeca(peca)}
-                                    title={inativa ? "Excluir de vez" : "Desativar"}
+                                    title="Excluir a peça"
                                   >
-                                    {inativa ? "Excluir" : "Desativar"}
+                                    Excluir
                                   </button>
                                 </div>
                               </td>

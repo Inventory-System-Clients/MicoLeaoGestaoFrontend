@@ -161,6 +161,7 @@ export default function ManutencaoPage() {
   // Autoriza solicitações (e já manda direto quando abre): Admin e Cadastro
   const podeAutorizar = pode(usuario, "manutencao.autorizar", regraGestao);
   const podeAbrir = pode(usuario, "manutencao.criar", true);
+  const podeTirarPecaRegistrada = pode(usuario, "manutencao.removerPecaRegistrada", regraGestao);
   const veAlertasMovimentacao = pode(usuario, "alertas.ver", regraGestao);
 
   // Excluir (Admin/Dev): o servidor desfaz peças, gastos e tarefas ligadas
@@ -414,6 +415,23 @@ Não dá para desfazer.`,
       await atualizarTudo();
     } catch (e) {
       setErro(mensagemDeErro(e, "Erro ao tirar a peça"));
+    }
+  };
+
+  // Tirar peça usada/quebrada já registrada (a usada volta ao carrinho de quem usou)
+  const excluirPecaRegistrada = async (manutencao, item, tipo) => {
+    const nome = item.peca?.nome || "peça";
+    const texto =
+      tipo === "usada"
+        ? `Excluir ${item.quantidade}× ${nome} desta manutenção? A peça volta para o carrinho de ${item.usuario?.nome || "quem usou"}.`
+        : `Excluir ${item.quantidade}× ${nome} quebrada desta manutenção? Sai do saldo de peças quebradas.`;
+    if (!window.confirm(texto)) return;
+    try {
+      await api.delete(`/manutencoes/${manutencao.id}/${tipo === "usada" ? "pecas" : "pecas-quebradas"}/${item.id}`);
+      setAviso(tipo === "usada" ? `${nome} tirada da manutenção e devolvida ao carrinho.` : `${nome} quebrada tirada da manutenção.`);
+      await atualizarTudo();
+    } catch (e) {
+      setErro(mensagemDeErro(e, "Erro ao excluir a peça da manutenção"));
     }
   };
 
@@ -900,10 +918,24 @@ Não dá para desfazer.`,
                       <p className="text-xs font-black uppercase text-gray-500">Peças</p>
                       {(m.pecasUsadas || []).length === 0 && (m.pecasQuebradas || []).length === 0 && <p className="text-gray-500">Nenhuma peça registrada.</p>}
                       {(m.pecasUsadas || []).map((p) => (
-                        <p key={p.id}>🔩 {p.quantidade}× {p.peca?.nome} <span className="text-xs text-gray-500">({p.usuario?.nome})</span></p>
+                        <div key={p.id} className="flex items-center justify-between gap-2">
+                          <p>🔩 {p.quantidade}× {p.peca?.nome} <span className="text-xs text-gray-500">({p.usuario?.nome})</span></p>
+                          {podeTirarPecaRegistrada && (
+                            <button type="button" className="btn-danger px-2 py-1 text-xs" onClick={() => excluirPecaRegistrada(m, p, "usada")}>
+                              Excluir
+                            </button>
+                          )}
+                        </div>
                       ))}
                       {(m.pecasQuebradas || []).map((p) => (
-                        <p key={p.id}>💥 {p.quantidade}× {p.peca?.nome} quebrada <span className="text-xs text-gray-500">({p.funcionario?.nome})</span></p>
+                        <div key={p.id} className="flex items-center justify-between gap-2">
+                          <p>💥 {p.quantidade}× {p.peca?.nome} quebrada <span className="text-xs text-gray-500">({p.funcionario?.nome})</span></p>
+                          {podeTirarPecaRegistrada && (
+                            <button type="button" className="btn-danger px-2 py-1 text-xs" onClick={() => excluirPecaRegistrada(m, p, "quebrada")}>
+                              Excluir
+                            </button>
+                          )}
+                        </div>
                       ))}
                       {m.servicoExterno && <p>🛠️ Serviço: {m.servicoExterno} ({dataHora(m.servicoSolicitadoEm)})</p>}
                     </div>

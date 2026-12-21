@@ -39,6 +39,8 @@ export const ACOES_HISTORICO = {
   DESIGNADA: "👑 Chefe do setor escolheu quem faz",
   PECA_ADICIONADA: "🔩 Peça adicionada",
   PECA_REMOVIDA: "🗑️ Peça retirada",
+  PECA_USADA_REMOVIDA: "🗑️ Peça usada retirada (voltou ao carrinho)",
+  PECA_QUEBRADA_REMOVIDA: "🗑️ Peça quebrada retirada",
   COMPRA_PECA: "🛒 Compra de peça pedida",
 };
 
