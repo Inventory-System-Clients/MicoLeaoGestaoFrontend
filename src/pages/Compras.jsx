@@ -4300,13 +4300,26 @@ export default function Compras() {
                   Number.isFinite(valorRecebido) && valorRecebido < item.quantidade
                     ? item.quantidade - valorRecebido
                     : 0;
+                // Completando: destaca o que ainda falta; o que já chegou todo fica apagado
+                const pendente = item.completando && item.jaRecebido < item.quantidade;
+                const jaCompleto = item.completando && !pendente;
                 return (
                   <div
                     key={item.id}
-                    className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-3 sm:items-center"
+                    className={`grid grid-cols-1 gap-2 rounded-lg border p-3 sm:grid-cols-3 sm:items-center ${
+                      pendente
+                        ? "border-amber-400 bg-amber-50 ring-1 ring-amber-200"
+                        : jaCompleto
+                          ? "border-slate-200 bg-slate-50 opacity-60"
+                          : "border-slate-200"
+                    }`}
                   >
                     <div className="sm:col-span-2">
-                      <p className="text-sm font-semibold text-gray-800">{item.nomeItem}</p>
+                      <p className={`text-sm font-semibold ${pendente ? "text-amber-900" : "text-gray-800"}`}>
+                        {pendente && "⚠️ "}
+                        {item.nomeItem}
+                        {jaCompleto && <span className="ml-1 text-xs font-normal text-emerald-700">✓ completo</span>}
+                      </p>
                       <p className="text-xs text-gray-500">
                         Pedido: {item.quantidade} {item.unidade}
                         {item.completando && (
