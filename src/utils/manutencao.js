@@ -41,6 +41,7 @@ export const ACOES_HISTORICO = {
   PECA_REMOVIDA: "🗑️ Peça retirada",
   PECA_USADA_REMOVIDA: "🗑️ Peça usada retirada (voltou ao carrinho)",
   PECA_QUEBRADA_REMOVIDA: "🗑️ Peça quebrada retirada",
+  PECA_EXCLUIDA_CADASTRO: "🗑️ Peça excluída do cadastro",
   COMPRA_PECA: "🛒 Compra de peça pedida",
 };
 

@@ -6,7 +6,7 @@ import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { PageLoader } from "../components/Loading";
 import { AlertBox, Badge } from "../components/UIComponents";
-import { aviso, confirmar, erro } from "../utils/alerts";
+import { confirmar, erro } from "../utils/alerts";
 import { pode } from "../utils/perfis";
 import { SelectBusca } from "../components/SelectBusca";
 import { CampoDinheiro } from "../components/CampoDinheiro";
@@ -313,24 +313,38 @@ export default function Pecas() {
   const handleExcluirPeca = async (peca) => {
     const confirmado = await confirmar({
       title: `Excluir a peça "${peca.nome}"?`,
-      text:
-        "Ela some do cadastro. Se foi usada em alguma manutenção ou ainda está no carrinho de alguém, não é apagada: fica inativa e o sistema avisa o que falta.",
+      text: "Ela some do cadastro de peças.",
       confirmButtonText: "Excluir",
     });
-
     if (!confirmado) return;
+
+    const excluir = async (forcar) => {
+      const response = await api.delete(`/pecas/${peca.id}${forcar ? "?forcar=1" : ""}`);
+      setSuccess(response.data?.message || "Peça excluída.");
+      await carregarDados();
+    };
 
     try {
       setError("");
       setSuccess("");
-      const response = await api.delete(`/pecas/${peca.id}`);
-      if (response.data?.permanentDelete === false) {
-        aviso("Peça desativada, não apagada", response.data?.message);
-      } else {
-        setSuccess(response.data?.message || "Peça excluída.");
-      }
-      await carregarDados();
+      await excluir(false);
     } catch (err) {
+      // Peça usada em manutenção ou no carrinho de alguém: avisa e, se
+      // confirmar, exclui de todo lugar
+      if (err?.response?.status === 409 && err.response.data?.precisaConfirmar) {
+        const mesmoAssim = await confirmar({
+          title: "Atenção: essa peça está em uso",
+          text: `${err.response.data.error} Excluir mesmo assim?`,
+          confirmButtonText: "Excluir de todo lugar",
+        });
+        if (!mesmoAssim) return;
+        try {
+          await excluir(true);
+        } catch (err2) {
+          erro("Não foi possível excluir", mensagemErro(err2, "Erro ao excluir peça"));
+        }
+        return;
+      }
       // Popup: o aviso do topo da página não aparece para quem está lá embaixo na lista
       erro("Não foi possível excluir", mensagemErro(err, "Erro ao excluir peça"));
     }
