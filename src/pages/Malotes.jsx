@@ -41,12 +41,15 @@ const etiquetaDia = (data, feito) => {
   return null;
 };
 
+const rotuloGeradora = (m) => (m ? [m.codigo, m.nome].filter(Boolean).join(" · ") : "");
+
 const FORM_VAZIO = {
   numerosLacre: [],
   lacreDigitando: "",
   numeroMalote: "",
   numerosMalote: {}, // vários lacres: { LACRE: "12" }
   lojaId: "",
+  maquinaId: "",
   dataRecolhimento: hojeBrasilia(),
   recolhimentoIds: [],
   dataContagem: hojeBrasilia(),
@@ -61,7 +64,7 @@ export function Malotes() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [sucesso, setSucesso] = useState("");
-  const [opcoes, setOpcoes] = useState({ lojas: [], usuarios: [] });
+  const [opcoes, setOpcoes] = useState({ lojas: [], usuarios: [], maquinas: [] });
 
   // Filtros
   const [escopo, setEscopo] = useState("todos");
@@ -71,6 +74,11 @@ export function Malotes() {
 
   // Modais
   const [form, setForm] = useState(null); // { ...FORM_VAZIO, id? }
+  // Máquinas geradoras de receita da loja escolhida no cadastro
+  const maquinasDaLoja = useMemo(
+    () => (form?.lojaId ? opcoes.maquinas.filter((m) => m.lojaId === form.lojaId) : []),
+    [form?.lojaId, opcoes.maquinas],
+  );
   const [salvando, setSalvando] = useState(false);
   const [erroForm, setErroForm] = useState("");
   const [contando, setContando] = useState(null); // { malote, valor, observacao }
@@ -97,7 +105,7 @@ export function Malotes() {
     if (!gestor) return;
     api
       .get("/malotes/opcoes")
-      .then(({ data }) => setOpcoes({ lojas: data.lojas || [], usuarios: data.usuarios || [] }))
+      .then(({ data }) => setOpcoes({ lojas: data.lojas || [], usuarios: data.usuarios || [], maquinas: data.maquinas || [] }))
       .catch(() => {});
   }, [gestor]);
 
@@ -162,6 +170,7 @@ export function Malotes() {
       numeroMalote: m.numeroMalote || "",
       numerosMalote: {},
       lojaId: m.lojaId,
+      maquinaId: m.maquinaId || "",
       dataRecolhimento: m.dataRecolhimento,
       recolhimentoIds: m.recolhimentoIds || [],
       dataContagem: m.dataContagem,
@@ -177,6 +186,7 @@ export function Malotes() {
   const mudarForm = (campo, valor) =>
     setForm((f) => {
       const novo = { ...f, [campo]: valor };
+      if (campo === "lojaId" && valor !== f.lojaId) novo.maquinaId = "";
       if (campo === "dataRecolhimento" && (!f.dataContagem || f.dataContagem < valor)) novo.dataContagem = valor;
       if (campo === "recolhimentoIds" && f.mesmasPessoas) novo.contagemIds = valor;
       if (campo === "mesmasPessoas" && valor) novo.contagemIds = f.recolhimentoIds;
@@ -215,12 +225,16 @@ export function Malotes() {
       return setErroForm(lacres.length > 1 ? "Informe o número do malote de cada lacre." : "Informe o número do malote.");
     }
     if (!form.lojaId) return setErroForm("Escolha a loja.");
+    if (!form.noRegistro && maquinasDaLoja.length > 1 && !form.maquinaId) {
+      return setErroForm("Escolha de qual máquina é o dinheiro do malote.");
+    }
     if (!form.recolhimentoIds.length) return setErroForm("Escolha quem vai recolher.");
     const contagemIds = form.mesmasPessoas ? form.recolhimentoIds : form.contagemIds;
     if (!contagemIds.length) return setErroForm("Escolha quem vai contar.");
 
     const corpo = {
       lojaId: form.lojaId,
+      maquinaId: form.maquinaId || (maquinasDaLoja.length === 1 ? maquinasDaLoja[0].id : null),
       dataRecolhimento: form.dataRecolhimento,
       recolhimentoIds: form.recolhimentoIds,
       dataContagem: form.dataContagem,
@@ -615,6 +629,38 @@ export function Malotes() {
                   required
                 />
                 )}
+                {form.lojaId && !form.noRegistro && maquinasDaLoja.length > 0 && (
+                  <div className="mt-3">
+                    <label className="mb-1 block text-sm font-bold text-gray-700">
+                      Máquina (de onde é o dinheiro) {maquinasDaLoja.length > 1 ? "*" : ""}
+                    </label>
+                    {maquinasDaLoja.length === 1 ? (
+                      <p className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm">
+                        {maquinasDaLoja[0].categoriaGeradora === "TROCADORA" ? "⚡" : "🎮"} {rotuloGeradora(maquinasDaLoja[0])}
+                      </p>
+                    ) : (
+                      <select
+                        value={form.maquinaId}
+                        onChange={(e) => mudarForm("maquinaId", e.target.value)}
+                        className="select-field w-full"
+                        required
+                      >
+                        <option value="">Escolha a máquina...</option>
+                        {maquinasDaLoja.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.categoriaGeradora === "TROCADORA" ? "⚡" : "🎮"} {rotuloGeradora(m)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <p className="mt-1 text-xs text-gray-500">Ao contar, o dinheiro já vai para essa máquina no Registrar Dinheiro.</p>
+                  </div>
+                )}
+                {form.noRegistro && form.maquinaId && (
+                  <p className="mt-2 text-xs text-gray-600">
+                    Máquina: <b>{rotuloGeradora(opcoes.maquinas.find((m) => m.id === form.maquinaId)) || "—"}</b>
+                  </p>
+                )}
               </div>
             </div>
 
@@ -722,6 +768,9 @@ export function Malotes() {
               </p>
               {contando.malote.numeroMalote && <p className="font-mono text-sm text-zinc-300">🔒 Lacre {contando.malote.numeroLacre}</p>}
               <p className="mt-1 text-sm text-zinc-300">🏪 {contando.malote.lojaNome}</p>
+              {contando.malote.maquinaRotulo && (
+                <p className="text-sm text-zinc-300">🎮 {contando.malote.maquinaRotulo} — o valor vai para essa máquina</p>
+              )}
             </div>
             <label className="block text-sm font-bold text-gray-700">
               Valor contado (R$) *
@@ -791,6 +840,7 @@ function CartaoMalote({ malote: m, ocupado, aoRecolher, aoContar, aoEditar, aoDe
           <p className="truncate font-mono text-2xl font-black">{m.numeroMalote ? `👜 ${m.numeroMalote}` : `🔒 ${m.numeroLacre}`}</p>
           {m.numeroMalote && <p className="truncate font-mono text-sm text-zinc-300">🔒 Lacre {m.numeroLacre}</p>}
           <p className="truncate text-sm text-zinc-300">🏪 {m.lojaNome}</p>
+          {m.maquinaRotulo && <p className="truncate text-sm text-zinc-300">🎮 {m.maquinaRotulo}</p>}
         </div>
         <span className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-bold ${status.cor}`}>
           {status.icone} {status.nome}

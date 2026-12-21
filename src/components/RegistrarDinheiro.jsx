@@ -403,10 +403,18 @@ const RegistrarDinheiro = ({ lojas, usuarios, aoTerminar }) => {
           if (!ativo) return;
           setConf(data);
           const doDinheiro = data.maquinas.filter(pegaDinheiro);
-          setEscolhidas(data.maquinas.filter((c) => c.fonte).map((c) => c.maquina.id));
-          // Malote vai sozinho quando só uma máquina da loja pega dinheiro
+          // Já marcadas: as com Blynk/Vending Pago e as que têm malote dela
+          const comMalote = new Set(data.malotes.map((m) => String(m.maquinaId || "")));
+          setEscolhidas(data.maquinas.filter((c) => c.fonte || comMalote.has(String(c.maquina.id))).map((c) => c.maquina.id));
+          // Malote vai para a máquina escolhida no cadastro dele; sem ela, vai
+          // sozinho quando só uma máquina da loja pega dinheiro
           const dono = doDinheiro.length === 1 ? doDinheiro[0].maquina.id : "";
-          setDonoMalote(Object.fromEntries(data.malotes.map((m) => [m.id, dono])));
+          const naLoja = new Set(data.maquinas.map((c) => String(c.maquina.id)));
+          setDonoMalote(
+            Object.fromEntries(
+              data.malotes.map((m) => [m.id, m.maquinaId && naLoja.has(String(m.maquinaId)) ? m.maquinaId : dono]),
+            ),
+          );
           setManual({});
         })
         .catch((e) => ativo && (setConf(null), setErroConf(e?.response?.data?.error || "Não foi possível buscar os valores da loja.")))
