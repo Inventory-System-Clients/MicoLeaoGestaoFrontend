@@ -16,6 +16,7 @@ import { PageLoader, EmptyState } from "../components/Loading";
 import { useAuth } from "../contexts/AuthContext";
 import { pode } from "../utils/perfis";
 import { CategoriasProduto } from "../components/CategoriasProduto";
+import { TiposProduto } from "../components/TiposProduto";
 import { SubcategoriasProduto } from "../components/SubcategoriasProduto";
 import { normalizarTexto, produtoBate } from "../utils/busca";
 
@@ -27,6 +28,7 @@ export function Produtos() {
   const podeCriarProduto = pode(usuario, "produtos.criar", regraCadastro);
   const podeCategorias = pode(usuario, "produtos.categorias", regraCadastro);
   const [vendoCategorias, setVendoCategorias] = useState(false);
+  const [vendoTipos, setVendoTipos] = useState(false);
   const [vendoSubcategorias, setVendoSubcategorias] = useState(false);
   const podeEditarProduto = pode(usuario, "produtos.editar", regraCadastro);
   const podeExcluirProduto = pode(usuario, "produtos.excluir", regraCadastro);
@@ -37,6 +39,7 @@ export function Produtos() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useEstadoTela("filtroCategoria", "");
+  const [filtroTipo, setFiltroTipo] = useEstadoTela("filtroTipo", "");
   const [filtroSubcategoria, setFiltroSubcategoria] = useEstadoTela("filtroSubcategoria", "");
   const [mostrarInativos, setMostrarInativos] = useEstadoTela("mostrarInativos", false);
   const [busca, setBusca] = useEstadoTela("busca", "");
@@ -99,6 +102,7 @@ export function Produtos() {
   const categorias = [
     ...new Set(produtos.map((p) => p.categoria).filter(Boolean)),
   ];
+  const tipos = [...new Set(produtos.map((p) => p.tipo || "Prêmio"))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   // Subcategorias usadas nos produtos (da categoria escolhida no filtro)
   const subcategorias = [
     ...new Set(
@@ -112,6 +116,7 @@ export function Produtos() {
   const termoBusca = normalizarTexto(busca.trim());
   const produtosFiltrados = produtos.filter(
     (p) =>
+      (!filtroTipo || (p.tipo || "Prêmio") === filtroTipo) &&
       (!filtroCategoria || p.categoria === filtroCategoria) &&
       (!filtroSubcategoria ||
         (filtroSubcategoria === "__SEM__" ? !p.subcategoria : p.subcategoria === filtroSubcategoria)) &&
@@ -151,6 +156,13 @@ export function Produtos() {
     },
     { key: "codigo", label: "Código" },
     { key: "nome", label: "Nome" },
+    {
+      key: "tipo",
+      label: "Tipo",
+      render: (produto) => (
+        <Badge variant={(produto.tipo || "Prêmio") === "Prêmio" ? "info" : "warning"}>{produto.tipo || "Prêmio"}</Badge>
+      ),
+    },
     {
       key: "categoria",
       label: "Categoria",
@@ -210,11 +222,16 @@ export function Produtos() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <PageHeader
           title="Produtos"
-          subtitle="Gerencie os produtos (prêmios) disponíveis no sistema"
+          subtitle="Prêmios, produtos de limpeza e o que mais vai para o estoque"
           icon="🎁"
           action={
             podeCriarProduto || podeCategorias ? (
               <div className="flex flex-wrap gap-2">
+                {podeCategorias && (
+                  <button type="button" onClick={() => setVendoTipos(true)} className="btn-secondary">
+                    🧺 Tipos
+                  </button>
+                )}
                 {podeCategorias && (
                   <button type="button" onClick={() => setVendoCategorias(true)} className="btn-secondary">
                     🏷️ Categorias
@@ -234,6 +251,7 @@ export function Produtos() {
             ) : undefined
           }
         />
+        {vendoTipos && <TiposProduto onFechar={() => setVendoTipos(false)} onMudou={() => carregarProdutos({ silencioso: true })} />}
         {vendoCategorias && <CategoriasProduto onFechar={() => setVendoCategorias(false)} onMudou={() => carregarProdutos({ silencioso: true })} />}
         {vendoSubcategorias && <SubcategoriasProduto onFechar={() => setVendoSubcategorias(false)} onMudou={() => carregarProdutos({ silencioso: true })} />}
 
@@ -277,6 +295,21 @@ export function Produtos() {
                 )}
               </div>
             </div>
+            {tipos.length > 1 && (
+              <div className="flex-1">
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Tipo
+                </label>
+                <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="select-field w-full">
+                  <option value="">Todos os tipos</option>
+                  {tipos.map((tipo) => (
+                    <option key={tipo} value={tipo}>
+                      {tipo}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             {categorias.length > 0 && (
               <div className="flex-1">
                 <label className="block text-sm font-semibold text-gray-700 mb-2">

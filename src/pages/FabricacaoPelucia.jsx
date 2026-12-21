@@ -133,7 +133,7 @@ export default function FabricacaoPelucia() {
       ] = await Promise.all([
         api.get("/insumos", { params: { incluirInativos: true } }),
         api.get("/insumos/compras"),
-        api.get("/produtos"),
+        api.get("/produtos", { params: { tipo: "Prêmio" } }), // fabricação faz prêmio
         api.get("/fornecedores"),
         api.get("/pedidos-pelucia", { params: { status: "PENDENTE" } }),
         api.get("/receitas"),

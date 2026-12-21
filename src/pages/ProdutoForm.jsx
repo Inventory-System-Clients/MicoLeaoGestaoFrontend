@@ -67,6 +67,7 @@ export function ProdutoForm() {
   const [formData, setFormData] = useState({
     codigo: "",
     nome: "",
+    tipo: "Prêmio",
     categoria: "",
     subcategoria: "",
     descricao: "",
@@ -77,8 +78,13 @@ export function ProdutoForm() {
   const [historicoCustos, setHistoricoCustos] = useState([]);
   const [categoriasCadastradas, setCategoriasCadastradas] = useState([]);
   const [subcategoriasCadastradas, setSubcategoriasCadastradas] = useState([]);
+  const [tiposCadastrados, setTiposCadastrados] = useState(["Prêmio"]);
 
   useEffect(() => {
+    api
+      .get("/produtos/tipos")
+      .then(({ data }) => Array.isArray(data) && data.length && setTiposCadastrados(data))
+      .catch(() => {});
     api
       .get("/produtos/categorias")
       .then(({ data }) => setCategoriasCadastradas(Array.isArray(data) ? data : []))
@@ -108,6 +114,7 @@ export function ProdutoForm() {
       setFormData({
         codigo: response.data.codigo || "",
         nome: response.data.nome || "",
+        tipo: response.data.tipo || "Prêmio",
         categoria: response.data.categoria || "",
         subcategoria: response.data.subcategoria || "",
         descricao: response.data.descricao || "",
@@ -169,6 +176,7 @@ export function ProdutoForm() {
 
       const data = {
         nome: formData.nome.trim().toLocaleUpperCase("pt-BR"),
+        tipo: formData.tipo || "Prêmio",
         categoria: formData.categoria.trim(),
         subcategoria: formData.subcategoria || null,
         emoji: formData.emoji,
@@ -287,6 +295,22 @@ export function ProdutoForm() {
                     placeholder="Ex: Urso Grande"
                     required
                   />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Tipo *
+                  </label>
+                  <select name="tipo" value={formData.tipo} onChange={handleChange} className="select-field w-full" required>
+                    {tiposCadastrados.map((nome) => (
+                      <option key={nome} value={nome}>
+                        {nome}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Só <b>Prêmio</b> aparece nas máquinas. Limpeza e os outros tipos ficam no estoque e vão nos envios.
+                  </p>
                 </div>
 
                 <div>

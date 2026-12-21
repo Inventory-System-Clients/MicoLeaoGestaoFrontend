@@ -123,7 +123,8 @@ export function MaquinaForm() {
 
   const carregarProdutos = async () => {
     try {
-      const response = await api.get("/produtos");
+      // Só prêmio vai na máquina (limpeza etc. não)
+      const response = await api.get("/produtos", { params: { tipo: "Prêmio" } });
       setProdutos(response.data || []);
     } catch (error) {
       setError(
