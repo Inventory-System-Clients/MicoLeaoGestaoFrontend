@@ -133,7 +133,7 @@ function EditarComposicao({ inicial, produtos, insumos, pecas, onFechar, onSalvo
           {inicial ? (
             <p className="rounded-lg bg-gray-50 p-2 text-sm font-semibold">{inicial.produto.emoji} {nomeProduto(inicial.produto)}</p>
           ) : (
-            <SelectBusca opcoes={opcoes} valor={produtoId} aoMudar={(v) => setProdutoId(v || "")} placeholder="Buscar produto..." />
+            <SelectBusca opcoes={opcoes.PRODUTO} valor={produtoId} aoMudar={(v) => setProdutoId(v || "")} placeholder="Buscar produto..." />
           )}
           <p className="mt-1 text-xs text-gray-500">Se ele ainda não existe, cadastre antes em Cadastros › Produtos.</p>
         </div>

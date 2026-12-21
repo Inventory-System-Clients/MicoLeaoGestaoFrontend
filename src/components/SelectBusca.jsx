@@ -34,7 +34,8 @@ export function SelectBusca({
   const todas = useMemo(
     () => [
       ...(opcaoVazia !== undefined ? [{ valor: "", rotulo: opcaoVazia }] : []),
-      ...opcoes,
+      // Lista que ainda não carregou (ou veio errada) não derruba a tela
+      ...(Array.isArray(opcoes) ? opcoes : []),
     ],
     [opcoes, opcaoVazia],
   );
@@ -44,7 +45,7 @@ export function SelectBusca({
     if (!termo) return todas;
     // Digitando, a opção vazia ("Todos", "Selecione...") sai da lista pra
     // Enter não escolher ela por engano
-    return opcoes.filter(
+    return (Array.isArray(opcoes) ? opcoes : []).filter(
       (opcao) =>
         normalizar(opcao.rotulo).includes(termo) ||
         normalizar(opcao.detalhe).includes(termo),
