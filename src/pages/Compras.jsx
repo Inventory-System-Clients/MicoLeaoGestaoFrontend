@@ -3285,7 +3285,16 @@ export default function Compras() {
                         </p>
                       )}
 
-                      <div className="mt-3 flex justify-end">
+                      <div className="mt-3 flex flex-wrap justify-end gap-2">
+                        {podeExcluirComprada && (
+                          <button
+                            type="button"
+                            onClick={() => handleExcluirCompra(compra)}
+                            className="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
+                          >
+                            Excluir
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => abrirModalConferencia(compra)}
