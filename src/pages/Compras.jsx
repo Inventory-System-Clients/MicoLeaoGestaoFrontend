@@ -286,6 +286,7 @@ export default function Compras() {
   const [compraParaConferir, setCompraParaConferir] = useState(null);
   const [conferenciaForm, setConferenciaForm] = useState([]);
   const [salvandoConferencia, setSalvandoConferencia] = useState(false);
+  const [erroConferencia, setErroConferencia] = useState("");
   const [filtrosSugestao, setFiltrosSugestao] = useState({
     busca: "",
     tipo: "todos",
@@ -1158,19 +1159,31 @@ export default function Compras() {
     }
   };
 
+  // Primeira conferência: digita quanto chegou de cada item.
+  // Completar (compra com pendência): digita só o que CHEGOU AGORA; o sistema
+  // soma com o que já tinha sido recebido e põe só essa diferença no estoque.
   const abrirModalConferencia = (compra) => {
+    const completando = Boolean(compra.possuiPendencia);
+    setErroConferencia("");
     setCompraParaConferir(compra);
     setConferenciaForm(
-      (compra.itens || []).map((item) => ({
-        id: item.id,
-        nomeItem: item.nomeItem,
-        unidade: item.unidade || "un",
-        quantidade: Number(item.quantidade),
-        quantidadeRecebida:
-          item.quantidadeRecebida !== null && item.quantidadeRecebida !== undefined
-            ? String(item.quantidadeRecebida)
-            : String(item.quantidade),
-      })),
+      (compra.itens || []).map((item) => {
+        const jaRecebido = Number(item.quantidadeRecebida || 0);
+        const faltam = Math.max(0, Number((Number(item.quantidade) - jaRecebido).toFixed(2)));
+        return {
+          id: item.id,
+          nomeItem: item.nomeItem,
+          unidade: item.unidade || "un",
+          quantidade: Number(item.quantidade),
+          completando,
+          jaRecebido,
+          quantidadeRecebida: completando
+            ? String(faltam)
+            : item.quantidadeRecebida !== null && item.quantidadeRecebida !== undefined
+              ? String(item.quantidadeRecebida)
+              : String(item.quantidade),
+        };
+      }),
     );
     setMostrarModalConferencia(true);
   };
@@ -1187,7 +1200,7 @@ export default function Compras() {
     for (const item of conferenciaForm) {
       const valor = Number(item.quantidadeRecebida);
       if (!Number.isFinite(valor) || valor < 0) {
-        setError(`Informe uma quantidade recebida válida para "${item.nomeItem}".`);
+        setErroConferencia(`Informe uma quantidade válida para "${item.nomeItem}".`);
         return;
       }
     }
@@ -1195,10 +1208,14 @@ export default function Compras() {
     try {
       setSalvandoConferencia(true);
       setError("");
+      setErroConferencia("");
       const response = await api.patch(`/compras/${compraParaConferir.id}/conferencia`, {
         itens: conferenciaForm.map((item) => ({
           id: item.id,
-          quantidadeRecebida: Number(item.quantidadeRecebida),
+          // O backend recebe o total recebido do item
+          quantidadeRecebida: item.completando
+            ? Number((item.jaRecebido + Number(item.quantidadeRecebida)).toFixed(2))
+            : Number(item.quantidadeRecebida),
         })),
       });
       setMostrarModalConferencia(false);
@@ -1211,7 +1228,8 @@ export default function Compras() {
       );
       await carregarDados();
     } catch (err) {
-      setError(err.response?.data?.error || "Erro ao conferir recebimento");
+      // Mostra dentro da janela (no topo da página ficava escondido atrás dela)
+      setErroConferencia(err.response?.data?.error || "Erro ao conferir recebimento");
     } finally {
       setSalvandoConferencia(false);
     }
@@ -4255,19 +4273,29 @@ export default function Compras() {
             setCompraParaConferir(null);
             setConferenciaForm([]);
           }}
-          title="Conferência de recebimento"
+          title={compraParaConferir?.possuiPendencia ? "Completar recebimento" : "Conferência de recebimento"}
           size="md"
         >
           {compraParaConferir && (
             <div className="space-y-3">
               <p className="text-sm text-gray-600">
-                Confira quanto chegou de cada item de{" "}
-                {compraParaConferir.fornecedor?.nome || "fornecedor"}. Itens abaixo do
-                pedido geram uma pendência.
+                {compraParaConferir.possuiPendencia ? (
+                  <>
+                    Digite só o que <b>chegou agora</b> de cada item. O sistema soma com o que já
+                    tinha chegado e coloca no estoque só essa quantidade nova.
+                  </>
+                ) : (
+                  <>
+                    Confira quanto chegou de cada item de{" "}
+                    {compraParaConferir.fornecedor?.nome || "fornecedor"}. Itens abaixo do
+                    pedido geram uma pendência.
+                  </>
+                )}
               </p>
 
               {conferenciaForm.map((item) => {
-                const valorRecebido = Number(item.quantidadeRecebida);
+                const valorRecebido =
+                  (item.completando ? item.jaRecebido : 0) + Number(item.quantidadeRecebida);
                 const faltando =
                   Number.isFinite(valorRecebido) && valorRecebido < item.quantidade
                     ? item.quantidade - valorRecebido
@@ -4281,6 +4309,11 @@ export default function Compras() {
                       <p className="text-sm font-semibold text-gray-800">{item.nomeItem}</p>
                       <p className="text-xs text-gray-500">
                         Pedido: {item.quantidade} {item.unidade}
+                        {item.completando && (
+                          <span className="ml-2">
+                            · Já recebido: {item.jaRecebido} {item.unidade}
+                          </span>
+                        )}
                         {faltando > 0 && (
                           <span className="ml-2 font-bold text-red-600">
                             Faltam {faltando} {item.unidade}
@@ -4290,7 +4323,7 @@ export default function Compras() {
                     </div>
                     <div>
                       <label className="mb-1 block text-xs text-gray-500">
-                        Quantidade recebida
+                        {item.completando ? "Chegou agora" : "Quantidade recebida"}
                       </label>
                       <input
                         type="number"
@@ -4306,6 +4339,12 @@ export default function Compras() {
                   </div>
                 );
               })}
+
+              {erroConferencia && (
+                <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                  {erroConferencia}
+                </p>
+              )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
