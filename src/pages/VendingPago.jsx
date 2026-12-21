@@ -455,6 +455,74 @@ function CartaoTerminal({ t, aberto, aoAbrir, maquinas, podeVincular, aoLigar, m
   );
 }
 
+// Nome do relatório de faturamento sem terminal, num mês. Padrão: fora dos
+// totais. Ligar a uma máquina ou "só no total geral" vale só para esse mês.
+function NomeSemTerminal({ r, maquinas, podeVincular, aoDecidir }) {
+  const [salvando, setSalvando] = useState(false);
+  const decidir = async (escolha) => {
+    setSalvando(true);
+    await aoDecidir(r, escolha);
+    setSalvando(false);
+  };
+  const opcoesMaquinas = maquinas.map((m) => ({
+    valor: m.id,
+    rotulo: rotuloMaquina(m, " · "),
+    detalhe: m.lojaNome || undefined,
+  }));
+  const situacao = r.maquinaId
+    ? { texto: `🎰 ligado a ${r.maquinaCodigo} neste mês`, cor: "bg-emerald-100 text-emerald-800" }
+    : r.noTotal
+      ? { texto: "só no total geral neste mês", cor: "bg-blue-100 text-blue-800" }
+      : { texto: "fora dos totais", cor: "bg-gray-100 text-gray-600" };
+  return (
+    <li className={`rounded-xl border p-3 ${r.maquinaId || r.noTotal ? "border-emerald-200 bg-emerald-50/40" : "border-gray-200"}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-semibold text-gray-800">{r.nome}</p>
+          <p className="text-xs text-gray-500">
+            {nomeMes(r.mes)} de {r.mes.slice(0, 4)} ·{" "}
+            <span className={`rounded px-1.5 py-0.5 font-semibold ${situacao.cor}`}>{situacao.texto}</span>
+          </p>
+        </div>
+        <span className={`font-bold ${r.maquinaId || r.noTotal ? "text-gray-900" : "text-gray-400 line-through"}`}>{reais(r.total)}</span>
+      </div>
+      {podeVincular && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div className="min-w-[220px] flex-1">
+            <SelectBusca
+              opcoes={opcoesMaquinas}
+              valor={r.maquinaId || ""}
+              aoMudar={(v) => decidir(v ? { maquinaId: v } : {})}
+              opcaoVazia="Nenhuma máquina"
+              placeholder="🎰 Vincular a uma máquina (só este mês)..."
+            />
+          </div>
+          {!r.maquinaId && !r.noTotal && (
+            <button
+              type="button"
+              disabled={salvando}
+              onClick={() => decidir({ noTotal: true })}
+              className="rounded-lg border border-blue-300 bg-white px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-50 disabled:opacity-50"
+            >
+              ➕ Só no total geral (este mês)
+            </button>
+          )}
+          {(r.maquinaId || r.noTotal) && (
+            <button
+              type="button"
+              disabled={salvando}
+              onClick={() => decidir({})}
+              className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+            >
+              Tirar dos totais
+            </button>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
 export function VendingPago() {
   const { usuario } = useAuth();
   const regraSoAdmin = ["ADMIN", "DESENVOLVEDOR"].includes(usuario?.role);
@@ -562,6 +630,22 @@ export function VendingPago() {
     }
   };
 
+  const decidirNome = async (r, escolha) => {
+    try {
+      await api.put("/vendpago/nomes", { nome: r.nome, mes: r.mes, ...escolha });
+      setAviso(
+        escolha.maquinaId
+          ? `"${r.nome}" vinculado à máquina em ${nomeMes(r.mes)}.`
+          : escolha.noTotal
+            ? `"${r.nome}" entra só no total geral em ${nomeMes(r.mes)}.`
+            : `"${r.nome}" ficou fora dos totais em ${nomeMes(r.mes)}.`,
+      );
+      await carregar();
+    } catch (e) {
+      setErro(e.response?.data?.error || "Erro ao vincular o nome.");
+    }
+  };
+
   const terminais = useMemo(() => {
     if (!dados) return [];
     const termo = busca.trim().toLowerCase();
@@ -592,6 +676,24 @@ export function VendingPago() {
   const desatualizado = idadeMin > 60;
   const muitoVelho = idadeMin > 24 * 60;
   const semMaquina = dados?.terminais.filter((t) => !t.maquinaId).length || 0;
+  // "Não operando" fica numa lista à parte, fechada (a não ser que filtre por ele)
+  const verParados = filtroStatus === "notOperating";
+  const ativos = verParados ? terminais : terminais.filter((t) => t.saude !== "notOperating");
+  const parados = verParados ? [] : terminais.filter((t) => t.saude === "notOperating");
+  const semTerminal = dados?.relatorioSemTerminal || [];
+  const naoVinculados = semTerminal.filter((r) => !r.maquinaId && !r.noTotal);
+  const cartaoTerminal = (t) => (
+    <CartaoTerminal
+      key={t.tid}
+      t={t}
+      aberto={aberto === t.tid}
+      aoAbrir={() => setAberto((a) => (a === t.tid ? null : t.tid))}
+      maquinas={dados.maquinas}
+      podeVincular={podeVincular}
+      aoLigar={ligar}
+      mesNome={mesNome}
+    />
+  );
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -717,40 +819,41 @@ export function VendingPago() {
               )}
             </div>
 
-            {terminais.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-gray-300 bg-white py-10 text-center text-gray-500">Nenhum terminal com esses filtros.</p>
+            {ativos.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-gray-300 bg-white py-10 text-center text-gray-500">
+                {parados.length ? "Nenhum terminal operando com esses filtros." : "Nenhum terminal com esses filtros."}
+              </p>
             ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {terminais.map((t) => (
-                  <CartaoTerminal
-                    key={t.tid}
-                    t={t}
-                    aberto={aberto === t.tid}
-                    aoAbrir={() => setAberto((a) => (a === t.tid ? null : t.tid))}
-                    maquinas={dados.maquinas}
-                    podeVincular={podeVincular}
-                    aoLigar={ligar}
-                    mesNome={mesNome}
-                  />
-                ))}
-              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{ativos.map(cartaoTerminal)}</div>
             )}
 
-            {dados.relatorioSemTerminal.length > 0 && (
+            {parados.length > 0 && (
               <details className="rounded-2xl border border-gray-200 bg-white p-4 text-sm text-gray-600">
                 <summary className="cursor-pointer font-semibold text-gray-800">
-                  Nomes do relatório de faturamento sem terminal ({dados.relatorioSemTerminal.length})
+                  <span className={`mr-1 inline-block h-2 w-2 rounded-full ${STATUS.notOperating.ponto}`} />
+                  Terminais não operando ({parados.length})
+                </summary>
+                <p className="mt-2 text-xs">Terminais sem provisão no VendTEF. Ficam aqui para não misturar com os que estão funcionando.</p>
+                <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{parados.map(cartaoTerminal)}</div>
+              </details>
+            )}
+
+            {semTerminal.length > 0 && (
+              <details className="rounded-2xl border border-gray-200 bg-white p-4 text-sm text-gray-600">
+                <summary className="cursor-pointer font-semibold text-gray-800">
+                  Nomes do relatório de faturamento sem terminal ({semTerminal.length})
+                  {naoVinculados.length > 0 && (
+                    <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">{naoVinculados.length} fora dos totais</span>
+                  )}
                 </summary>
                 <p className="mt-2 text-xs">
                   O relatório da VendPago identifica a máquina só pelo nome. Estes nomes não bateram com nenhum terminal atual (terminal renomeado ou
-                  removido). Os valores entram nos totais gerais, mas não em um terminal.
+                  removido). <b>Por padrão ficam fora dos totais.</b> Para contar, vincule a uma máquina (entra na máquina e no total) ou marque “só no
+                  total geral”. A escolha vale só para aquele mês.
                 </p>
-                <ul className="mt-2 space-y-1">
-                  {dados.relatorioSemTerminal.map((r) => (
-                    <li key={r.nome} className="flex justify-between">
-                      <span>{r.nome}</span>
-                      <span className="font-bold">{reais(r.total)}</span>
-                    </li>
+                <ul className="mt-3 space-y-2">
+                  {semTerminal.map((r) => (
+                    <NomeSemTerminal key={`${r.mes}|${r.nome}`} r={r} maquinas={dados.maquinas} podeVincular={podeVincular} aoDecidir={decidirNome} />
                   ))}
                 </ul>
               </details>
